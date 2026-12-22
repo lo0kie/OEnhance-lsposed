@@ -15,6 +15,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
 import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
 import io.github.lyxnx.compose.ui.tablericons.outline.Clock
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
+import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
@@ -38,6 +39,7 @@ enum class AppGlyph {
     ICON_STYLE,
     CLOCK_SECONDS,
     INSTALLER_SCAN_OFF,
+    NETWORK_SPEED,
 }
 
 @Composable
@@ -70,4 +72,5 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.ICON_STYLE -> TablerIcons.Outline.Icons
         AppGlyph.CLOCK_SECONDS -> TablerIcons.Outline.Clock
         AppGlyph.INSTALLER_SCAN_OFF -> TablerIcons.Outline.ShieldOff
+        AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
     }

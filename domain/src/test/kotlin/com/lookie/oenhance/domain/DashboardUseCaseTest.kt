@@ -37,6 +37,7 @@ class DashboardUseCaseTest {
             setOf(
                 EnhancementFeature.STATUS_BAR_SECONDS,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
+                EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
                 EnhancementFeature.DARK_SPLASH,
                 EnhancementFeature.ICON_STYLE,
             ),
@@ -50,8 +51,11 @@ class DashboardUseCaseTest {
 
         val clockSeconds = requireNotNull(definitions[EnhancementFeature.STATUS_BAR_SECONDS])
         val installerScan = requireNotNull(definitions[EnhancementFeature.SKIP_INSTALLER_SCAN])
+        val networkSpeedRefresh =
+            requireNotNull(definitions[EnhancementFeature.NETWORK_SPEED_REFRESH_1S])
         assertEquals(FeatureAvailability.READY, clockSeconds.availability)
         assertEquals(FeatureAvailability.READY, installerScan.availability)
+        assertEquals(FeatureAvailability.READY, networkSpeedRefresh.availability)
     }
 
     @Test
@@ -112,6 +116,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.SKIP_INSTALLER_SCAN ->
                     state.value.copy(skipInstallerScanEnabled = enabled)
+
+                EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
+                    state.value.copy(networkSpeedRefresh1sEnabled = enabled)
 
                 else -> state.value
             }

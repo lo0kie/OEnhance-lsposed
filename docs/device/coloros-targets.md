@@ -47,6 +47,18 @@ Hook 行为：
 - 不修改 `oplus_customize_apk_prescale_switch`，避免同时影响商店建议与网络预扫描逻辑
 - 找不到扫描面板或确认入口时回退原生 `t()`
 
+## 状态栏网速刷新间隔
+
+- 控制器：`com.oplus.systemui.statusbar.phone.netspeed.OplusNetworkSpeedControllerExImpl`
+- 调度入口：`postUpdateNetworkSpeedDelay(long)`，每次网速更新后以 `4000` 毫秒延迟发送下一次 `MSG_UPDATE_NETWORK_SPEED`（100001）
+- 是否显示网速由 `Settings.System.show_network_speed` 控制
+
+Hook 行为：
+
+- 功能生效且延迟大于 0 时，把 `postUpdateNetworkSpeedDelay` 的延迟参数改为 `1000` 毫秒后继续执行原方法
+- 延迟为 `0` 的即时刷新（网络切换、屏幕变化等）保持原样
+- 关闭功能或找不到入口时保持原生 4 秒刷新并记录日志
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。

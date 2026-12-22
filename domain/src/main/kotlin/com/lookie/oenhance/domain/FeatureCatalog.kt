@@ -19,6 +19,11 @@ class FeatureCatalog {
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.DARK_SPLASH,
                 category = FeatureCategory.APPEARANCE,
             ),

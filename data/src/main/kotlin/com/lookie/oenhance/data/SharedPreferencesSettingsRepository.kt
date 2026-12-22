@@ -13,6 +13,7 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_ACCENT_COLOR
 import com.lookie.oenhance.contract.KEY_APP_LANGUAGE
 import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
+import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
 import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
@@ -54,6 +55,8 @@ class SharedPreferencesSettingsRepository(
             when (feature) {
                 EnhancementFeature.STATUS_BAR_SECONDS -> KEY_STATUS_BAR_SECONDS_ENABLED
                 EnhancementFeature.SKIP_INSTALLER_SCAN -> KEY_SKIP_INSTALLER_SCAN_ENABLED
+                EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
+                    KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
                 else -> return
             }
         preferences
@@ -72,6 +75,12 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.SKIP_INSTALLER_SCAN ->
                     mutableSettings.value.copy(
                         skipInstallerScanEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
+                    mutableSettings.value.copy(
+                        networkSpeedRefresh1sEnabled = enabled,
                         schemaVersion = CURRENT_SCHEMA_VERSION,
                     )
             }
@@ -179,6 +188,8 @@ class SharedPreferencesSettingsRepository(
                     } else {
                         false
                     },
+                networkSpeedRefresh1sEnabled =
+                    preferences.getBoolean(KEY_NETWORK_SPEED_REFRESH_1S_ENABLED, false),
                 uiScalePercent =
                     normalizeUiScalePercent(
                         preferences.getInt(
@@ -218,6 +229,10 @@ class SharedPreferencesSettingsRepository(
                 .edit()
                 .putBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, loaded.statusBarSecondsEnabled)
                 .putBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, loaded.skipInstallerScanEnabled)
+                .putBoolean(
+                    KEY_NETWORK_SPEED_REFRESH_1S_ENABLED,
+                    loaded.networkSpeedRefresh1sEnabled,
+                )
                 .putInt(KEY_UI_SCALE_PERCENT, loaded.uiScalePercent)
                 .putInt(KEY_FONT_SIZE_PERCENT, loaded.fontSizePercent)
                 .putString(KEY_THEME_MODE, loaded.themeMode.name)

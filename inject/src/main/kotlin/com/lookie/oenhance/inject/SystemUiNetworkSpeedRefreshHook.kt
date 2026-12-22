@@ -1,0 +1,46 @@
+package com.lookie.oenhance.inject
+
+import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.OEnhanceLog
+import java.util.concurrent.atomic.AtomicBoolean
+
+private const val NETWORK_SPEED_REFRESH_1S_DELAY_MS = 1000L
+
+internal class SystemUiNetworkSpeedRefreshHook : OEnhanceHooker() {
+    private val feature = EnhancementFeature.NETWORK_SPEED_REFRESH_1S
+
+    override fun onHookHost() {
+        val controllerClass =
+            runCatching {
+                    hostLoader.loadClass(
+                        ColorOsTargets.SYSTEM_UI_NETWORK_SPEED_CONTROLLER,
+                    )
+                }
+                .onFailure { OEnhanceLog.e("未找到 SystemUI 网速控制器", it) }
+                .getOrNull()
+                ?: return
+        val scheduleUpdate =
+            HostReflection.findMethod(
+                controllerClass,
+                ColorOsTargets.POST_UPDATE_NETWORK_SPEED_DELAY,
+                parameterCount = 1,
+            ) { method -> method.parameterTypes[0] == Long::class.javaPrimitiveType }
+        if (scheduleUpdate == null) {
+            OEnhanceLog.w("未找到 SystemUI 网速刷新调度入口")
+            return
+        }
+        val applied = AtomicBoolean(false)
+        hookMethod(scheduleUpdate).intercept { param ->
+            val delay = param.args.getOrNull(0) as? Long
+            if (delay == null || delay <= 0L || !reader.isEffective(feature)) {
+                return@intercept param.callOriginal()
+            }
+            if (applied.compareAndSet(false, true)) {
+                OEnhanceLog.i("状态栏网速刷新间隔已调整为 1 秒")
+            }
+            param.args[0] = NETWORK_SPEED_REFRESH_1S_DELAY_MS
+            param.callOriginal()
+        }
+        OEnhanceLog.i("状态栏网速刷新 Hook 安装完成")
+    }
+}

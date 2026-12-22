@@ -3,6 +3,7 @@ package com.lookie.oenhance.contract
 enum class EnhancementFeature {
     STATUS_BAR_SECONDS,
     SKIP_INSTALLER_SCAN,
+    NETWORK_SPEED_REFRESH_1S,
     DARK_SPLASH,
     ICON_STYLE,
 }
@@ -47,6 +48,7 @@ data class FeatureDefinition(
 data class EnhancementSettings(
     val statusBarSecondsEnabled: Boolean = false,
     val skipInstallerScanEnabled: Boolean = false,
+    val networkSpeedRefresh1sEnabled: Boolean = false,
     val uiScalePercent: Int = DEFAULT_UI_SCALE_PERCENT,
     val fontSizePercent: Int = DEFAULT_FONT_SIZE_PERCENT,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -58,6 +60,7 @@ data class EnhancementSettings(
         when (feature) {
             EnhancementFeature.STATUS_BAR_SECONDS -> statusBarSecondsEnabled
             EnhancementFeature.SKIP_INSTALLER_SCAN -> skipInstallerScanEnabled
+            EnhancementFeature.NETWORK_SPEED_REFRESH_1S -> networkSpeedRefresh1sEnabled
             else -> false
         }
 }

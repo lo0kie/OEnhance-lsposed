@@ -44,6 +44,7 @@ object YukiHookEntry : YukiHookXposedModule {
         encase {
             loadApp(SETTINGS_PACKAGE, SettingsClockSecondsHook())
             loadApp(SYSTEM_UI_PACKAGE, SystemUiClockSecondsHook())
+            loadApp(SYSTEM_UI_PACKAGE, SystemUiNetworkSpeedRefreshHook())
             loadApp(PACKAGE_INSTALLER_PACKAGE, InstallerScanHook())
         }
     }

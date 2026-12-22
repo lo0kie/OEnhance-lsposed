@@ -41,4 +41,8 @@ internal object ColorOsTargets {
     const val INSTALLER_SHOW_CONFIRM = "B"
     const val INSTALLER_SCAN_PANEL_ID = "virus_scan_panel"
     const val INSTALLER_SCAN_PANEL_FIELD = "D0"
+
+    const val SYSTEM_UI_NETWORK_SPEED_CONTROLLER =
+        "com.oplus.systemui.statusbar.phone.netspeed.OplusNetworkSpeedControllerExImpl"
+    const val POST_UPDATE_NETWORK_SPEED_DELAY = "postUpdateNetworkSpeedDelay"
 }

@@ -339,6 +339,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.INSTALLER_SCAN_OFF,
             )
 
+        EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_NETWORK_SPEED_REFRESH_1S_TITLE),
+                summary = I18n.get(Strings.FEATURE_NETWORK_SPEED_REFRESH_1S_SUMMARY),
+                glyph = AppGlyph.NETWORK_SPEED,
+            )
+
         EnhancementFeature.DARK_SPLASH ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_DARK_SPLASH_TITLE),

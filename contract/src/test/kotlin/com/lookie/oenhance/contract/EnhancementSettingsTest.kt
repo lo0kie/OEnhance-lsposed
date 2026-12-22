@@ -14,6 +14,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(statusBarSecondsEnabled = true),
                 EnhancementFeature.SKIP_INSTALLER_SCAN to
                     EnhancementSettings(skipInstallerScanEnabled = true),
+                EnhancementFeature.NETWORK_SPEED_REFRESH_1S to
+                    EnhancementSettings(networkSpeedRefresh1sEnabled = true),
             )
 
         enabledCases.forEach { (feature, settings) ->
@@ -32,6 +34,13 @@ class EnhancementSettingsTest {
 
         assertTrue(settings.isFeatureEnabled(EnhancementFeature.SKIP_INSTALLER_SCAN))
         assertFalse(settings.isFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS))
+    }
+
+    @Test
+    fun `network speed refresh switch is enabled by its flag`() {
+        val settings = EnhancementSettings(networkSpeedRefresh1sEnabled = true)
+
+        assertTrue(settings.isFeatureEnabled(EnhancementFeature.NETWORK_SPEED_REFRESH_1S))
     }
 
     @Test
