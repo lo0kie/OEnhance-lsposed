@@ -55,6 +55,7 @@ object YukiHookEntry : YukiHookXposedModule {
                 )
             }
             loadSystem(SystemServerThreeFingerMemoryHook())
+            loadSystem(SystemServerScopeRestartHook())
             loadApp(SETTINGS_PACKAGE, SettingsClockSecondsHook())
             loadApp(SYSTEM_UI_PACKAGE, SystemUiClockSecondsHook())
             loadApp(SYSTEM_UI_PACKAGE, SystemUiNetworkSpeedRefreshHook())

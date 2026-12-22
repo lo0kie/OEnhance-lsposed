@@ -11,6 +11,7 @@ import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.LogWire
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.Strings
 import java.io.OutputStreamWriter
 import java.time.LocalDateTime
@@ -185,14 +186,7 @@ class LogExportController(
 
     private companion object {
         const val LOG_RESPONSE_KEY = "oenhance_log_response"
-        val LOG_HOST_PACKAGES =
-            listOf(
-                "com.android.systemui",
-                "com.android.settings",
-                "com.android.packageinstaller",
-                "com.oplus.subsys",
-                "com.oplus.nas",
-            )
+        val LOG_HOST_PACKAGES = ScopeRestartContract.APP_SCOPE_PACKAGES
         const val COLLECT_WAIT_SECONDS = 4L
         const val COLLECT_POLL_MS = 100L
         val HEADER_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
