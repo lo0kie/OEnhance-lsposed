@@ -20,6 +20,10 @@ class EnhancementSettingsTest {
                     EnhancementSettings(removeVpnNetworkWarningEnabled = true),
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to
                     EnhancementSettings(disableThreeFingerAiMemoryEnabled = true),
+                EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW to
+                    EnhancementSettings(allowAllAppsFloatingWindowEnabled = true),
+                EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN to
+                    EnhancementSettings(allowAllAppsSplitScreenEnabled = true),
                 EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN to
                     EnhancementSettings(removeRecentSplitScreenEnabled = true),
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO to
@@ -64,6 +68,28 @@ class EnhancementSettingsTest {
 
         assertTrue(
             settings.isFeatureEnabled(EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY),
+        )
+    }
+
+    @Test
+    fun `allow all apps floating window switch is enabled by its flag`() {
+        val settings = EnhancementSettings(allowAllAppsFloatingWindowEnabled = true)
+
+        assertTrue(
+            settings.isFeatureEnabled(EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW),
+        )
+        assertFalse(settings.isFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS))
+    }
+
+    @Test
+    fun `allow all apps split screen switch is enabled by its flag`() {
+        val settings = EnhancementSettings(allowAllAppsSplitScreenEnabled = true)
+
+        assertTrue(
+            settings.isFeatureEnabled(EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN),
+        )
+        assertFalse(
+            settings.isFeatureEnabled(EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW),
         )
     }
 

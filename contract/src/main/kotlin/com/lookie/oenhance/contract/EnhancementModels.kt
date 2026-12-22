@@ -6,6 +6,8 @@ enum class EnhancementFeature {
     NETWORK_SPEED_REFRESH_1S,
     REMOVE_VPN_NETWORK_WARNING,
     DISABLE_THREE_FINGER_AI_MEMORY,
+    ALLOW_ALL_APPS_FLOATING_WINDOW,
+    ALLOW_ALL_APPS_SPLIT_SCREEN,
     REMOVE_RECENT_SPLIT_SCREEN,
     SHOW_RECENT_MEMORY_INFO,
     DARK_SPLASH,
@@ -55,6 +57,8 @@ data class EnhancementSettings(
     val networkSpeedRefresh1sEnabled: Boolean = false,
     val removeVpnNetworkWarningEnabled: Boolean = false,
     val disableThreeFingerAiMemoryEnabled: Boolean = false,
+    val allowAllAppsFloatingWindowEnabled: Boolean = false,
+    val allowAllAppsSplitScreenEnabled: Boolean = false,
     val removeRecentSplitScreenEnabled: Boolean = false,
     val showRecentMemoryInfoEnabled: Boolean = false,
     val uiScalePercent: Int = DEFAULT_UI_SCALE_PERCENT,
@@ -72,6 +76,10 @@ data class EnhancementSettings(
             EnhancementFeature.REMOVE_VPN_NETWORK_WARNING -> removeVpnNetworkWarningEnabled
             EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                 disableThreeFingerAiMemoryEnabled
+            EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                allowAllAppsFloatingWindowEnabled
+            EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                allowAllAppsSplitScreenEnabled
             EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
                 removeRecentSplitScreenEnabled
             EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->

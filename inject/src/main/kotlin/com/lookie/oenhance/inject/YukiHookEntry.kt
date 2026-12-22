@@ -77,6 +77,8 @@ object YukiHookEntry : YukiHookXposedModule {
                 )
             }
             loadSystem(SystemServerThreeFingerMemoryHook())
+            loadSystem(SystemServerFlexibleWindowSupportHook())
+            loadSystem(SystemServerSplitScreenSupportHook())
             loadSystem(SystemServerScopeRestartHook())
             loadApp(LAUNCHER_PACKAGE, LauncherRecentTasksHook())
             loadApp(LAUNCHER_PACKAGE, LauncherMultiTriggerPanelHook())

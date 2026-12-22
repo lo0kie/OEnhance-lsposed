@@ -9,6 +9,10 @@ const val KEY_NETWORK_SPEED_REFRESH_1S_ENABLED = "network_speed_refresh_1s_enabl
 const val KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED = "remove_vpn_network_warning_enabled"
 const val KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED =
     "disable_three_finger_ai_memory_enabled"
+const val KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED =
+    "allow_all_apps_floating_window_enabled"
+const val KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED =
+    "allow_all_apps_split_screen_enabled"
 const val KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED = "remove_recent_split_screen_enabled"
 const val KEY_SHOW_RECENT_MEMORY_INFO_ENABLED = "show_recent_memory_info_enabled"
 const val KEY_UI_SCALE_PERCENT = "ui_scale_percent"
@@ -17,7 +21,7 @@ const val KEY_THEME_MODE = "theme_mode"
 const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 11
+const val CURRENT_SCHEMA_VERSION = 12
 
 const val UI_SCALE_MIN_PERCENT = 70
 const val UI_SCALE_MAX_PERCENT = 150

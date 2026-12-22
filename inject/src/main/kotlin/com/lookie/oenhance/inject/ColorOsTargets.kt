@@ -108,4 +108,40 @@ internal object ColorOsTargets {
     const val LAUNCHER_BACKGROUND_RECTS_FIELD = "r"
     const val LAUNCHER_BACKGROUND_SELECTION_FIELD = "b"
     const val LAUNCHER_BACKGROUND_PAINT_FIELD = "a"
+
+    const val FLEXIBLE_WINDOW_UTILS = "com.android.server.wm.FlexibleWindowUtils"
+    const val FLEXIBLE_TASK_CONTROLLER = "com.android.server.wm.FlexibleTaskController"
+    const val FLEXIBLE_WINDOW_MANAGER_SERVICE =
+        "com.android.server.wm.FlexibleWindowManagerService"
+    const val FLEXIBLE_WINDOW_SUPPORT_METHOD = "isSupportFlexibleWindow"
+    const val FLEXIBLE_WINDOW_GET_INSTANCE_METHOD = "getInstance"
+    const val FLEXIBLE_WINDOW_IS_SPLIT_SCREEN_ENABLED_METHOD = "isSplitScreenEnabled"
+    const val WINDOW_TASK_CLASS = "com.android.server.wm.Task"
+    const val WINDOW_TASK_FRAGMENT_CLASS = "com.android.server.wm.TaskFragment"
+    const val WINDOW_ACTIVITY_RECORD_CLASS = "com.android.server.wm.ActivityRecord"
+    const val WINDOW_TASK_BASE_INTENT_METHOD = "getBaseIntent"
+    const val WINDOW_TASK_REAL_ACTIVITY_FIELD = "realActivity"
+    const val WINDOW_TASK_TOP_VISIBLE_ACTIVITY = "getTopVisibleActivity"
+    const val WINDOW_ACTIVITY_RECORD_PACKAGE_FIELD = "packageName"
+    const val ACTIVITY_TASK_MANAGER_SERVICE_CLASS =
+        "com.android.server.wm.ActivityTaskManagerService"
+    const val ATM_SERVICE_FIELD = "mAtmService"
+    const val ATM_SUPPORTS_MULTI_WINDOW_FIELD = "mSupportsMultiWindow"
+    const val ATM_SUPPORTS_SPLIT_SCREEN_FIELD = "mSupportsSplitScreenMultiWindow"
+    const val SUPPORTS_MULTI_WINDOW_IN_DISPLAY_AREA = "supportsMultiWindowInDisplayArea"
+    const val SUPPORTS_SPLIT_SCREEN_WINDOWING_MODE =
+        "supportsSplitScreenWindowingModeInDisplayArea"
+    const val SPLIT_SCREEN_MANAGER_SERVICE_CLASS =
+        "com.android.server.wm.OplusSplitScreenManagerService"
+    const val SPLIT_SCREEN_ATMS_FIELD = "mAtms"
+    const val SPLIT_SCREEN_APP_READER_CLASS =
+        "com.android.server.wm.OplusSplitScreenAppReader"
+    const val SPLIT_SCREEN_IS_IN_POCKET_STUDIO_BLACK_LIST = "isInPocketStudioBlackList"
+    const val SPLIT_SCREEN_IS_IN_POCKET_STUDIO_MULTI_WINDOW_BLACK_LIST =
+        "isInPocketStudioMultiWindowModeBlackList"
+    const val SPLIT_SCREEN_IS_IN_PS_FORCE_TO_UNRESIZABLE_LIST =
+        "isInPsForceToUnResizableList"
+    const val SPLIT_SCREEN_IS_IN_FORBID_ACTIVITY_LIST = "isInForbidActivityList"
+    const val INTENT_RESOLVER_PACKAGE = "com.android.intentresolver"
+    const val GOOGLE_INTENT_RESOLVER_PACKAGE = "com.google.android.intentresolver"
 }

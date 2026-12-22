@@ -20,10 +20,12 @@ import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutColumns
+import io.github.lyxnx.compose.ui.tablericons.outline.LayoutBoardSplit
 import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
 import io.github.lyxnx.compose.ui.tablericons.outline.Palette
+import io.github.lyxnx.compose.ui.tablericons.outline.PictureInPicture
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SunMoon
@@ -47,6 +49,8 @@ enum class AppGlyph {
     VPN_WARNING_OFF,
     NETWORK_SPEED,
     THREE_FINGER_MEMORY,
+    FLOATING_WINDOW,
+    ALL_APPS_SPLIT_SCREEN,
     RECENT_SPLIT_SCREEN_OFF,
     RECENT_MEMORY_INFO,
     SEARCH_EMPTY,
@@ -91,6 +95,8 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.VPN_WARNING_OFF -> TablerIcons.Outline.AlertTriangleOff
         AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
         AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
+        AppGlyph.FLOATING_WINDOW -> TablerIcons.Outline.PictureInPicture
+        AppGlyph.ALL_APPS_SPLIT_SCREEN -> TablerIcons.Outline.LayoutBoardSplit
         AppGlyph.RECENT_SPLIT_SCREEN_OFF -> TablerIcons.Outline.LayoutColumns
         AppGlyph.RECENT_MEMORY_INFO -> TablerIcons.Outline.Cpu
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff

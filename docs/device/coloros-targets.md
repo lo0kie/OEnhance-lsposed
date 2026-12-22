@@ -110,6 +110,27 @@ Hook 行为：
 - 触控板事件、非小布记忆分支或功能关闭时调用原方法，不影响三指下滑截屏、三指长按区域截屏、左右滑动切换应用与分屏回退
 - 找不到策略类、入口或判定字段时保持原生行为并记录日志
 
+## 允许所有应用浮窗
+
+- 宿主进程：`system_server`（LSPosed 作用域 `system`）
+- 准入类：`com.android.server.wm.FlexibleWindowUtils`、`com.android.server.wm.FlexibleTaskController`、`com.android.server.wm.FlexibleWindowManagerService`
+- 入口：三个类中所有名为 `isSupportFlexibleWindow`、返回 `boolean` 的重载，共覆盖 `Task`、`Intent + ActivityInfo`、`ActivityRecord`、包名/组件名字符串及 `Bundle` 扩展等调用形态
+- 目标解析：依次从 `Intent`/`ActivityInfo`、`Task#getBaseIntent`、`Task.realActivity`、`ActivityRecord.packageName`、目标字符串和扩展 `Bundle` 的 `topActivityName` 提取候选包名
+- Hook 行为：功能生效且目标包可确认时直接返回 `true`，不再进入系统的应用兼容名单、折叠屏重映射或「此应用尚未支持浮窗」提示；功能关闭、目标未知或找不到入口时调用原方法
+- 例外：`com.android.intentresolver` 与 `com.google.android.intentresolver` 始终保留原生结果，避免系统分享与内容选择界面被强行改为浮窗
+- 边界：只改变单应用是否允许以自由浮窗打开的准入判定，不修改 `getMaxWinNum`、多小窗数量上限或系统全局的小窗开关状态
+
+## 允许所有应用分屏
+
+- 宿主进程：`system_server`（LSPosed 作用域 `system`）
+- 能力判定：`TaskFragment.supportsMultiWindowInDisplayArea`、`ActivityRecord.supportsMultiWindowInDisplayArea`、`Task.supportsSplitScreenWindowingModeInDisplayArea`、`ActivityRecord.supportsSplitScreenWindowingModeInDisplayArea`
+- 准入判定：`com.android.server.wm.OplusSplitScreenManagerService#supportsMultiWindowInDisplayArea(ActivityInfo)`
+- ColorOS 17 Pocket Studio 策略：`com.android.server.wm.OplusSplitScreenAppReader` 的 `isInPocketStudioBlackList`、`isInPocketStudioMultiWindowModeBlackList`、`isInPsForceToUnResizableList` 与 `isInForbidActivityList`
+- 目标解析：从 Task 的 `getBaseIntent()`、`realActivity`、顶部可见 Activity，以及 ActivityRecord/ActivityInfo 的包名提取目标应用
+- Hook 行为：功能生效且系统本身支持多窗口/分屏时，为目标应用解除 `resizeMode`、最小尺寸、ColorOS 分屏黑名单与禁用 Activity 限制，使最近任务和系统分屏入口都能完成能力判定
+- 边界：保留系统全局分屏开关，以及桌面、SystemUI、IntentResolver 与 `android` 的原有行为；不修改分屏布局、窗口尺寸计算或系统设置项
+- 回退：功能关闭、目标未知、系统不支持或找不到入口时调用原方法，保持 ColorOS 原生行为
+
 ## 重启作用域应用
 
 - 当前菜单状态：右上角菜单临时切换为「热重载模块」，以下基于系统框架的重启实现保留为迁移兜底，当前不提供入口

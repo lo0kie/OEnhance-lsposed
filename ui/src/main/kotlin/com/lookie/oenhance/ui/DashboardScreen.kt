@@ -632,6 +632,20 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.THREE_FINGER_MEMORY,
             )
 
+        EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_FLOATING_WINDOW_TITLE),
+                summary = I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_FLOATING_WINDOW_SUMMARY),
+                glyph = AppGlyph.FLOATING_WINDOW,
+            )
+
+        EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_SPLIT_SCREEN_TITLE),
+                summary = I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_SPLIT_SCREEN_SUMMARY),
+                glyph = AppGlyph.ALL_APPS_SPLIT_SCREEN,
+            )
+
         EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_REMOVE_RECENT_SPLIT_SCREEN_TITLE),

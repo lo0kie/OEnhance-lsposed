@@ -34,6 +34,16 @@ class FeatureCatalog {
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
                 category = FeatureCategory.SYSTEM,
                 availability = FeatureAvailability.READY,

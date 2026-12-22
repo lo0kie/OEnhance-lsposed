@@ -42,6 +42,8 @@ class DashboardUseCaseTest {
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
+                EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
+                EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
                 EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
                 EnhancementFeature.DARK_SPLASH,
@@ -63,6 +65,10 @@ class DashboardUseCaseTest {
             requireNotNull(definitions[EnhancementFeature.REMOVE_VPN_NETWORK_WARNING])
         val disableThreeFingerAiMemory =
             requireNotNull(definitions[EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY])
+        val allowAllAppsFloatingWindow =
+            requireNotNull(definitions[EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW])
+        val allowAllAppsSplitScreen =
+            requireNotNull(definitions[EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN])
         val removeRecentSplitScreen =
             requireNotNull(definitions[EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN])
         val showRecentMemoryInfo =
@@ -72,6 +78,8 @@ class DashboardUseCaseTest {
         assertEquals(FeatureAvailability.READY, networkSpeedRefresh.availability)
         assertEquals(FeatureAvailability.READY, removeVpnWarning.availability)
         assertEquals(FeatureAvailability.READY, disableThreeFingerAiMemory.availability)
+        assertEquals(FeatureAvailability.READY, allowAllAppsFloatingWindow.availability)
+        assertEquals(FeatureAvailability.READY, allowAllAppsSplitScreen.availability)
         assertEquals(FeatureAvailability.READY, removeRecentSplitScreen.availability)
         assertEquals(FeatureAvailability.READY, showRecentMemoryInfo.availability)
         assertEquals(FeatureCategory.SYSTEM, clockSeconds.category)
@@ -79,6 +87,8 @@ class DashboardUseCaseTest {
         assertEquals(FeatureCategory.SYSTEM, networkSpeedRefresh.category)
         assertEquals(FeatureCategory.SYSTEM, removeVpnWarning.category)
         assertEquals(FeatureCategory.SYSTEM, disableThreeFingerAiMemory.category)
+        assertEquals(FeatureCategory.SYSTEM, allowAllAppsFloatingWindow.category)
+        assertEquals(FeatureCategory.SYSTEM, allowAllAppsSplitScreen.category)
         assertEquals(FeatureCategory.SYSTEM, removeRecentSplitScreen.category)
         assertEquals(FeatureCategory.SYSTEM, showRecentMemoryInfo.category)
     }
@@ -151,6 +161,12 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                     state.value.copy(disableThreeFingerAiMemoryEnabled = enabled)
+
+                EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                    state.value.copy(allowAllAppsFloatingWindowEnabled = enabled)
+
+                EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                    state.value.copy(allowAllAppsSplitScreenEnabled = enabled)
 
                 EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
                     state.value.copy(removeRecentSplitScreenEnabled = enabled)

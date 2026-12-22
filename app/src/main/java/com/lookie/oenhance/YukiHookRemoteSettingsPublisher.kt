@@ -5,6 +5,8 @@ import com.highcapable.yukihookapi.hook.factory.preferences
 import com.highcapable.yukihookapi.hook.xposed.preference.YukiHookPreferences
 import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
 import com.lookie.oenhance.contract.EnhancementSettings
+import com.lookie.oenhance.contract.KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED
+import com.lookie.oenhance.contract.KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED
 import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
@@ -30,6 +32,8 @@ class YukiHookRemoteSettingsPublisher(
             "networkSpeedRefresh1s=${settings.networkSpeedRefresh1sEnabled}, " +
             "removeVpnNetworkWarning=${settings.removeVpnNetworkWarningEnabled}, " +
             "disableThreeFingerAiMemory=${settings.disableThreeFingerAiMemoryEnabled}, " +
+            "allowAllAppsFloatingWindow=${settings.allowAllAppsFloatingWindowEnabled}, " +
+            "allowAllAppsSplitScreen=${settings.allowAllAppsSplitScreenEnabled}, " +
             "removeRecentSplitScreen=${settings.removeRecentSplitScreenEnabled}, " +
             "showRecentMemoryInfo=${settings.showRecentMemoryInfoEnabled}" }
         runCatching {
@@ -47,6 +51,14 @@ class YukiHookRemoteSettingsPublisher(
                     putBoolean(
                         KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
                         settings.disableThreeFingerAiMemoryEnabled,
+                    )
+                    putBoolean(
+                        KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED,
+                        settings.allowAllAppsFloatingWindowEnabled,
+                    )
+                    putBoolean(
+                        KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED,
+                        settings.allowAllAppsSplitScreenEnabled,
                     )
                     putBoolean(
                         KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED,

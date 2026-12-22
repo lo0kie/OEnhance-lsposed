@@ -11,6 +11,8 @@ import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_ACCENT_COLOR
+import com.lookie.oenhance.contract.KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED
+import com.lookie.oenhance.contract.KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED
 import com.lookie.oenhance.contract.KEY_APP_LANGUAGE
 import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
@@ -65,6 +67,10 @@ class SharedPreferencesSettingsRepository(
                     KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                     KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
+                EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                    KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED
+                EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                    KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED
                 EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
                     KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
@@ -105,6 +111,18 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                     mutableSettings.value.copy(
                         disableThreeFingerAiMemoryEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                    mutableSettings.value.copy(
+                        allowAllAppsFloatingWindowEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                    mutableSettings.value.copy(
+                        allowAllAppsSplitScreenEnabled = enabled,
                         schemaVersion = CURRENT_SCHEMA_VERSION,
                     )
 
@@ -233,6 +251,16 @@ class SharedPreferencesSettingsRepository(
                         KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
                         false,
                     ),
+                allowAllAppsFloatingWindowEnabled =
+                    preferences.getBoolean(
+                        KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED,
+                        false,
+                    ),
+                allowAllAppsSplitScreenEnabled =
+                    preferences.getBoolean(
+                        KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED,
+                        false,
+                    ),
                 removeRecentSplitScreenEnabled =
                     preferences.getBoolean(
                         KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED,
@@ -293,6 +321,14 @@ class SharedPreferencesSettingsRepository(
                 .putBoolean(
                     KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
                     loaded.disableThreeFingerAiMemoryEnabled,
+                )
+                .putBoolean(
+                    KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED,
+                    loaded.allowAllAppsFloatingWindowEnabled,
+                )
+                .putBoolean(
+                    KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED,
+                    loaded.allowAllAppsSplitScreenEnabled,
                 )
                 .putBoolean(
                     KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED,
