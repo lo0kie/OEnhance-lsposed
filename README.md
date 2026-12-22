@@ -1,0 +1,71 @@
+# OEnhance
+
+OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 LSPosed 在系统界面、设置、软件包安装程序、子系统服务框架与网络服务进程内按需加载增强能力，并通过独立设置页管理功能与外观选项。
+
+## 当前能力
+
+- Coui2 设置界面与 Tabler 图标
+- 独立的功能开关框架
+- 界面外观设置：缩放比例、字体大小、主题模式与强调色
+- JSON 文案集中管理与运行时 i18n，当前提供中文
+- 通过 YukiHook preferences 同步设置，切换功能开关后无需重新构建模块
+- 设备、系统和模块信息展示
+- YukiHook 模块入口与五进程静态作用域
+- 统一文案生成、运行时 i18n 与多模块严格分层门禁
+- 自动构建、正式签名 Release 与 LSPosed 模块仓库发布流程
+
+## 支持范围
+
+- 目标平台：ColorOS / Android 13 及以上；当前 Hook 入口按 OnePlus 15（PLK110）/ ColorOS 17.0.2.301 适配
+- LSPosed API：101 至 102
+- LSPosed 作用域：`com.android.systemui`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`
+- 指令集：`arm64-v8a`
+
+## 安装
+
+1. 从 [Releases](https://github.com/lo0kie/OEnhance-lsposed/releases) 下载并安装 APK
+2. 在 LSPosed 管理器中启用 `OEnhance`
+3. 作用域勾选 `系统界面`、`设置`、`软件包安装程序`、`子系统服务框架` 和 `网络服务`
+4. 首次启用或更新模块后，让作用域进程重新加载模块
+5. 从 LSPosed 管理器打开模块设置页，开启需要的功能开关
+
+功能开关只作用于对应进程，关闭后保持或恢复原生行为。若在找不到适配入口的其他 ColorOS 版本上使用，模块会记录日志并保持原生流程。
+
+## 构建
+
+需要 JDK 21 及以上、Android SDK Platform `37.0` 和 Build Tools `36.0.0`。
+
+```powershell
+./gradlew gate :app:assembleRelease
+```
+
+- Debug：`app/build/outputs/apk/debug/app-debug.apk`
+- Release：`app/build/outputs/apk/release/app-release.apk`
+
+Release 开启 R8、资源裁剪、去除调试日志和旧式压缩打包；未配置发布签名时使用本机 Debug 签名，仅用于开发验证。
+
+## 结构
+
+依赖方向固定为：
+
+```text
+contract ← domain ← data
+                  ← platform
+                  ← inject
+
+designsystem ← ui
+
+app → contract / domain / data / platform / inject / designsystem / ui
+```
+
+各层职责和禁止依赖见 [docs/architecture.md](docs/architecture.md)。
+
+## 项目与发布
+
+- 源码：https://github.com/lo0kie/OEnhance-lsposed
+- LSPosed 模块仓库：https://github.com/Xposed-Modules-Repo/io.github.lo0kie.oenhance
+- 构建、签名与上架流程见 [docs/build-and-release.md](docs/build-and-release.md)
+
+## 许可
+
+[MIT](LICENSE)。界面组件库为 [COUI](https://github.com/suqi8/coui)，图标为 [Tabler Icons](https://github.com/tabler/tabler-icons)。

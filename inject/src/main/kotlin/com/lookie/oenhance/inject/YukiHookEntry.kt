@@ -1,0 +1,90 @@
+package com.lookie.oenhance.inject
+
+import com.highcapable.yukihookapi.YukiHook
+import com.highcapable.yukihookapi.annotation.xposed.YukiHookLibXposedEntry
+import com.highcapable.yukihookapi.hook.core.YukiHookCreator
+import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.highcapable.yukihookapi.hook.factory.dataChannel
+import com.highcapable.yukihookapi.hook.factory.encase
+import com.highcapable.yukihookapi.hook.factory.prefs
+import com.highcapable.yukihookapi.hook.factory.configure
+import com.highcapable.yukihookapi.hook.param.HookParam
+import com.highcapable.yukihookapi.hook.xposed.YukiHookXposedModule
+import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
+import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.LogWire
+import com.lookie.oenhance.contract.REMOTE_PREFERENCES_GROUP
+import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
+import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
+import com.lookie.oenhance.contract.SETTINGS_PACKAGE
+import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
+import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
+
+@YukiHookLibXposedEntry(
+    entryClassName = "OEnhanceYukiHookEntry",
+    minApiVersion = 101,
+    targetApiVersion = 102,
+    scope = [
+        SYSTEM_UI_PACKAGE,
+        SETTINGS_PACKAGE,
+        PACKAGE_INSTALLER_PACKAGE,
+        SUBSYSTEM_PACKAGE,
+        NETWORK_SERVICE_PACKAGE,
+    ],
+    staticScope = true,
+)
+object YukiHookEntry : YukiHookXposedModule {
+    override fun onInit() =
+        configure {
+            debug = BuildConfig.DEBUG
+        }
+
+    override fun onHook() {
+        OEnhanceLog.i("YukiHook 模块已初始化")
+        encase {}
+    }
+}
+
+internal abstract class OEnhanceHooker : YukiBaseHooker() {
+    protected val reader: RemoteSettingsReader
+        get() = RemoteSettingsReader(preferences(REMOTE_PREFERENCES_GROUP))
+
+    protected val hostLoader: ClassLoader
+        get() = hostClassLoader ?: error("宿主 ClassLoader 不可用")
+
+    protected fun hookMethod(method: java.lang.reflect.Method): HookParamHooker =
+        HookParamHooker(
+            (method as java.lang.reflect.Member).hook(),
+        )
+
+    override fun onHook() {
+        OEnhanceLog.i("Hook 已装载：${javaClass.simpleName}, package=$packageName, process=$processName")
+        onHookHost()
+        installLogResponder()
+    }
+
+    protected abstract fun onHookHost()
+
+    private fun installLogResponder() {
+        dataChannel.wait<String>(LogWire.ACTION_COLLECT) { requestId ->
+            if (requestId.isBlank()) return@wait
+            val safeProcess = processName.replace(Regex("[^A-Za-z0-9_.-]"), "_")
+            val fileName = LogWire.remoteFileName(requestId, safeProcess)
+            dataChannel.put(ChannelData(LOG_RESPONSE_KEY, LogWire.encodeLines(OEnhanceLog.lines())))
+            OEnhanceLog.i("日志收集响应已写入：$fileName")
+        }
+        OEnhanceLog.i("日志收集响应已注册：$processName")
+    }
+
+    private companion object {
+        const val LOG_RESPONSE_KEY = "oenhance_log_response"
+    }
+}
+
+internal class HookParamHooker(
+    private val creator: YukiHookCreator.ClassicMemberHooker,
+) {
+    fun intercept(callback: (param: HookParam) -> Any?): Unit {
+        creator.intercept(callback)
+    }
+}

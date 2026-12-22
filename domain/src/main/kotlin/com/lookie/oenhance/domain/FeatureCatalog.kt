@@ -1,0 +1,23 @@
+package com.lookie.oenhance.domain
+
+import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.FeatureAvailability
+import com.lookie.oenhance.contract.FeatureCategory
+import com.lookie.oenhance.contract.FeatureDefinition
+
+class FeatureCatalog {
+    fun all(): List<FeatureDefinition> =
+        listOf(
+            FeatureDefinition(
+                feature = EnhancementFeature.DARK_SPLASH,
+                category = FeatureCategory.APPEARANCE,
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.ICON_STYLE,
+                category = FeatureCategory.APPEARANCE,
+            ),
+        )
+
+    fun availability(feature: EnhancementFeature): FeatureAvailability =
+        all().first { it.feature == feature }.availability
+}

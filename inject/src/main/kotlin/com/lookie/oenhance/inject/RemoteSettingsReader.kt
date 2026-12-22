@@ -1,0 +1,25 @@
+package com.lookie.oenhance.inject
+
+import com.highcapable.yukihookapi.hook.xposed.preference.YukiHookPreferences
+import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
+import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.EnhancementSettings
+import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
+import com.lookie.oenhance.contract.OEnhanceLog
+
+internal class RemoteSettingsReader(
+    private val preferences: YukiHookPreferences,
+) {
+    fun snapshot(): EnhancementSettings {
+        if (!preferences.isAvailable) {
+            OEnhanceLog.w("YukiHook 偏好设置不可用，使用默认设置")
+            return EnhancementSettings()
+        }
+        return EnhancementSettings(
+            schemaVersion = preferences.getInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION),
+        )
+    }
+
+    fun isEffective(feature: EnhancementFeature): Boolean =
+        snapshot().isFeatureEnabled(feature)
+}

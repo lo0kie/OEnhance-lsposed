@@ -1,0 +1,251 @@
+name: Publish to LSPosed
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Source release tag, for example v0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-lsposed
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: 上架到 LSPosed 模块仓库
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MODULE_REPO: Xposed-Modules-Repo/io.github.lo0kie.oenhance
+
+    steps:
+      - name: 检出指定标签
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: 配置 JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: 配置 Android Build Tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "build-tools;36.0.0"
+
+      - name: 校验源码标签与版本号
+        id: version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version_name="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)"[[:space:]]*$/\1/p' app/build.gradle.kts)"
+          version_code="$(sed -n 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*\([0-9][0-9]*\)[[:space:]]*$/\1/p' app/build.gradle.kts)"
+
+          test -n "${version_name}" || {
+            echo "::error::无法从 app/build.gradle.kts 读取 versionName"
+            exit 1
+          }
+          test -n "${version_code}" || {
+            echo "::error::无法从 app/build.gradle.kts 读取 versionCode"
+            exit 1
+          }
+          test "${TAG}" = "v${version_name}" || {
+            echo "::error::标签 ${TAG} 与 v${version_name} 不一致"
+            exit 1
+          }
+
+          {
+            echo "version_name=${version_name}"
+            echo "version_code=${version_code}"
+            echo "module_tag=${version_code}-${version_name// /_}"
+            echo "asset_name=OEnhance-${TAG}.apk"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: 检查 LSPosed 模块仓库
+        env:
+          GH_TOKEN: ${{ secrets.MODULES_REPO_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::error::缺少 MODULES_REPO_TOKEN"
+            exit 1
+          fi
+          if ! gh api "repos/${MODULE_REPO}" >/dev/null 2>&1; then
+            echo "::error::无法访问 ${MODULE_REPO}；请先完成 LSPosed 提交并接受仓库邀请"
+            exit 1
+          fi
+          description="$(gh api "repos/${MODULE_REPO}" --jq '.description // ""')"
+          homepage="$(gh api "repos/${MODULE_REPO}" --jq '.homepage // ""')"
+          if [ -z "${description}" ] || [ -z "${homepage}" ]; then
+            echo "::error::请先在 ${MODULE_REPO} 设置 Description 为 OEnhance，并填写 Homepage"
+            exit 1
+          fi
+
+      - name: 下载已签名的源码 Release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ASSET_NAME: ${{ steps.version.outputs.asset_name }}
+        run: |
+          mkdir -p dist
+          gh release download "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pattern "${ASSET_NAME}" \
+            --dir dist
+          test -s "dist/${ASSET_NAME}"
+          gh release view "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --json body \
+            --jq '.body // ""' > dist/release-notes.md
+          if [ ! -s dist/release-notes.md ]; then
+            printf 'OEnhance %s\n' "${TAG}" > dist/release-notes.md
+          fi
+
+      - name: 校验源码 Release APK
+        env:
+          ASSET_NAME: ${{ steps.version.outputs.asset_name }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          asset="dist/${ASSET_NAME}"
+          test -s "${asset}"
+          unzip -t "${asset}" >/dev/null
+
+          apksigner="${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          aapt="${ANDROID_HOME}/build-tools/36.0.0/aapt"
+          "${apksigner}" verify --verbose "${asset}"
+          certs="$("${apksigner}" verify --print-certs "${asset}")"
+          if printf '%s\n' "${certs}" | grep -F "CN=Android Debug" >/dev/null; then
+            echo "::error::源码 Release APK 使用 Android Debug 签名"
+            exit 1
+          fi
+
+          badging="$("${aapt}" dump badging "${asset}")"
+          first_line="${badging%%$'\n'*}"
+          echo "${first_line}"
+          printf '%s\n' "${first_line}" | grep -F \
+            "package: name='io.github.lo0kie.oenhance' versionCode='${VERSION_CODE}' versionName='${VERSION_NAME}'" || {
+            echo "::error::源码 Release APK 的包名或版本与标签不一致"
+            exit 1
+          }
+
+          read_apk_file() {
+            unzip -p "${asset}" "$1" | tr -d '\r'
+          }
+          test "$(read_apk_file META-INF/xposed/java_init.list)" = \
+            "com.lookie.oenhance.inject.OEnhanceYukiHookEntry" || {
+            echo "::error::下载的 APK 缺少正确的 java_init.list"
+            exit 1
+          }
+          expected_scope="$(printf '%s\n' com.android.packageinstaller com.android.settings com.android.systemui com.oplus.nas com.oplus.subsys | sort)"
+          actual_scope="$(printf '%s\n' "$(read_apk_file META-INF/xposed/scope.list)" | sort)"
+          test "${actual_scope}" = "${expected_scope}" || {
+            echo "::error::下载的 APK scope.list 与预期作用域不一致"
+            exit 1
+          }
+          module_prop="$(read_apk_file META-INF/xposed/module.prop)"
+          printf '%s\n' "${module_prop}" | grep -x "minApiVersion=101" >/dev/null || {
+            echo "::error::下载的 APK module.prop 的 minApiVersion 不正确"
+            exit 1
+          }
+          printf '%s\n' "${module_prop}" | grep -x "targetApiVersion=102" >/dev/null || {
+            echo "::error::下载的 APK module.prop 的 targetApiVersion 不正确"
+            exit 1
+          }
+          printf '%s\n' "${module_prop}" | grep -x "staticScope=true" >/dev/null || {
+            echo "::error::下载的 APK module.prop 的 staticScope 不正确"
+            exit 1
+          }
+
+      - name: 同步 LSPosed 模块仓库说明
+        env:
+          GH_TOKEN: ${{ secrets.MODULES_REPO_TOKEN }}
+        run: |
+          sync_file() {
+            local file_path="$1"
+            local source_file="$2"
+            test -s "${source_file}" || {
+              echo "::error::缺少 ${source_file}"
+              exit 1
+            }
+            local response sha existing
+            if response="$(gh api "repos/${MODULE_REPO}/contents/${file_path}" 2>/dev/null)"; then
+              sha="$(printf '%s' "${response}" | jq -r '.sha // ""')"
+              existing="$(printf '%s' "${response}" | jq -r '.content // ""' | tr -d '\n' | base64 --decode 2>/dev/null || true)"
+              if [ "${existing}" = "$(cat "${source_file}")" ]; then
+                return 0
+              fi
+            fi
+            local payload
+            payload="$(jq -n \
+              --arg message "docs: sync ${file_path}" \
+              --arg content "$(base64 -w0 "${source_file}")" \
+              --arg sha "${sha}" \
+              '{message: $message, content: $content} + (if $sha == "" then {} else {sha: $sha} end)')"
+            printf '%s' "${payload}" | gh api \
+              --method PUT \
+              "repos/${MODULE_REPO}/contents/${file_path}" \
+              --input - >/dev/null
+          }
+          sync_file "README.md" ".github/lsposed/README.md"
+          sync_file "SUMMARY" ".github/lsposed/SUMMARY"
+          sync_file "SCOPE" ".github/lsposed/SCOPE"
+          sync_file "SOURCE_URL" ".github/lsposed/SOURCE_URL"
+
+      - name: 创建 LSPosed 模块标签
+        env:
+          GH_TOKEN: ${{ secrets.MODULES_REPO_TOKEN }}
+          MODULE_TAG: ${{ steps.version.outputs.module_tag }}
+        run: |
+          if gh api "repos/${MODULE_REPO}/git/ref/tags/${MODULE_TAG}" >/dev/null 2>&1; then
+            exit 0
+          fi
+
+          branch="$(gh api "repos/${MODULE_REPO}" --jq .default_branch)"
+          head="$(gh api "repos/${MODULE_REPO}/git/ref/heads/${branch}" --jq .object.sha)"
+          tree="$(gh api "repos/${MODULE_REPO}/git/commits/${head}" --jq .tree.sha)"
+          payload="$(jq -n \
+            --arg message "${MODULE_TAG}" \
+            --arg tree "${tree}" \
+            --arg parent "${head}" \
+            '{message: $message, tree: $tree, parents: [$parent]}')"
+          commit="$(printf '%s' "${payload}" | gh api \
+            --method POST \
+            "repos/${MODULE_REPO}/git/commits" \
+            --input - \
+            --jq .sha)"
+          gh api \
+            --method POST \
+            "repos/${MODULE_REPO}/git/refs" \
+            -f "ref=refs/tags/${MODULE_TAG}" \
+            -f "sha=${commit}" >/dev/null
+
+      - name: 发布 LSPosed 模块版本
+        env:
+          GH_TOKEN: ${{ secrets.MODULES_REPO_TOKEN }}
+          MODULE_TAG: ${{ steps.version.outputs.module_tag }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          ASSET_NAME: ${{ steps.version.outputs.asset_name }}
+        run: |
+          asset="dist/${ASSET_NAME}"
+          if gh release view "${MODULE_TAG}" --repo "${MODULE_REPO}" >/dev/null 2>&1; then
+            gh release upload "${MODULE_TAG}" "${asset}" \
+              --repo "${MODULE_REPO}" \
+              --clobber
+            gh release edit "${MODULE_TAG}" \
+              --repo "${MODULE_REPO}" \
+              --title "${VERSION_NAME}" \
+              --notes-file dist/release-notes.md
+          else
+            gh release create "${MODULE_TAG}" "${asset}" \
+              --repo "${MODULE_REPO}" \
+              --verify-tag \
+              --title "${VERSION_NAME}" \
+              --notes-file dist/release-notes.md
+          fi

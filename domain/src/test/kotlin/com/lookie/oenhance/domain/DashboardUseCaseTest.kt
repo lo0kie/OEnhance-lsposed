@@ -1,0 +1,112 @@
+package com.lookie.oenhance.domain
+
+import com.lookie.oenhance.contract.AccentColor
+import com.lookie.oenhance.contract.AppLanguageMode
+import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.EnhancementSettings
+import com.lookie.oenhance.contract.FeatureAvailability
+import com.lookie.oenhance.contract.PlatformInfo
+import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.contract.normalizeFontSizePercent
+import com.lookie.oenhance.contract.normalizeUiScalePercent
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class DashboardUseCaseTest {
+    private val repository = FakeSettingsRepository()
+    private val platform =
+        PlatformInfo(
+            manufacturer = "OnePlus",
+            model = "PLK110",
+            androidVersion = "17",
+            sdkInt = 37,
+            displayId = "TEST",
+            kernelVersion = "6.12",
+            appVersion = "0.1.0",
+        )
+
+    @Test
+    fun `catalog exposes distinct placeholder features`() {
+        val features = FeatureCatalog().all()
+
+        assertEquals(features.size, features.map { it.feature }.distinct().size)
+        assertEquals(
+            setOf(EnhancementFeature.DARK_SPLASH, EnhancementFeature.ICON_STYLE),
+            features.map { it.feature }.toSet(),
+        )
+        assertEquals(
+            setOf(FeatureAvailability.PLANNED),
+            features.map { it.availability }.toSet(),
+        )
+    }
+
+    @Test
+    fun `appearance settings update without changing feature switches`() {
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+
+        useCase.setUiScalePercent(115)
+        useCase.setFontSizePercent(120)
+        useCase.setThemeMode(ThemeMode.DARK)
+        useCase.setAccentColor(AccentColor.PURPLE)
+        useCase.setLanguage(AppLanguageMode.ZH_CN)
+
+        val settings = useCase.current().settings
+        assertEquals(115, settings.uiScalePercent)
+        assertEquals(120, settings.fontSizePercent)
+        assertEquals(ThemeMode.DARK, settings.themeMode)
+        assertEquals(AccentColor.PURPLE, settings.accentColor)
+        assertEquals(AppLanguageMode.ZH_CN, settings.language)
+    }
+
+    @Test
+    fun `reset restores appearance defaults`() {
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+        useCase.setThemeMode(ThemeMode.DARK)
+        useCase.setAccentColor(AccentColor.PINK)
+        useCase.setLanguage(AppLanguageMode.ZH_CN)
+
+        useCase.reset()
+
+        assertEquals(EnhancementSettings(), useCase.current().settings)
+    }
+}
+
+private class FakeSettingsRepository : SettingsRepository {
+    private val state = MutableStateFlow(EnhancementSettings())
+    override val settings: StateFlow<EnhancementSettings> = state
+
+    override fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean) = Unit
+
+    override fun setUiScalePercent(percent: Int) {
+        state.value =
+            state.value.copy(uiScalePercent = normalizeUiScalePercent(percent))
+    }
+
+    override fun setFontSizePercent(percent: Int) {
+        state.value =
+            state.value.copy(fontSizePercent = normalizeFontSizePercent(percent))
+    }
+
+    override fun setThemeMode(mode: ThemeMode) {
+        state.value = state.value.copy(themeMode = mode)
+    }
+
+    override fun setAccentColor(color: AccentColor) {
+        state.value = state.value.copy(accentColor = color)
+    }
+
+    override fun setLanguage(language: AppLanguageMode) {
+        state.value = state.value.copy(language = language)
+    }
+
+    override fun reset() {
+        state.value = EnhancementSettings()
+    }
+}
+
+private fun PlatformInspector(block: () -> PlatformInfo): PlatformInspector =
+    object : PlatformInspector {
+        override fun inspect(): PlatformInfo = block()
+    }

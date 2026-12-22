@@ -1,0 +1,126 @@
+package com.lookie.oenhance
+
+import android.content.res.Configuration
+import android.content.Intent
+import android.widget.Toast
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalConfiguration
+import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.designsystem.OEnhanceTheme
+import com.lookie.oenhance.ui.AppNavigation
+import com.lookie.oenhance.ui.AppRoute
+import com.lookie.oenhance.ui.installI18nBridge
+import com.lookie.oenhance.ui.toDesignSystemAccentColor
+import com.lookie.oenhance.ui.toDesignSystemThemeMode
+import io.github.suqi8.coui.kmp.nav.core.rememberNavController
+
+class MainActivity : ComponentActivity() {
+    private var logExportController: LogExportController? = null
+    private val saveLogLauncher: ActivityResultLauncher<Intent> =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            logExportController?.handleResult(result.resultCode, result.data)
+        }
+
+    @Suppress("DEPRECATION")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle =
+                SystemBarStyle.auto(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT,
+                ),
+            navigationBarStyle =
+                SystemBarStyle.auto(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT,
+                ),
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+
+        val container = (application as OEnhanceApplication).container
+        OEnhanceLog.i("主界面启动")
+        installI18nBridge()
+        setContent {
+            val navController =
+                rememberNavController<AppRoute>(
+                    AppRoute.Dashboard,
+                )
+            val state by
+                container.dashboardUseCase
+                    .observe()
+                    .collectAsState(initial = container.dashboardUseCase.current())
+            val systemDark =
+                (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                    Configuration.UI_MODE_NIGHT_YES
+            val dark =
+                when (state.settings.themeMode) {
+                    ThemeMode.SYSTEM -> systemDark
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                }
+            SideEffect {
+                val barStyle =
+                    SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT,
+                    ) { dark }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle,
+                )
+            }
+            OEnhanceTheme(
+                uiScalePercent = state.settings.uiScalePercent,
+                fontSizePercent = state.settings.fontSizePercent,
+                themeMode = state.settings.themeMode.toDesignSystemThemeMode(),
+                accentColor = state.settings.accentColor.toDesignSystemAccentColor(),
+            ) {
+                AppNavigation(
+                    navController = navController,
+                    state = state,
+                    onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
+                    onUiScalePercentChange = container.dashboardUseCase::setUiScalePercent,
+                    onFontSizePercentChange = container.dashboardUseCase::setFontSizePercent,
+                    onThemeModeChange = container.dashboardUseCase::setThemeMode,
+                    onAccentColorChange = container.dashboardUseCase::setAccentColor,
+                    onLanguageChange = container.dashboardUseCase::setLanguage,
+                    onReset = container.dashboardUseCase::reset,
+                    onExportLogs = { exportLogs() },
+                )
+            }
+        }
+    }
+
+    private fun exportLogs() {
+        if (logExportController != null) {
+            Toast
+                .makeText(
+                    this,
+                    com.lookie.oenhance.contract.I18n.get(com.lookie.oenhance.contract.Strings.UI_LOG_EXPORT_IN_PROGRESS),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            return
+        }
+        logExportController =
+            LogExportController(this) { _, message ->
+                logExportController = null
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            }
+        logExportController?.export(saveLogLauncher)
+    }
+}

@@ -1,0 +1,30 @@
+package com.lookie.oenhance.contract
+
+const val MODULE_PACKAGE = "io.github.lo0kie.oenhance"
+const val SETTINGS_PREFERENCES_NAME = "oenhance_settings"
+const val REMOTE_PREFERENCES_GROUP = "oenhance_settings"
+const val KEY_UI_SCALE_PERCENT = "ui_scale_percent"
+const val KEY_FONT_SIZE_PERCENT = "font_size_percent"
+const val KEY_THEME_MODE = "theme_mode"
+const val KEY_ACCENT_COLOR = "accent_color"
+const val KEY_APP_LANGUAGE = "app_language"
+const val KEY_SCHEMA_VERSION = "schema_version"
+const val CURRENT_SCHEMA_VERSION = 9
+
+const val UI_SCALE_MIN_PERCENT = 70
+const val UI_SCALE_MAX_PERCENT = 150
+const val UI_SCALE_STEP_PERCENT = 5
+const val DEFAULT_UI_SCALE_PERCENT = 100
+
+const val FONT_SIZE_MIN_PERCENT = 80
+const val FONT_SIZE_MAX_PERCENT = 130
+const val FONT_SIZE_STEP_PERCENT = 5
+const val DEFAULT_FONT_SIZE_PERCENT = 100
+
+const val SYSTEM_UI_PACKAGE = "com.android.systemui"
+const val SETTINGS_PACKAGE = "com.android.settings"
+const val PACKAGE_INSTALLER_PACKAGE = "com.android.packageinstaller"
+const val SUBSYSTEM_PACKAGE = "com.oplus.subsys"
+const val NETWORK_SERVICE_PACKAGE = "com.oplus.nas"
+const val SYSTEM_FRAMEWORK_SCOPE = "system"
+const val SYSTEM_FRAMEWORK_PACKAGE = "android"

@@ -1,0 +1,67 @@
+package com.lookie.oenhance.designsystem
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.lyxnx.compose.ui.tablericons.TablerIcons
+import io.github.lyxnx.compose.ui.tablericons.outline.AppWindow
+import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
+import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
+import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
+import io.github.lyxnx.compose.ui.tablericons.outline.Icons
+import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
+import io.github.lyxnx.compose.ui.tablericons.outline.Language
+import io.github.lyxnx.compose.ui.tablericons.outline.Palette
+import io.github.lyxnx.compose.ui.tablericons.outline.SunMoon
+import io.github.lyxnx.compose.ui.tablericons.outline.Typography
+import io.github.lyxnx.compose.ui.tablericons.outline.ZoomIn
+
+enum class AppGlyph {
+    BACK,
+    APPEARANCE,
+    UI_SCALE,
+    FONT_SIZE,
+    THEME_MODE,
+    LANGUAGE,
+    DEVICE,
+    VERSION,
+    REPOSITORY,
+    DARK_SPLASH,
+    ICON_STYLE,
+}
+
+@Composable
+fun OEnhanceIcon(
+    glyph: AppGlyph,
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+    tint: Color = COUITheme.colorScheme.labelPrimary,
+) {
+    Icon(
+        imageVector = glyph.vector(),
+        contentDescription = null,
+        modifier = modifier.size(size),
+        tint = tint,
+    )
+}
+
+private fun AppGlyph.vector(): ImageVector =
+    when (this) {
+        AppGlyph.BACK -> TablerIcons.Outline.ArrowLeft
+        AppGlyph.APPEARANCE -> TablerIcons.Outline.Palette
+        AppGlyph.UI_SCALE -> TablerIcons.Outline.ZoomIn
+        AppGlyph.FONT_SIZE -> TablerIcons.Outline.Typography
+        AppGlyph.THEME_MODE -> TablerIcons.Outline.SunMoon
+        AppGlyph.LANGUAGE -> TablerIcons.Outline.Language
+        AppGlyph.DEVICE -> TablerIcons.Outline.DeviceMobile
+        AppGlyph.VERSION -> TablerIcons.Outline.InfoCircle
+        AppGlyph.REPOSITORY -> TablerIcons.Outline.BrandGithub
+        AppGlyph.DARK_SPLASH -> TablerIcons.Outline.AppWindow
+        AppGlyph.ICON_STYLE -> TablerIcons.Outline.Icons
+    }

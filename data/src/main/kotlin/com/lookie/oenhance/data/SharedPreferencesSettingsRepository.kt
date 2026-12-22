@@ -1,0 +1,201 @@
+package com.lookie.oenhance.data
+
+import android.content.Context
+import com.lookie.oenhance.contract.AccentColor
+import com.lookie.oenhance.contract.AppLanguage
+import com.lookie.oenhance.contract.AppLanguageMode
+import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
+import com.lookie.oenhance.contract.DEFAULT_FONT_SIZE_PERCENT
+import com.lookie.oenhance.contract.DEFAULT_UI_SCALE_PERCENT
+import com.lookie.oenhance.contract.I18n
+import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.EnhancementSettings
+import com.lookie.oenhance.contract.KEY_ACCENT_COLOR
+import com.lookie.oenhance.contract.KEY_APP_LANGUAGE
+import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
+import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
+import com.lookie.oenhance.contract.KEY_THEME_MODE
+import com.lookie.oenhance.contract.KEY_UI_SCALE_PERCENT
+import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.SETTINGS_PREFERENCES_NAME
+import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.contract.normalizeFontSizePercent
+import com.lookie.oenhance.contract.normalizeUiScalePercent
+import com.lookie.oenhance.domain.SettingsPublisher
+import com.lookie.oenhance.domain.SettingsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+class SharedPreferencesSettingsRepository(
+    context: Context,
+    private val publisher: SettingsPublisher? = null,
+) : SettingsRepository {
+    private val preferences =
+        context.applicationContext.getSharedPreferences(
+            SETTINGS_PREFERENCES_NAME,
+            Context.MODE_PRIVATE,
+        )
+    private val mutableSettings =
+        MutableStateFlow(load())
+
+    init {
+        publisher?.publish(mutableSettings.value)
+        OEnhanceLog.i("本地配置加载完成：schema=$CURRENT_SCHEMA_VERSION")
+    }
+
+    override val settings: StateFlow<EnhancementSettings> =
+        mutableSettings.asStateFlow()
+
+    override fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean) {
+        OEnhanceLog.d { "当前没有可切换的系统功能：feature=$feature, enabled=$enabled" }
+    }
+
+    override fun setUiScalePercent(percent: Int) {
+        val normalized = normalizeUiScalePercent(percent)
+        preferences
+            .edit()
+            .putInt(KEY_UI_SCALE_PERCENT, normalized)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                uiScalePercent = normalized,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        OEnhanceLog.i("设置变更：uiScale=$normalized%")
+    }
+
+    override fun setFontSizePercent(percent: Int) {
+        val normalized = normalizeFontSizePercent(percent)
+        preferences
+            .edit()
+            .putInt(KEY_FONT_SIZE_PERCENT, normalized)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                fontSizePercent = normalized,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        OEnhanceLog.i("设置变更：fontSize=$normalized%")
+    }
+
+    override fun setThemeMode(mode: ThemeMode) {
+        preferences
+            .edit()
+            .putString(KEY_THEME_MODE, mode.name)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                themeMode = mode,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        OEnhanceLog.i("设置变更：themeMode=$mode")
+    }
+
+    override fun setAccentColor(color: AccentColor) {
+        preferences
+            .edit()
+            .putString(KEY_ACCENT_COLOR, color.name)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                accentColor = color,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        OEnhanceLog.i("设置变更：accentColor=$color")
+    }
+
+    override fun setLanguage(language: AppLanguageMode) {
+        preferences
+            .edit()
+            .putString(KEY_APP_LANGUAGE, language.name)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                language = language,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        I18n.currentLanguage =
+            when (language) {
+                AppLanguageMode.SYSTEM -> systemAppLanguage()
+                AppLanguageMode.ZH_CN -> AppLanguage.ZH_CN
+            }
+        OEnhanceLog.i("设置变更：language=$language")
+    }
+
+    override fun reset() {
+        preferences.edit().clear().apply()
+        mutableSettings.value = EnhancementSettings()
+        OEnhanceLog.i("设置已重置为默认值")
+        publishCurrent()
+    }
+
+    private fun load(): EnhancementSettings {
+        val storedVersion = preferences.getInt(KEY_SCHEMA_VERSION, 0)
+        val loaded =
+            EnhancementSettings(
+                uiScalePercent =
+                    normalizeUiScalePercent(
+                        preferences.getInt(
+                            KEY_UI_SCALE_PERCENT,
+                            DEFAULT_UI_SCALE_PERCENT,
+                        ),
+                    ),
+                fontSizePercent =
+                    normalizeFontSizePercent(
+                        preferences.getInt(
+                            KEY_FONT_SIZE_PERCENT,
+                            DEFAULT_FONT_SIZE_PERCENT,
+                        ),
+                    ),
+                themeMode =
+                    preferences
+                        .getString(KEY_THEME_MODE, null)
+                        ?.let { stored ->
+                            runCatching { ThemeMode.valueOf(stored) }.getOrNull()
+                        } ?: ThemeMode.SYSTEM,
+                accentColor =
+                    preferences
+                        .getString(KEY_ACCENT_COLOR, null)
+                        ?.let { stored ->
+                            runCatching { AccentColor.valueOf(stored) }.getOrNull()
+                        } ?: AccentColor.SYSTEM,
+                language =
+                    preferences
+                        .getString(KEY_APP_LANGUAGE, null)
+                        ?.let { stored ->
+                            runCatching { AppLanguageMode.valueOf(stored) }.getOrNull()
+                        } ?: AppLanguageMode.SYSTEM,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        if (storedVersion != CURRENT_SCHEMA_VERSION) {
+            preferences
+                .edit()
+                .putInt(KEY_UI_SCALE_PERCENT, loaded.uiScalePercent)
+                .putInt(KEY_FONT_SIZE_PERCENT, loaded.fontSizePercent)
+                .putString(KEY_THEME_MODE, loaded.themeMode.name)
+                .putString(KEY_ACCENT_COLOR, loaded.accentColor.name)
+                .putString(KEY_APP_LANGUAGE, loaded.language.name)
+                .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+                .apply()
+        }
+        I18n.currentLanguage =
+            when (loaded.language) {
+                AppLanguageMode.SYSTEM -> systemAppLanguage()
+                AppLanguageMode.ZH_CN -> AppLanguage.ZH_CN
+            }
+        return loaded
+    }
+
+    private fun systemAppLanguage(): AppLanguage =
+        AppLanguage.ZH_CN
+
+    private fun publishCurrent() {
+        publisher?.publish(mutableSettings.value)
+    }
+}

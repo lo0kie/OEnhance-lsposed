@@ -1,0 +1,100 @@
+package com.lookie.oenhance.contract
+
+enum class EnhancementFeature {
+    DARK_SPLASH,
+    ICON_STYLE,
+}
+
+enum class FeatureCategory {
+    SYSTEM,
+    APPEARANCE,
+}
+
+enum class FeatureAvailability {
+    PLANNED,
+    READY,
+    DISABLED,
+}
+
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK,
+}
+
+enum class AccentColor {
+    SYSTEM,
+    BLUE,
+    GREEN,
+    ORANGE,
+    PURPLE,
+    PINK,
+}
+
+enum class AppLanguageMode {
+    SYSTEM,
+    ZH_CN,
+}
+
+data class FeatureDefinition(
+    val feature: EnhancementFeature,
+    val category: FeatureCategory,
+    val availability: FeatureAvailability = FeatureAvailability.PLANNED,
+)
+
+data class EnhancementSettings(
+    val uiScalePercent: Int = DEFAULT_UI_SCALE_PERCENT,
+    val fontSizePercent: Int = DEFAULT_FONT_SIZE_PERCENT,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val accentColor: AccentColor = AccentColor.SYSTEM,
+    val language: AppLanguageMode = AppLanguageMode.SYSTEM,
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+) {
+    fun isFeatureEnabled(feature: EnhancementFeature): Boolean =
+        when (feature) {
+            else -> false
+        }
+}
+
+data class PlatformInfo(
+    val manufacturer: String,
+    val model: String,
+    val androidVersion: String,
+    val sdkInt: Int,
+    val displayId: String,
+    val kernelVersion: String,
+    val appVersion: String,
+)
+
+fun normalizeUiScalePercent(value: Int): Int =
+    normalizePercent(
+        value = value,
+        min = UI_SCALE_MIN_PERCENT,
+        max = UI_SCALE_MAX_PERCENT,
+        step = UI_SCALE_STEP_PERCENT,
+    )
+
+fun normalizeFontSizePercent(value: Int): Int =
+    normalizePercent(
+        value = value,
+        min = FONT_SIZE_MIN_PERCENT,
+        max = FONT_SIZE_MAX_PERCENT,
+        step = FONT_SIZE_STEP_PERCENT,
+    )
+
+private fun normalizePercent(
+    value: Int,
+    min: Int,
+    max: Int,
+    step: Int,
+): Int {
+    val clamped = value.coerceIn(min, max)
+    val offset = clamped - min
+    return (min + ((offset + step / 2) / step) * step).coerceIn(min, max)
+}
+
+data class DashboardSnapshot(
+    val settings: EnhancementSettings,
+    val features: List<FeatureDefinition>,
+    val platform: PlatformInfo,
+)
