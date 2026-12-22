@@ -5,6 +5,7 @@ import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
+import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
 import com.lookie.oenhance.contract.OEnhanceLog
 
@@ -19,6 +20,8 @@ internal class RemoteSettingsReader(
         return EnhancementSettings(
             statusBarSecondsEnabled =
                 preferences.getBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, false),
+            skipInstallerScanEnabled =
+                preferences.getBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, false),
             schemaVersion = preferences.getInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION),
         )
     }

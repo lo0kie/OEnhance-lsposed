@@ -34,4 +34,11 @@ internal object ColorOsTargets {
     const val SYNC_LEGACY_CLOCK_SECONDS = "syncLegacyClockSeconds"
     const val CURRENT_USER_ID = "currentUserId"
     const val GET_MODE = "getMode"
+
+    const val PACKAGE_INSTALLER_ACTIVITY =
+        "com.android.packageinstaller.oplus.OPlusPackageInstallerActivity"
+    const val INSTALLER_SCAN_ENTRY = "t"
+    const val INSTALLER_SHOW_CONFIRM = "B"
+    const val INSTALLER_SCAN_PANEL_ID = "virus_scan_panel"
+    const val INSTALLER_SCAN_PANEL_FIELD = "D0"
 }

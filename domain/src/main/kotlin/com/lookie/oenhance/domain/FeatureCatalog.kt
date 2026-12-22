@@ -14,6 +14,11 @@ class FeatureCatalog {
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.SKIP_INSTALLER_SCAN,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.DARK_SPLASH,
                 category = FeatureCategory.APPEARANCE,
             ),

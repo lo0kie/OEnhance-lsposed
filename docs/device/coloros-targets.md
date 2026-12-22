@@ -34,6 +34,19 @@ Hook 行为：
 - 功能关闭时，如当前仍为模式 `2`，将模式恢复为 `0` 并清空截止时间与兼容开关
 - 超级省电模式仍沿用 ColorOS 原生逻辑，不强制显示秒
 
+## 系统安装器扫描
+
+- Activity：`com.android.packageinstaller.oplus.OPlusPackageInstallerActivity`
+- 扫描入口：`t()`；正常确认入口：`B()`
+- 扫描面板资源名：`virus_scan_panel`（当前版本字段别名 `D0`）
+- 原生 `t()` 会绑定 `oplus.intent.action.CHECK_APK_VIRUS` 服务并展示扫描界面
+
+Hook 行为：
+
+- 功能生效时拦截 `t()`，隐藏扫描面板并调用 `B()` 进入正常安装确认页
+- 不修改 `oplus_customize_apk_prescale_switch`，避免同时影响商店建议与网络预扫描逻辑
+- 找不到扫描面板或确认入口时回退原生 `t()`
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。

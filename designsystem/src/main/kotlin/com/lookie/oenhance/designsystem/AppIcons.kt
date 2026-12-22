@@ -19,6 +19,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
 import io.github.lyxnx.compose.ui.tablericons.outline.Palette
+import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SunMoon
 import io.github.lyxnx.compose.ui.tablericons.outline.Typography
 import io.github.lyxnx.compose.ui.tablericons.outline.ZoomIn
@@ -36,6 +37,7 @@ enum class AppGlyph {
     DARK_SPLASH,
     ICON_STYLE,
     CLOCK_SECONDS,
+    INSTALLER_SCAN_OFF,
 }
 
 @Composable
@@ -67,4 +69,5 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.DARK_SPLASH -> TablerIcons.Outline.AppWindow
         AppGlyph.ICON_STYLE -> TablerIcons.Outline.Icons
         AppGlyph.CLOCK_SECONDS -> TablerIcons.Outline.Clock
+        AppGlyph.INSTALLER_SCAN_OFF -> TablerIcons.Outline.ShieldOff
     }

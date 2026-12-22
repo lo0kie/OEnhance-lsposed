@@ -36,6 +36,7 @@ class DashboardUseCaseTest {
         assertEquals(
             setOf(
                 EnhancementFeature.STATUS_BAR_SECONDS,
+                EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.DARK_SPLASH,
                 EnhancementFeature.ICON_STYLE,
             ),
@@ -48,7 +49,9 @@ class DashboardUseCaseTest {
         val definitions = FeatureCatalog().all().associateBy { it.feature }
 
         val clockSeconds = requireNotNull(definitions[EnhancementFeature.STATUS_BAR_SECONDS])
+        val installerScan = requireNotNull(definitions[EnhancementFeature.SKIP_INSTALLER_SCAN])
         assertEquals(FeatureAvailability.READY, clockSeconds.availability)
+        assertEquals(FeatureAvailability.READY, installerScan.availability)
     }
 
     @Test
@@ -60,6 +63,10 @@ class DashboardUseCaseTest {
         assertTrue(
             useCase.current().settings.isFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS),
         )
+
+        useCase.setFeatureEnabled(EnhancementFeature.SKIP_INSTALLER_SCAN, true)
+        assertTrue(useCase.current().settings.skipInstallerScanEnabled)
+        assertTrue(useCase.current().settings.statusBarSecondsEnabled)
     }
 
     @Test
@@ -102,6 +109,9 @@ private class FakeSettingsRepository : SettingsRepository {
             when (feature) {
                 EnhancementFeature.STATUS_BAR_SECONDS ->
                     state.value.copy(statusBarSecondsEnabled = enabled)
+
+                EnhancementFeature.SKIP_INSTALLER_SCAN ->
+                    state.value.copy(skipInstallerScanEnabled = enabled)
 
                 else -> state.value
             }

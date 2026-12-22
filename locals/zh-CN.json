@@ -7,6 +7,8 @@
   "feature.dark_splash_title": "启动画面深色化",
   "feature.icon_summary": "基于 ColorOS 图标接口扩展默认图标体验",
   "feature.icon_title": "图标样式增强",
+  "feature.skip_installer_scan_summary": "安装 APK 时跳过安全与广告扫描，保留系统确认与安装流程",
+  "feature.skip_installer_scan_title": "跳过安装器扫描",
   "feature.status_bar_seconds_summary": "在「设置 → 状态栏 → 时间显示」新增「时分秒 (保持)」，持续显示秒且不自动关闭",
   "feature.status_bar_seconds_title": "状态栏时分秒 (保持)",
   "host.status_bar_clock_seconds_keep": "时分秒 (保持)",

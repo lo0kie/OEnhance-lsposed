@@ -12,12 +12,26 @@ class EnhancementSettingsTest {
             listOf(
                 EnhancementFeature.STATUS_BAR_SECONDS to
                     EnhancementSettings(statusBarSecondsEnabled = true),
+                EnhancementFeature.SKIP_INSTALLER_SCAN to
+                    EnhancementSettings(skipInstallerScanEnabled = true),
             )
 
         enabledCases.forEach { (feature, settings) ->
             assertTrue(settings.isFeatureEnabled(feature))
             assertFalse(EnhancementSettings().isFeatureEnabled(feature))
         }
+    }
+
+    @Test
+    fun `installer scan switch is independent from clock seconds`() {
+        val settings =
+            EnhancementSettings(
+                statusBarSecondsEnabled = false,
+                skipInstallerScanEnabled = true,
+            )
+
+        assertTrue(settings.isFeatureEnabled(EnhancementFeature.SKIP_INSTALLER_SCAN))
+        assertFalse(settings.isFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS))
     }
 
     @Test

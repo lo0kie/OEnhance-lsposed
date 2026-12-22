@@ -6,6 +6,7 @@ import com.highcapable.yukihookapi.hook.xposed.preference.YukiHookPreferences
 import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
+import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.REMOTE_PREFERENCES_GROUP
@@ -20,11 +21,13 @@ class YukiHookRemoteSettingsPublisher(
     override fun publish(settings: EnhancementSettings) {
         OEnhanceLog.d {
             "远程配置发布请求：" +
-                "statusBarSeconds=${settings.statusBarSecondsEnabled}"
+                "statusBarSeconds=${settings.statusBarSecondsEnabled}, " +
+                "skipInstallerScan=${settings.skipInstallerScanEnabled}"
         }
         runCatching {
                 preferences.edit {
                     putBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, settings.statusBarSecondsEnabled)
+                    putBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, settings.skipInstallerScanEnabled)
                     putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
                 }
                 OEnhanceLog.i("YukiHook 配置已发布")

@@ -14,6 +14,7 @@ import com.lookie.oenhance.contract.KEY_ACCENT_COLOR
 import com.lookie.oenhance.contract.KEY_APP_LANGUAGE
 import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
+import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
 import com.lookie.oenhance.contract.KEY_THEME_MODE
 import com.lookie.oenhance.contract.KEY_UI_SCALE_PERCENT
@@ -52,6 +53,7 @@ class SharedPreferencesSettingsRepository(
         val key =
             when (feature) {
                 EnhancementFeature.STATUS_BAR_SECONDS -> KEY_STATUS_BAR_SECONDS_ENABLED
+                EnhancementFeature.SKIP_INSTALLER_SCAN -> KEY_SKIP_INSTALLER_SCAN_ENABLED
                 else -> return
             }
         preferences
@@ -64,6 +66,12 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.STATUS_BAR_SECONDS ->
                     mutableSettings.value.copy(
                         statusBarSecondsEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.SKIP_INSTALLER_SCAN ->
+                    mutableSettings.value.copy(
+                        skipInstallerScanEnabled = enabled,
                         schemaVersion = CURRENT_SCHEMA_VERSION,
                     )
             }
@@ -165,6 +173,12 @@ class SharedPreferencesSettingsRepository(
                     } else {
                         false
                     },
+                skipInstallerScanEnabled =
+                    if (storedVersion >= 2) {
+                        preferences.getBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, false)
+                    } else {
+                        false
+                    },
                 uiScalePercent =
                     normalizeUiScalePercent(
                         preferences.getInt(
@@ -203,6 +217,7 @@ class SharedPreferencesSettingsRepository(
             preferences
                 .edit()
                 .putBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, loaded.statusBarSecondsEnabled)
+                .putBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, loaded.skipInstallerScanEnabled)
                 .putInt(KEY_UI_SCALE_PERCENT, loaded.uiScalePercent)
                 .putInt(KEY_FONT_SIZE_PERCENT, loaded.fontSizePercent)
                 .putString(KEY_THEME_MODE, loaded.themeMode.name)
