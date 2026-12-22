@@ -19,6 +19,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
@@ -40,10 +42,14 @@ import com.lookie.oenhance.designsystem.accentPreviewColor
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopAppBar
+import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
@@ -68,29 +74,70 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val colors = COUITheme.colorScheme
+    val backdrop = rememberPageBackdrop()
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val scrollBehavior = COUIScrollBehavior()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = I18n.get(Strings.UI_SETTINGS),
-                largeTitle = I18n.get(Strings.UI_SETTINGS),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        OEnhanceIcon(AppGlyph.BACK)
-                    }
-                },
-            )
+            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                TopAppBar(
+                    title = I18n.get(Strings.UI_SETTINGS),
+                    color =
+                        if (backdrop != null) {
+                            Color.Transparent
+                        } else {
+                            colors.backgroundWithCard
+                        },
+                    largeTitle = I18n.get(Strings.UI_SETTINGS),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            OEnhanceIcon(AppGlyph.BACK)
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                    glow =
+                        if (backdrop != null) {
+                            {
+                                TopAppBarGlow(
+                                    backdrop = backdrop,
+                                    scrollOffsetPx = {
+                                        scrollBehavior.state.glowScrollOffsetPx
+                                    },
+                                    isDark = colors.isDark,
+                                    baseColor = colors.backgroundWithCard,
+                                    enabled = true,
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                )
+            }
         },
     ) { paddingValues ->
         CompositionLocalProvider(LocalOverscrollFactory provides null) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (backdrop != null) {
+                                Modifier.layerBackdrop(backdrop)
+                            } else {
+                                Modifier
+                            },
+                        ),
+            ) {
                 Box(
                     modifier =
                         Modifier
                             .fillMaxSize()
                             .scrollEndHaptic()
                             .overScrollVertical()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection)
                             .verticalScroll(
                                 state = scrollState,
                                 flingBehavior = rememberCOUIFlingBehavior(),

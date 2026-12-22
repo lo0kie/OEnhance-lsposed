@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
@@ -37,6 +39,7 @@ import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.CancelButton
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.DropdownEntry
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.EmptyState
@@ -52,6 +55,9 @@ import io.github.suqi8.coui.kmp.basic.TopAppBar
 import io.github.suqi8.coui.kmp.basic.rememberToolbarSearchState
 import io.github.suqi8.coui.kmp.basic.toolbarSearchEntry
 import io.github.suqi8.coui.kmp.basic.toolbarSearchItem
+import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.More
 import io.github.suqi8.coui.kmp.icon.basic.Search
@@ -76,6 +82,9 @@ fun DashboardScreen(
 ) {
     val scrollState = rememberScrollState()
     val colors = COUITheme.colorScheme
+    val backdrop = rememberPageBackdrop()
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val scrollBehavior = COUIScrollBehavior()
     var query by rememberSaveable { mutableStateOf("") }
     val searchState = rememberToolbarSearchState()
     val onSearchExpandedChange: (Boolean) -> Unit = { expanded ->
@@ -114,14 +123,21 @@ fun DashboardScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            val fadedTitleColor =
-                colors.labelPrimary.copy(
-                    alpha = colors.labelPrimary.alpha * searchState.toolbarTitleAlpha,
-                )
-            Box {
-                ToolbarSearchAnchor(state = searchState) {
-                    TopAppBar(
+            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                val fadedTitleColor =
+                    colors.labelPrimary.copy(
+                        alpha = colors.labelPrimary.alpha * searchState.toolbarTitleAlpha,
+                    )
+                Box {
+                    ToolbarSearchAnchor(state = searchState) {
+                        TopAppBar(
                         title = I18n.get(Strings.APP_NAME),
+                        color =
+                            if (backdrop != null) {
+                                Color.Transparent
+                            } else {
+                                colors.backgroundWithCard
+                            },
                         titleColor = fadedTitleColor,
                         largeTitle = I18n.get(Strings.APP_NAME),
                         largeTitleColor = fadedTitleColor,
@@ -160,39 +176,68 @@ fun DashboardScreen(
                                 )
                             }
                         },
-                    )
-                }
-                ToolbarFloatingSearchBar(
-                    state = searchState,
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
-                ) {
-                    SearchBar(
-                        inputField = {
-                            InputField(
-                                query = query,
-                                onQueryChange = { query = it },
-                                onSearch = {},
-                                expanded = searchState.expanded,
-                                onExpandedChange = onSearchExpandedChange,
-                                label = I18n.get(Strings.UI_SEARCH_HINT),
-                            )
-                        },
-                        onExpandedChange = onSearchExpandedChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        expanded = searchState.expanded,
-                        outsideEndAction = {
-                            CancelButton(
-                                onClick = { onSearchExpandedChange(false) },
-                                text = I18n.get(Strings.UI_SEARCH_CANCEL),
-                            )
-                        },
-                    ) {}
+                        scrollBehavior = scrollBehavior,
+                        glow =
+                            if (backdrop != null) {
+                                {
+                                    TopAppBarGlow(
+                                        backdrop = backdrop,
+                                        scrollOffsetPx = {
+                                            scrollBehavior.state.glowScrollOffsetPx
+                                        },
+                                        isDark = colors.isDark,
+                                        baseColor = colors.backgroundWithCard,
+                                        enabled = true,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                    ToolbarFloatingSearchBar(
+                        state = searchState,
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
+                    ) {
+                        SearchBar(
+                            inputField = {
+                                InputField(
+                                    query = query,
+                                    onQueryChange = { query = it },
+                                    onSearch = {},
+                                    expanded = searchState.expanded,
+                                    onExpandedChange = onSearchExpandedChange,
+                                    label = I18n.get(Strings.UI_SEARCH_HINT),
+                                )
+                            },
+                            onExpandedChange = onSearchExpandedChange,
+                            modifier = Modifier.fillMaxWidth(),
+                            expanded = searchState.expanded,
+                            outsideEndAction = {
+                                CancelButton(
+                                    onClick = { onSearchExpandedChange(false) },
+                                    text = I18n.get(Strings.UI_SEARCH_CANCEL),
+                                )
+                            },
+                        ) {}
+                    }
                 }
             }
         },
     ) { paddingValues ->
         CompositionLocalProvider(LocalOverscrollFactory provides null) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (backdrop != null) {
+                                Modifier.layerBackdrop(backdrop)
+                            } else {
+                                Modifier
+                            },
+                        ),
+            ) {
                 if (!searchState.expanded || query.isBlank()) {
                     DashboardContent(
                         modifier =
@@ -200,6 +245,7 @@ fun DashboardScreen(
                                 .fillMaxSize()
                                 .scrollEndHaptic()
                                 .overScrollVertical()
+                                .nestedScroll(scrollBehavior.nestedScrollConnection)
                                 .verticalScroll(
                                     state = scrollState,
                                     flingBehavior = rememberCOUIFlingBehavior(),
@@ -234,6 +280,7 @@ fun DashboardScreen(
                                     .fillMaxSize()
                                     .scrollEndHaptic()
                                     .overScrollVertical()
+                                    .nestedScroll(scrollBehavior.nestedScrollConnection)
                                     .verticalScroll(
                                         rememberScrollState(),
                                         flingBehavior = rememberCOUIFlingBehavior(),
