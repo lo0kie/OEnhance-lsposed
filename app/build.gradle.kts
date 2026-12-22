@@ -32,6 +32,38 @@ val generatedLocalsAndroidRes =
     project(":contract").layout.buildDirectory.dir("generated/locals/res").get().asFile
 val generatedLocalsAndroidAssets =
     project(":contract").layout.buildDirectory.dir("generated/locals/assets").get().asFile
+val baseVersionName = "0.1.0"
+val buildNumberFile = rootProject.layout.projectDirectory.file("build-number.txt").asFile
+val storedBuildNumber =
+    buildNumberFile
+        .takeIf { it.isFile }
+        ?.readText()
+        ?.trim()
+        ?.toLongOrNull()
+        ?: error("缺少有效的 build-number.txt")
+require(storedBuildNumber in 1L..2_100_000_000L) {
+    "build-number.txt 超出 versionCode 可用范围"
+}
+val requestedBuildNumber =
+    providers.environmentVariable("OENHANCE_BUILD_NUMBER").orNull?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty("oenhance.buildNumber").orNull?.takeIf { it.isNotBlank() }
+val explicitBuildNumber =
+    requestedBuildNumber?.let { value ->
+        require(value.all(Char::isDigit)) {
+            "OENHANCE_BUILD_NUMBER 必须是正整数"
+        }
+        value.toLong().also { number ->
+            require(number in 1L..2_100_000_000L) {
+                "OENHANCE_BUILD_NUMBER 超出 versionCode 可用范围"
+            }
+        }
+    }
+val generatedBuildNumber = explicitBuildNumber ?: (storedBuildNumber + 1L)
+require(generatedBuildNumber in 1L..2_100_000_000L) {
+    "构建号超出 versionCode 可用范围：$generatedBuildNumber"
+}
+val generatedVersionCode = generatedBuildNumber.toInt()
+val generatedVersionName = "$baseVersionName-build.$generatedBuildNumber"
 
 android {
     namespace = "com.lookie.oenhance"
@@ -46,8 +78,8 @@ android {
         applicationId = "io.github.lo0kie.oenhance"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = generatedVersionCode
+        versionName = generatedVersionName
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -149,9 +181,35 @@ dependencies {
     ksp("com.highcapable.yukihookapi:yukihook-compiler:1.5.1")
 }
 
+tasks.register("printVersion") {
+    group = "help"
+    description = "Print the generated versionName, versionCode and build number"
+    doLast {
+        println("versionName=$generatedVersionName")
+        println("versionCode=$generatedVersionCode")
+        println("buildNumber=$generatedBuildNumber")
+    }
+}
+
+tasks.register("incrementBuildNumber") {
+    group = "build"
+    description = "Advance the persisted build number before packaging an APK"
+    onlyIf { explicitBuildNumber == null }
+    doLast {
+        val current = buildNumberFile.readText().trim().toLongOrNull()
+        check(current == storedBuildNumber) {
+            "build-number.txt 在本次构建期间已被其他构建更新"
+        }
+        buildNumberFile.writeText("$generatedBuildNumber\n")
+    }
+}
+
 tasks.configureEach {
     if (name == "preBuild" || name.contains("Resources")) {
         dependsOn(":contract:generateLocals")
+    }
+    if (name == "packageDebug" || name == "packageRelease") {
+        dependsOn("incrementBuildNumber")
     }
 }
 

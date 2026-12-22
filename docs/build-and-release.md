@@ -54,14 +54,31 @@ keyPassword=...
 
 本地未配置正式签名时，`assembleRelease` 会使用 Debug 签名生成测试包。发布流水线会调用 `:app:verifyReleaseSigning`，绝不会发布 Debug 签名包。
 
+## 版本号与构建号
+
+基础版本名 `baseVersionName` 在 `app/build.gradle.kts` 中维护，表示产品版本；构建号保存在仓库根目录的 `build-number.txt` 中。Debug 与 Release 共用同一个计数，每次实际打包任意一种 APK 前，Gradle 都会自动把构建号加一，并生成：
+
+```text
+versionCode = <构建号>
+versionName = <baseVersionName>-build.<构建号>
+```
+
+同一次 Gradle 调用同时构建 Debug 与 Release 时，两者使用同一个构建号；Debug 只额外保留现有的 `-debug` 名称后缀，不会再单独计数。
+
+测试、Lint、`printVersion` 等没有打包 APK 的任务不会消耗构建号。`./gradlew :app:printVersion` 会显示下一次打包将使用的版本。提交包含新 APK 的变更时，应同时提交 Gradle 更新后的 `build-number.txt`，不要手工填写构建号。
+
+发布流水线或复现旧包时可通过 `OENHANCE_BUILD_NUMBER` 或 `-Poenhance.buildNumber` 指定构建号；显式指定不会再次递增计数文件。普通本地构建不要设置该参数。
+
 ## 源码仓库发版
 
-版本号在 `app/build.gradle.kts` 中维护。推送与 `versionName` 一致的标签后，`Release` workflow 会校验签名、包名、版本号与 LSPosed 元数据，构建正式签名包并在源码仓库创建 GitHub Release：
+先执行一次完整打包，让 `build-number.txt` 自动更新。设此时文件中的构建号为 `N`，提交源码和 `build-number.txt` 后，推送与完整 `versionName` 一致的标签：
 
 ```powershell
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.0-build.N
+git push origin v0.1.0-build.N
 ```
+
+`Release` workflow 会要求标签中的构建号与 `build-number.txt` 完全一致，并以该构建号重新构建，不会再次递增计数；因此正式版继续使用触发它的开发构建号。流水线校验签名、包名、版本号与 LSPosed 元数据后，在源码仓库创建 GitHub Release。
 
 正式发版需要在源码仓库 Secrets 中配置：
 
@@ -87,8 +104,8 @@ https://github.com/Xposed-Modules-Repo/io.github.lo0kie.oenhance
 5. 创建对模块仓库有写权限的 token，在源码仓库中添加 Secret `MODULES_REPO_TOKEN`：
    - 优先使用 Fine-grained token。Resource owner 选择 `Xposed-Modules-Repo`，Repository access 仅选择 `io.github.lo0kie.oenhance`，Contents 设为 `Read and write`。如果下拉框选不到该组织，说明当前账号是外部协作者或组织未允许 Fine-grained token，不要用个人账号作为 Resource owner
    - 无法使用 Fine-grained token 时，使用 Classic token 并勾选 `public_repo`
-6. 打开 Actions 中的 `Publish to LSPosed`，手动运行并填写源码 Release 标签，例如 `v0.1.0`
+6. 打开 Actions 中的 `Publish to LSPosed`，手动运行并填写源码 Release 标签，例如 `v0.1.0-build.3`
 
-`Publish to LSPosed` 会校验标签与版本号，下载源码 Release 中已经签名的 APK 而不重新构建，同步 `.github/lsposed/` 下的 `README.md`、`SUMMARY`、`SCOPE` 与 `SOURCE_URL`，然后以 `<versionCode>-<versionName>` 作为模块仓库标签发布。当前版本对应的标签是 `1-0.1.0`。
+`Publish to LSPosed` 会校验标签、`build-number.txt` 与版本元数据，下载源码 Release 中已经签名的 APK 而不重新构建，同步 `.github/lsposed/` 下的 `README.md`、`SUMMARY`、`SCOPE` 与 `SOURCE_URL`，然后以 `<versionCode>-<versionName>` 作为模块仓库标签发布，例如 `3-0.1.0-build.3`。
 
-后续发版时，同时递增 `versionCode` 和 `versionName`，推送新的源码标签并等待 `Release` 完成，再手动运行 `Publish to LSPosed`。
+需要进入新的产品版本时只修改 `baseVersionName`；普通构建和正式构建的 `versionCode`、构建号与完整 `versionName` 都由 Gradle 自动生成。

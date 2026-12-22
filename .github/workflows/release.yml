@@ -40,25 +40,42 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          version_name="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)"[[:space:]]*$/\1/p' app/build.gradle.kts)"
-          version_code="$(sed -n 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*\([0-9][0-9]*\)[[:space:]]*$/\1/p' app/build.gradle.kts)"
+          chmod +x gradlew
+          if [[ ! "${TAG}" =~ ^v.+-build\.[1-9][0-9]*$ ]]; then
+            echo "::error::版本标签必须形如 v0.1.0-build.3"
+            exit 1
+          fi
+          build_number="${TAG##*-build.}"
+          stored_build_number="$(tr -d '[:space:]' < build-number.txt)"
+          if [[ "${build_number}" != "${stored_build_number}" ]]; then
+            echo "::error::标签构建号 ${build_number} 与 build-number.txt 中的 ${stored_build_number} 不一致；请先构建并提交构建计数"
+            exit 1
+          fi
+          version_output="$(OENHANCE_BUILD_NUMBER="${build_number}" ./gradlew -q :app:printVersion)"
+          version_name="$(printf '%s\n' "${version_output}" | sed -n 's/^versionName=//p' | tail -n 1)"
+          version_code="$(printf '%s\n' "${version_output}" | sed -n 's/^versionCode=//p' | tail -n 1)"
 
           test -n "${version_name}" || {
-            echo "::error::无法从 app/build.gradle.kts 读取 versionName"
+            echo "::error::无法计算 versionName"
             exit 1
           }
           test -n "${version_code}" || {
-            echo "::error::无法从 app/build.gradle.kts 读取 versionCode"
+            echo "::error::无法计算 versionCode"
             exit 1
           }
           test "${TAG}" = "v${version_name}" || {
             echo "::error::标签 ${TAG} 与 v${version_name} 不一致"
             exit 1
           }
+          test "${version_code}" = "${build_number}" || {
+            echo "::error::versionCode ${version_code} 与标签构建号 ${build_number} 不一致"
+            exit 1
+          }
 
           {
             echo "version_name=${version_name}"
             echo "version_code=${version_code}"
+            echo "build_number=${build_number}"
           } >> "${GITHUB_OUTPUT}"
 
       - name: 恢复正式签名
@@ -83,6 +100,7 @@ jobs:
           OENHANCE_RELEASE_STORE_PASSWORD: ${{ secrets.OENHANCE_STORE_PASSWORD }}
           OENHANCE_RELEASE_KEY_ALIAS: ${{ secrets.OENHANCE_KEY_ALIAS }}
           OENHANCE_RELEASE_KEY_PASSWORD: ${{ secrets.OENHANCE_KEY_PASSWORD }}
+          OENHANCE_BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
         run: |
           chmod +x gradlew
           ./gradlew gate :app:verifyReleaseSigning :app:assembleRelease --stacktrace
