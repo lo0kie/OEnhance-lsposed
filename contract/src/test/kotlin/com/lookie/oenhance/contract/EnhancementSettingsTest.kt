@@ -16,6 +16,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(skipInstallerScanEnabled = true),
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S to
                     EnhancementSettings(networkSpeedRefresh1sEnabled = true),
+                EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to
+                    EnhancementSettings(removeVpnNetworkWarningEnabled = true),
             )
 
         enabledCases.forEach { (feature, settings) ->
@@ -41,6 +43,13 @@ class EnhancementSettingsTest {
         val settings = EnhancementSettings(networkSpeedRefresh1sEnabled = true)
 
         assertTrue(settings.isFeatureEnabled(EnhancementFeature.NETWORK_SPEED_REFRESH_1S))
+    }
+
+    @Test
+    fun `remove vpn network warning switch is enabled by its flag`() {
+        val settings = EnhancementSettings(removeVpnNetworkWarningEnabled = true)
+
+        assertTrue(settings.isFeatureEnabled(EnhancementFeature.REMOVE_VPN_NETWORK_WARNING))
     }
 
     @Test

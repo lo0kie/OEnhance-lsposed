@@ -1,5 +1,7 @@
 package com.lookie.oenhance.inject
 
+import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
+
 internal object ColorOsTargets {
     const val SETTINGS_CLOCK_CONTROLLER =
         "com.oplus.settings.feature.notification.controller.ClockSecondsModePreferenceController"
@@ -45,4 +47,14 @@ internal object ColorOsTargets {
     const val SYSTEM_UI_NETWORK_SPEED_CONTROLLER =
         "com.oplus.systemui.statusbar.phone.netspeed.OplusNetworkSpeedControllerExImpl"
     const val POST_UPDATE_NETWORK_SPEED_DELAY = "postUpdateNetworkSpeedDelay"
+
+    const val VPN_MONITOR_SERVICE =
+        "com.oplus.nas.network.vpnmonitor.VpnMonitorService"
+    const val VPN_MONITOR_SHOW_DIALOG = "showNoInternetDialog"
+    const val VPN_MONITOR_DIALOG_PACKAGE = NETWORK_SERVICE_PACKAGE
+    const val VPN_MONITOR_DIALOG_ACTIVITY =
+        "com.oplus.nas.network.vpnmonitor.VpnMonitorDialogActivity"
+    const val VPN_MONITOR_DIALOG_ON_CREATE = "onCreate"
+    const val CONTEXT_IMPL = "android.app.ContextImpl"
+    const val CONTEXT_START_ACTIVITY = "startActivity"
 }

@@ -24,6 +24,11 @@ class FeatureCatalog {
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.DARK_SPLASH,
                 category = FeatureCategory.APPEARANCE,
             ),

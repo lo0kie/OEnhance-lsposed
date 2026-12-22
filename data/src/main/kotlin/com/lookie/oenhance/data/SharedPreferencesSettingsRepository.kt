@@ -14,6 +14,7 @@ import com.lookie.oenhance.contract.KEY_ACCENT_COLOR
 import com.lookie.oenhance.contract.KEY_APP_LANGUAGE
 import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
+import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
 import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
@@ -57,6 +58,8 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.SKIP_INSTALLER_SCAN -> KEY_SKIP_INSTALLER_SCAN_ENABLED
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
+                EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
+                    KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
                 else -> return
             }
         preferences
@@ -81,6 +84,12 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     mutableSettings.value.copy(
                         networkSpeedRefresh1sEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
+                    mutableSettings.value.copy(
+                        removeVpnNetworkWarningEnabled = enabled,
                         schemaVersion = CURRENT_SCHEMA_VERSION,
                     )
             }
@@ -190,6 +199,8 @@ class SharedPreferencesSettingsRepository(
                     },
                 networkSpeedRefresh1sEnabled =
                     preferences.getBoolean(KEY_NETWORK_SPEED_REFRESH_1S_ENABLED, false),
+                removeVpnNetworkWarningEnabled =
+                    preferences.getBoolean(KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED, false),
                 uiScalePercent =
                     normalizeUiScalePercent(
                         preferences.getInt(
@@ -232,6 +243,10 @@ class SharedPreferencesSettingsRepository(
                 .putBoolean(
                     KEY_NETWORK_SPEED_REFRESH_1S_ENABLED,
                     loaded.networkSpeedRefresh1sEnabled,
+                )
+                .putBoolean(
+                    KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED,
+                    loaded.removeVpnNetworkWarningEnabled,
                 )
                 .putInt(KEY_UI_SCALE_PERCENT, loaded.uiScalePercent)
                 .putInt(KEY_FONT_SIZE_PERCENT, loaded.fontSizePercent)

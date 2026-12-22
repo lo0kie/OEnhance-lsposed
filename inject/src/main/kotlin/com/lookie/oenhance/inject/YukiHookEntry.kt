@@ -46,6 +46,8 @@ object YukiHookEntry : YukiHookXposedModule {
             loadApp(SYSTEM_UI_PACKAGE, SystemUiClockSecondsHook())
             loadApp(SYSTEM_UI_PACKAGE, SystemUiNetworkSpeedRefreshHook())
             loadApp(PACKAGE_INSTALLER_PACKAGE, InstallerScanHook())
+            loadApp(SUBSYSTEM_PACKAGE, VpnNetworkWarningHook())
+            loadApp(NETWORK_SERVICE_PACKAGE, VpnWarningDialogHook())
         }
     }
 }
@@ -66,6 +68,9 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
         OEnhanceLog.i("Hook 已装载：${javaClass.simpleName}, package=$packageName, process=$processName")
         onHookHost()
         installLogResponder()
+        if (BuildConfig.DEBUG && packageName == SUBSYSTEM_PACKAGE) {
+            VpnWarningSelfTest.schedule { hostApplication }
+        }
     }
 
     protected abstract fun onHookHost()

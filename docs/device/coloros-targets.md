@@ -59,6 +59,23 @@ Hook 行为：
 - 延迟为 `0` 的即时刷新（网络切换、屏幕变化等）保持原样
 - 关闭功能或找不到入口时保持原生 4 秒刷新并记录日志
 
+## VPN 网络不可用警告
+
+- 宿主进程：`com.oplus.subsys`（静态作用域内的「子系统服务框架」）
+- 服务类：`com.oplus.nas.network.vpnmonitor.VpnMonitorService`，随 `NetworkAssistSys` 插件加载
+- 弹窗入口：`showNoInternetDialog(String)`
+- 弹窗 Activity：`com.oplus.nas/.network.vpnmonitor.VpnMonitorDialogActivity`
+- 触发条件：VPN 已连接、前台应用网络评分低于阈值并经过延迟检查
+
+Hook 行为：
+
+- 功能生效时拦截 `showNoInternetDialog(String)` 并直接返回，不再投递弹窗任务
+- 插件类未进入宿主类加载器时，回退拦截该进程内指向 `VpnMonitorDialogActivity` 的 `ContextImpl.startActivity(Intent, Bundle)` 调用
+- 在按需启动的 `com.oplus.nas`（「网络服务」）进程中同时拦截 `VpnMonitorDialogActivity.onCreate(Bundle)`：功能生效时清空 Intent extras，走 Activity 自带的“无参数直接结束”分支；该进程尚未运行时勾选作用域即可生效，无需重启
+- 只跳过提示弹窗，不调用断开 VPN 的接口，不修改 VPN 连接状态与实际网络行为
+- 找不到入口时保持原生弹窗并记录日志
+- Debug 构建在 `com.oplus.subsys` 进程内注册 `com.lookie.oenhance.DEBUG_VPN_WARNING` 广播自测入口，直接调用 `showNoInternetDialog` 或启动 `VpnMonitorDialogActivity`；Release 构建不包含该入口
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。

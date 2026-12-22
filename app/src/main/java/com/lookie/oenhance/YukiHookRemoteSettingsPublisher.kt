@@ -7,6 +7,7 @@ import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
+import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
 import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -24,7 +25,8 @@ class YukiHookRemoteSettingsPublisher(
             "远程配置发布请求：" +
                 "statusBarSeconds=${settings.statusBarSecondsEnabled}, " +
                 "skipInstallerScan=${settings.skipInstallerScanEnabled}, " +
-                "networkSpeedRefresh1s=${settings.networkSpeedRefresh1sEnabled}"
+                "networkSpeedRefresh1s=${settings.networkSpeedRefresh1sEnabled}, " +
+                "removeVpnNetworkWarning=${settings.removeVpnNetworkWarningEnabled}"
         }
         runCatching {
                 preferences.edit {
@@ -33,6 +35,10 @@ class YukiHookRemoteSettingsPublisher(
                     putBoolean(
                         KEY_NETWORK_SPEED_REFRESH_1S_ENABLED,
                         settings.networkSpeedRefresh1sEnabled,
+                    )
+                    putBoolean(
+                        KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED,
+                        settings.removeVpnNetworkWarningEnabled,
                     )
                     putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
                 }

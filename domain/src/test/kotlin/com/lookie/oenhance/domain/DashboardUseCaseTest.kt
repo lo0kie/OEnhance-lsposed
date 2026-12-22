@@ -38,6 +38,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.STATUS_BAR_SECONDS,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
+                EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 EnhancementFeature.DARK_SPLASH,
                 EnhancementFeature.ICON_STYLE,
             ),
@@ -53,9 +54,12 @@ class DashboardUseCaseTest {
         val installerScan = requireNotNull(definitions[EnhancementFeature.SKIP_INSTALLER_SCAN])
         val networkSpeedRefresh =
             requireNotNull(definitions[EnhancementFeature.NETWORK_SPEED_REFRESH_1S])
+        val removeVpnWarning =
+            requireNotNull(definitions[EnhancementFeature.REMOVE_VPN_NETWORK_WARNING])
         assertEquals(FeatureAvailability.READY, clockSeconds.availability)
         assertEquals(FeatureAvailability.READY, installerScan.availability)
         assertEquals(FeatureAvailability.READY, networkSpeedRefresh.availability)
+        assertEquals(FeatureAvailability.READY, removeVpnWarning.availability)
     }
 
     @Test
@@ -119,6 +123,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     state.value.copy(networkSpeedRefresh1sEnabled = enabled)
+
+                EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
+                    state.value.copy(removeVpnNetworkWarningEnabled = enabled)
 
                 else -> state.value
             }

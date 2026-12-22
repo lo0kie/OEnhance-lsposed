@@ -346,6 +346,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.NETWORK_SPEED,
             )
 
+        EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_REMOVE_VPN_NETWORK_WARNING_TITLE),
+                summary = I18n.get(Strings.FEATURE_REMOVE_VPN_NETWORK_WARNING_SUMMARY),
+                glyph = AppGlyph.VPN_WARNING_OFF,
+            )
+
         EnhancementFeature.DARK_SPLASH ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_DARK_SPLASH_TITLE),

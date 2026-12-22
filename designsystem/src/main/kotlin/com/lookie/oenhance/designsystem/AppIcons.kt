@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.lyxnx.compose.ui.tablericons.TablerIcons
+import io.github.lyxnx.compose.ui.tablericons.outline.AlertTriangleOff
 import io.github.lyxnx.compose.ui.tablericons.outline.AppWindow
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
 import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
@@ -40,6 +41,7 @@ enum class AppGlyph {
     CLOCK_SECONDS,
     INSTALLER_SCAN_OFF,
     NETWORK_SPEED,
+    VPN_WARNING_OFF,
 }
 
 @Composable
@@ -73,4 +75,5 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.CLOCK_SECONDS -> TablerIcons.Outline.Clock
         AppGlyph.INSTALLER_SCAN_OFF -> TablerIcons.Outline.ShieldOff
         AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
+        AppGlyph.VPN_WARNING_OFF -> TablerIcons.Outline.AlertTriangleOff
     }
