@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*-build.*"]
 
 permissions:
   contents: write
@@ -103,7 +103,7 @@ jobs:
           OENHANCE_BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
         run: |
           chmod +x gradlew
-          ./gradlew gate :app:verifyReleaseSigning :app:assembleRelease --stacktrace
+          ./gradlew :app:verifyReleaseSigning releaseGate --stacktrace
 
       - name: 校验 APK 签名、版本与 LSPosed 元数据
         env:
@@ -118,6 +118,17 @@ jobs:
           certs="$("${apksigner}" verify --print-certs "${apk}")"
           if printf '%s\n' "${certs}" | grep -F "CN=Android Debug" >/dev/null; then
             echo "::error::Release APK 仍使用 Android Debug 签名"
+            exit 1
+          fi
+          expected_fingerprint="2febcf33d742aaad58f76dd9e071cfc80f0ee3377180513f858d532b7bece678"
+          actual_fingerprint="$(
+            printf '%s\n' "${certs}" |
+              sed -n 's/.*SHA-256 digest: //p' |
+              tr '[:upper:]' '[:lower:]' |
+              tr -d ' :'
+          )"
+          if [ "${actual_fingerprint}" != "${expected_fingerprint}" ]; then
+            echo "::error::Release APK 签名指纹不匹配：${actual_fingerprint:-unknown}"
             exit 1
           fi
 
@@ -155,6 +166,10 @@ jobs:
           }
           printf '%s\n' "${module_prop}" | grep -x "staticScope=true" >/dev/null || {
             echo "::error::module.prop 的 staticScope 不正确"
+            exit 1
+          }
+          printf '%s\n' "${module_prop}" | grep -x "autoHotReload=true" >/dev/null || {
+            echo "::error::module.prop 的 autoHotReload 不正确"
             exit 1
           }
           if unzip -Z1 "${apk}" | grep -E '^lib/(armeabi-v7a|x86|x86_64)/' >/dev/null; then

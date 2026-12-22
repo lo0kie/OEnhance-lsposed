@@ -145,6 +145,17 @@ jobs:
             echo "::error::源码 Release APK 使用 Android Debug 签名"
             exit 1
           fi
+          expected_fingerprint="2febcf33d742aaad58f76dd9e071cfc80f0ee3377180513f858d532b7bece678"
+          actual_fingerprint="$(
+            printf '%s\n' "${certs}" |
+              sed -n 's/.*SHA-256 digest: //p' |
+              tr '[:upper:]' '[:lower:]' |
+              tr -d ' :'
+          )"
+          if [ "${actual_fingerprint}" != "${expected_fingerprint}" ]; then
+            echo "::error::源码 Release APK 签名指纹不匹配：${actual_fingerprint:-unknown}"
+            exit 1
+          fi
 
           badging="$("${aapt}" dump badging "${asset}")"
           first_line="${badging%%$'\n'*}"
@@ -180,6 +191,10 @@ jobs:
           }
           printf '%s\n' "${module_prop}" | grep -x "staticScope=true" >/dev/null || {
             echo "::error::下载的 APK module.prop 的 staticScope 不正确"
+            exit 1
+          }
+          printf '%s\n' "${module_prop}" | grep -x "autoHotReload=true" >/dev/null || {
+            echo "::error::下载的 APK module.prop 的 autoHotReload 不正确"
             exit 1
           }
 

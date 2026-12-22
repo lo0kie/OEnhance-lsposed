@@ -40,7 +40,7 @@ jobs:
       - name: 测试、Lint 并构建
         run: |
           chmod +x gradlew
-          ./gradlew gate :app:assembleRelease --stacktrace
+          ./gradlew gate --stacktrace
 
       - name: 上传 debug APK
         uses: actions/upload-artifact@v7
