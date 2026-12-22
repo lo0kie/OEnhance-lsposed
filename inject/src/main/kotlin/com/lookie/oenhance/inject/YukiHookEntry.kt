@@ -1,5 +1,6 @@
 package com.lookie.oenhance.inject
 
+import android.util.Log
 import com.highcapable.yukihookapi.YukiHook
 import com.highcapable.yukihookapi.annotation.xposed.YukiHookLibXposedEntry
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
@@ -11,6 +12,7 @@ import com.highcapable.yukihookapi.hook.factory.configure
 import com.highcapable.yukihookapi.hook.param.HookParam
 import com.highcapable.yukihookapi.hook.xposed.YukiHookXposedModule
 import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
+import com.highcapable.yukihookapi.hook.xposed.reload.lifecycle.registerModuleLifecycle
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.LogWire
 import com.lookie.oenhance.contract.REMOTE_PREFERENCES_GROUP
@@ -35,14 +37,32 @@ import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
         NETWORK_SERVICE_PACKAGE,
     ],
     staticScope = true,
+    hotReload = YukiHookLibXposedEntry.HotReload.AUTO,
 )
 object YukiHookEntry : YukiHookXposedModule {
-    override fun onInit() =
+    override fun onInit() {
         configure {
             debug = BuildConfig.DEBUG
         }
+        registerModuleLifecycle {
+            onDispose { HotReloadResources.disposeAll() }
+        }
+    }
 
     override fun onHook() {
+        OEnhanceLog.bindModuleSink { priority, tag, message, error ->
+            val text =
+                if (error == null) {
+                    message
+                } else {
+                    "$message\n${Log.getStackTraceString(error)}"
+                }
+            when (priority) {
+                OEnhanceLog.WARN -> Log.w(tag, text)
+                OEnhanceLog.ERROR -> Log.e(tag, text)
+                else -> Log.i(tag, text)
+            }
+        }
         OEnhanceLog.i("YukiHook 模块已初始化")
         encase {
             if (
@@ -80,7 +100,12 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
 
     override fun onHook() {
         OEnhanceLog.i("Hook 已装载：${javaClass.simpleName}, package=$packageName, process=$processName")
-        onHookHost()
+        OEnhanceLog.guard(
+            what = "安装 ${javaClass.simpleName}",
+            note = "保持宿主原生行为",
+        ) {
+            onHookHost()
+        }
         val isSystemServer =
             processName == SYSTEM_FRAMEWORK_SCOPE || packageName == SYSTEM_FRAMEWORK_PACKAGE
         if (isSystemServer) {

@@ -175,6 +175,7 @@ dependencies {
     implementation("androidx.compose.ui:ui:1.13.1")
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("com.highcapable.yukihookapi:yukihook-runtime-libxposed:1.5.1")
     implementation("com.highcapable.yukihookapi:yukihook-core:1.5.1")
     compileOnly("io.github.libxposed:api:102.0.0")
     implementation("androidx.fragment:fragment-ktx:1.8.9")

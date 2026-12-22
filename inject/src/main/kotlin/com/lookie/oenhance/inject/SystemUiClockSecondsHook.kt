@@ -36,6 +36,9 @@ internal class SystemUiClockSecondsHook : OEnhanceHooker() {
             return
         }
         val mainHandler = Handler(Looper.getMainLooper())
+        HotReloadResources.register {
+            mainHandler.removeCallbacksAndMessages(null)
+        }
         val resetPending = AtomicBoolean(false)
         val scheduleReset =
             Runnable {

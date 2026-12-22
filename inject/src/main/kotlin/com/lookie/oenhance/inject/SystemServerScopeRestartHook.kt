@@ -27,6 +27,7 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
     private var forceStopPackage: Method? = null
 
     override fun onHookHost() {
+        HotReloadResources.register { worker.shutdownNow() }
         val loader = hostLoader
         val activityManagerClass =
             runCatching { loader.loadClass(ACTIVITY_MANAGER_SERVICE) }

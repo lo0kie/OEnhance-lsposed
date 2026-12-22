@@ -14,9 +14,15 @@ internal object VpnWarningSelfTest {
     private const val FIRST_DELAY_MS = 2000L
     private const val RETRY_DELAY_MS = 2000L
     private const val MAX_ATTEMPTS = 15
+    private var registeredContext: Context? = null
+    private var registeredReceiver: BroadcastReceiver? = null
 
     fun schedule(applicationProvider: () -> Context?) {
         val handler = Handler(Looper.getMainLooper())
+        HotReloadResources.register {
+            handler.removeCallbacksAndMessages(null)
+            unregister()
+        }
         var attempts = 0
         lateinit var attempt: Runnable
         attempt =
@@ -52,8 +58,23 @@ internal object VpnWarningSelfTest {
                     Context.RECEIVER_EXPORTED,
                 )
             }
-            .onSuccess { OEnhanceLog.i("VPN 弹窗自测接收器已注册：$ACTION_TRIGGER") }
+            .onSuccess {
+                registeredContext = context
+                registeredReceiver = receiver
+                OEnhanceLog.i("VPN 弹窗自测接收器已注册：$ACTION_TRIGGER")
+            }
             .onFailure { OEnhanceLog.w("VPN 弹窗自测接收器注册失败", it) }
+    }
+
+    private fun unregister() {
+        val context = registeredContext
+        val receiver = registeredReceiver
+        registeredContext = null
+        registeredReceiver = null
+        if (context != null && receiver != null) {
+            runCatching { context.unregisterReceiver(receiver) }
+                .onFailure { OEnhanceLog.w("VPN 弹窗自测接收器注销失败", it) }
+        }
     }
 
     private fun trigger(context: Context) {
