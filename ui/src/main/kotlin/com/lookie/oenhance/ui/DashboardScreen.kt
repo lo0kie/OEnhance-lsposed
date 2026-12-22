@@ -325,6 +325,13 @@ private data class FeaturePresentation(
 
 private fun EnhancementFeature.presentation(): FeaturePresentation =
     when (this) {
+        EnhancementFeature.STATUS_BAR_SECONDS ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_STATUS_BAR_SECONDS_TITLE),
+                summary = I18n.get(Strings.FEATURE_STATUS_BAR_SECONDS_SUMMARY),
+                glyph = AppGlyph.CLOCK_SECONDS,
+            )
+
         EnhancementFeature.DARK_SPLASH ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_DARK_SPLASH_TITLE),

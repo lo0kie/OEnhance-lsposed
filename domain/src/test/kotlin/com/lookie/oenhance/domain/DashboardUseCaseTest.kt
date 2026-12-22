@@ -12,6 +12,7 @@ import com.lookie.oenhance.contract.normalizeUiScalePercent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DashboardUseCaseTest {
@@ -28,17 +29,36 @@ class DashboardUseCaseTest {
         )
 
     @Test
-    fun `catalog exposes distinct placeholder features`() {
+    fun `catalog exposes distinct features`() {
         val features = FeatureCatalog().all()
 
         assertEquals(features.size, features.map { it.feature }.distinct().size)
         assertEquals(
-            setOf(EnhancementFeature.DARK_SPLASH, EnhancementFeature.ICON_STYLE),
+            setOf(
+                EnhancementFeature.STATUS_BAR_SECONDS,
+                EnhancementFeature.DARK_SPLASH,
+                EnhancementFeature.ICON_STYLE,
+            ),
             features.map { it.feature }.toSet(),
         )
-        assertEquals(
-            setOf(FeatureAvailability.PLANNED),
-            features.map { it.availability }.toSet(),
+    }
+
+    @Test
+    fun `implemented ColorOS features are ready`() {
+        val definitions = FeatureCatalog().all().associateBy { it.feature }
+
+        val clockSeconds = requireNotNull(definitions[EnhancementFeature.STATUS_BAR_SECONDS])
+        assertEquals(FeatureAvailability.READY, clockSeconds.availability)
+    }
+
+    @Test
+    fun `feature toggles update settings`() {
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+
+        useCase.setFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS, true)
+        assertTrue(useCase.current().settings.statusBarSecondsEnabled)
+        assertTrue(
+            useCase.current().settings.isFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS),
         )
     }
 
@@ -77,7 +97,15 @@ private class FakeSettingsRepository : SettingsRepository {
     private val state = MutableStateFlow(EnhancementSettings())
     override val settings: StateFlow<EnhancementSettings> = state
 
-    override fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean) = Unit
+    override fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean) {
+        state.value =
+            when (feature) {
+                EnhancementFeature.STATUS_BAR_SECONDS ->
+                    state.value.copy(statusBarSecondsEnabled = enabled)
+
+                else -> state.value
+            }
+    }
 
     override fun setUiScalePercent(percent: Int) {
         state.value =

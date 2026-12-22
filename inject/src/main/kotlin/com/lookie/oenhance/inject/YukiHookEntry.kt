@@ -41,7 +41,10 @@ object YukiHookEntry : YukiHookXposedModule {
 
     override fun onHook() {
         OEnhanceLog.i("YukiHook 模块已初始化")
-        encase {}
+        encase {
+            loadApp(SETTINGS_PACKAGE, SettingsClockSecondsHook())
+            loadApp(SYSTEM_UI_PACKAGE, SystemUiClockSecondsHook())
+        }
     }
 }
 

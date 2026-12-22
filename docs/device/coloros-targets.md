@@ -2,6 +2,38 @@
 
 本文记录 `OEnhance` 当前功能的宿主逆向结论，适配基线为 OnePlus 15（`PLK110`）/ ColorOS `17.0.2.301`。
 
+## 状态栏时间显示
+
+### 设置侧
+
+- 控制器：`com.oplus.settings.feature.notification.controller.ClockSecondsModePreferenceController`
+- 菜单项枚举：`com.oplus.settings.feature.notification.StatusIconDialogItem`
+- 原生菜单只返回 `CLOCK_SECONDS_OFF` 与 `CLOCK_SECONDS_FIVE_MINUTES` 两项
+- 关键 Secure 键：
+  - `oplus_status_bar_clock_seconds_mode`：`0` 关闭，`1` 五分钟，模块使用 `2` 表示保持
+  - `oplus_status_bar_clock_seconds_deadline`：五分钟模式的到期时间；保持模式写入 `Long.MAX_VALUE`
+  - `clock_seconds`：兼容旧逻辑的显示开关
+
+Hook 行为：
+
+- `getItems()` 在功能生效时追加标题为 `时分秒 (保持)` 的第三项，复用原生五分钟枚举作为占位对象
+- `getCheckedItem()` 在功能生效且当前模式为 `2` 时返回 `2`
+- `onMenuSelection()` 拦截下标 `2`，写入模式 `2`、最大截止时间和 `clock_seconds=1`，并刷新菜单显示
+
+### SystemUI 侧
+
+- 控制器：`com.oplus.systemui.statusbar.clock.ClockSecondsController`
+- 状态仓库：`com.oplus.systemui.statusbar.clock.data.ClockSecondsRepository`
+- 原生 `onUserOrModeChanged(int, int, long)` 只识别模式 `0` 与 `1`，其他模式会调用 `applyOffWithoutTrackLocked()`
+- `showSeconds` 组合流对非 `1` 的模式沿用兼容开关 `clock_seconds`
+
+Hook 行为：
+
+- 功能生效且模式为 `2` 时，同步 `clock_seconds=1`、取消到期任务，并写入控制器已应用的用户和模式
+- 保持模式下忽略状态栏时钟长按切换，避免被切回五分钟模式
+- 功能关闭时，如当前仍为模式 `2`，将模式恢复为 `0` 并清空截止时间与兼容开关
+- 超级省电模式仍沿用 ColorOS 原生逻辑，不强制显示秒
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。

@@ -3,6 +3,7 @@ package com.lookie.oenhance.contract
 const val MODULE_PACKAGE = "io.github.lo0kie.oenhance"
 const val SETTINGS_PREFERENCES_NAME = "oenhance_settings"
 const val REMOTE_PREFERENCES_GROUP = "oenhance_settings"
+const val KEY_STATUS_BAR_SECONDS_ENABLED = "status_bar_seconds_enabled"
 const val KEY_UI_SCALE_PERCENT = "ui_scale_percent"
 const val KEY_FONT_SIZE_PERCENT = "font_size_percent"
 const val KEY_THEME_MODE = "theme_mode"

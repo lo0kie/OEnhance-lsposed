@@ -1,0 +1,37 @@
+package com.lookie.oenhance.inject
+
+internal object ColorOsTargets {
+    const val SETTINGS_CLOCK_CONTROLLER =
+        "com.oplus.settings.feature.notification.controller.ClockSecondsModePreferenceController"
+    const val SYSTEM_UI_CLOCK_CONTROLLER =
+        "com.oplus.systemui.statusbar.clock.ClockSecondsController"
+
+    const val CLOCK_SECONDS_MODE = "oplus_status_bar_clock_seconds_mode"
+    const val CLOCK_SECONDS_DEADLINE = "oplus_status_bar_clock_seconds_deadline"
+    const val CLOCK_SECONDS_LEGACY = "clock_seconds"
+
+    const val CLOCK_MODE_OFF = 0
+    const val CLOCK_MODE_PERSISTENT = 2
+    const val CLOCK_PERSISTENT_INDEX = 2
+    const val CLOCK_PERSISTENT_DEADLINE = Long.MAX_VALUE
+
+    const val GET_ITEMS = "getItems"
+    const val GET_CHECKED_ITEM = "getCheckedItem"
+    const val ON_MENU_SELECTION = "onMenuSelection"
+    const val UPDATE_PARENT_PREFERENCE = "updateParentPreference"
+    const val STATUS_ICON_TITLE_FIELD = "mTitle"
+    const val STATUS_ICON_DIALOG_ITEM_FIELD = "mStatusIconDialogItem"
+    const val SET_ASSIGNMENT = "setAssignment"
+    const val GET_CONTEXT = "getContext"
+    const val CONTEXT_FIELD = "mContext"
+
+    const val ON_USER_OR_MODE_CHANGED = "onUserOrModeChanged"
+    const val TOGGLE_BY_LONG_PRESS = "toggleByLongPress"
+    const val REPOSITORY_FIELD = "repository"
+    const val CANCEL_EXPIRY = "cancelExpiryLocked"
+    const val LAST_APPLIED_USER_FIELD = "lastAppliedUserId"
+    const val LAST_APPLIED_MODE_FIELD = "lastAppliedMode"
+    const val SYNC_LEGACY_CLOCK_SECONDS = "syncLegacyClockSeconds"
+    const val CURRENT_USER_ID = "currentUserId"
+    const val GET_MODE = "getMode"
+}

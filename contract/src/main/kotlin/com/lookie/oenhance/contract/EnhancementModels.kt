@@ -1,6 +1,7 @@
 package com.lookie.oenhance.contract
 
 enum class EnhancementFeature {
+    STATUS_BAR_SECONDS,
     DARK_SPLASH,
     ICON_STYLE,
 }
@@ -43,6 +44,7 @@ data class FeatureDefinition(
 )
 
 data class EnhancementSettings(
+    val statusBarSecondsEnabled: Boolean = false,
     val uiScalePercent: Int = DEFAULT_UI_SCALE_PERCENT,
     val fontSizePercent: Int = DEFAULT_FONT_SIZE_PERCENT,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -52,6 +54,7 @@ data class EnhancementSettings(
 ) {
     fun isFeatureEnabled(feature: EnhancementFeature): Boolean =
         when (feature) {
+            EnhancementFeature.STATUS_BAR_SECONDS -> statusBarSecondsEnabled
             else -> false
         }
 }

@@ -9,6 +9,11 @@ class FeatureCatalog {
     fun all(): List<FeatureDefinition> =
         listOf(
             FeatureDefinition(
+                feature = EnhancementFeature.STATUS_BAR_SECONDS,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.DARK_SPLASH,
                 category = FeatureCategory.APPEARANCE,
             ),

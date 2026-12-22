@@ -22,6 +22,7 @@ class I18nTest {
     @Test
     fun `loads and formats chinese copy`() {
         assertEquals("重置", I18n.get(Strings.UI_RESET))
+        assertEquals("时分秒 (保持)", I18n.get(Strings.HOST_STATUS_BAR_CLOCK_SECONDS_KEEP))
 
         val result =
             I18n.format(

@@ -13,6 +13,7 @@ import io.github.lyxnx.compose.ui.tablericons.TablerIcons
 import io.github.lyxnx.compose.ui.tablericons.outline.AppWindow
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
 import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
+import io.github.lyxnx.compose.ui.tablericons.outline.Clock
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
@@ -34,6 +35,7 @@ enum class AppGlyph {
     REPOSITORY,
     DARK_SPLASH,
     ICON_STYLE,
+    CLOCK_SECONDS,
 }
 
 @Composable
@@ -64,4 +66,5 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.REPOSITORY -> TablerIcons.Outline.BrandGithub
         AppGlyph.DARK_SPLASH -> TablerIcons.Outline.AppWindow
         AppGlyph.ICON_STYLE -> TablerIcons.Outline.Icons
+        AppGlyph.CLOCK_SECONDS -> TablerIcons.Outline.Clock
     }

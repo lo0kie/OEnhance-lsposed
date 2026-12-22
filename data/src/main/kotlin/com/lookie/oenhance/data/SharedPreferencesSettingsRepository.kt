@@ -14,6 +14,7 @@ import com.lookie.oenhance.contract.KEY_ACCENT_COLOR
 import com.lookie.oenhance.contract.KEY_APP_LANGUAGE
 import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
+import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
 import com.lookie.oenhance.contract.KEY_THEME_MODE
 import com.lookie.oenhance.contract.KEY_UI_SCALE_PERCENT
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -48,7 +49,26 @@ class SharedPreferencesSettingsRepository(
         mutableSettings.asStateFlow()
 
     override fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean) {
-        OEnhanceLog.d { "当前没有可切换的系统功能：feature=$feature, enabled=$enabled" }
+        val key =
+            when (feature) {
+                EnhancementFeature.STATUS_BAR_SECONDS -> KEY_STATUS_BAR_SECONDS_ENABLED
+                else -> return
+            }
+        preferences
+            .edit()
+            .putBoolean(key, enabled)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            when (feature) {
+                EnhancementFeature.STATUS_BAR_SECONDS ->
+                    mutableSettings.value.copy(
+                        statusBarSecondsEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+            }
+        publishCurrent()
+        OEnhanceLog.i("设置变更：feature=$feature, enabled=$enabled")
     }
 
     override fun setUiScalePercent(percent: Int) {
@@ -139,6 +159,12 @@ class SharedPreferencesSettingsRepository(
         val storedVersion = preferences.getInt(KEY_SCHEMA_VERSION, 0)
         val loaded =
             EnhancementSettings(
+                statusBarSecondsEnabled =
+                    if (storedVersion >= 2) {
+                        preferences.getBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, false)
+                    } else {
+                        false
+                    },
                 uiScalePercent =
                     normalizeUiScalePercent(
                         preferences.getInt(
@@ -176,6 +202,7 @@ class SharedPreferencesSettingsRepository(
         if (storedVersion != CURRENT_SCHEMA_VERSION) {
             preferences
                 .edit()
+                .putBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, loaded.statusBarSecondsEnabled)
                 .putInt(KEY_UI_SCALE_PERCENT, loaded.uiScalePercent)
                 .putInt(KEY_FONT_SIZE_PERCENT, loaded.fontSizePercent)
                 .putString(KEY_THEME_MODE, loaded.themeMode.name)
