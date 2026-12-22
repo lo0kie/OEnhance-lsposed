@@ -6,6 +6,8 @@ const val REMOTE_PREFERENCES_GROUP = "oenhance_settings"
 const val KEY_STATUS_BAR_SECONDS_ENABLED = "status_bar_seconds_enabled"
 const val KEY_SKIP_INSTALLER_SCAN_ENABLED = "skip_installer_scan_enabled"
 const val KEY_NETWORK_SPEED_REFRESH_1S_ENABLED = "network_speed_refresh_1s_enabled"
+const val KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED =
+    "remove_hearing_safety_reminder_enabled"
 const val KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED = "remove_vpn_network_warning_enabled"
 const val KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED =
     "disable_three_finger_ai_memory_enabled"
@@ -21,7 +23,7 @@ const val KEY_THEME_MODE = "theme_mode"
 const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 12
+const val CURRENT_SCHEMA_VERSION = 13
 
 const val UI_SCALE_MIN_PERCENT = 70
 const val UI_SCALE_MAX_PERCENT = 150

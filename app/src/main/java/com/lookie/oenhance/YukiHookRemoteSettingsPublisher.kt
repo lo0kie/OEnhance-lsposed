@@ -10,6 +10,7 @@ import com.lookie.oenhance.contract.KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED
 import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
+import com.lookie.oenhance.contract.KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
 import com.lookie.oenhance.contract.KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
@@ -30,6 +31,7 @@ class YukiHookRemoteSettingsPublisher(
             "statusBarSeconds=${settings.statusBarSecondsEnabled}, " +
             "skipInstallerScan=${settings.skipInstallerScanEnabled}, " +
             "networkSpeedRefresh1s=${settings.networkSpeedRefresh1sEnabled}, " +
+            "removeHearingSafetyReminder=${settings.removeHearingSafetyReminderEnabled}, " +
             "removeVpnNetworkWarning=${settings.removeVpnNetworkWarningEnabled}, " +
             "disableThreeFingerAiMemory=${settings.disableThreeFingerAiMemoryEnabled}, " +
             "allowAllAppsFloatingWindow=${settings.allowAllAppsFloatingWindowEnabled}, " +
@@ -43,6 +45,10 @@ class YukiHookRemoteSettingsPublisher(
                     putBoolean(
                         KEY_NETWORK_SPEED_REFRESH_1S_ENABLED,
                         settings.networkSpeedRefresh1sEnabled,
+                    )
+                    putBoolean(
+                        KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED,
+                        settings.removeHearingSafetyReminderEnabled,
                     )
                     putBoolean(
                         KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED,

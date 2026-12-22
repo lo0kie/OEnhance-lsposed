@@ -18,6 +18,7 @@ import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
+import com.lookie.oenhance.contract.KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
 import com.lookie.oenhance.contract.KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
@@ -63,6 +64,8 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.SKIP_INSTALLER_SCAN -> KEY_SKIP_INSTALLER_SCAN_ENABLED
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
+                EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
+                    KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
                     KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
@@ -99,6 +102,12 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     mutableSettings.value.copy(
                         networkSpeedRefresh1sEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
+                    mutableSettings.value.copy(
+                        removeHearingSafetyReminderEnabled = enabled,
                         schemaVersion = CURRENT_SCHEMA_VERSION,
                     )
 
@@ -244,6 +253,11 @@ class SharedPreferencesSettingsRepository(
                     },
                 networkSpeedRefresh1sEnabled =
                     preferences.getBoolean(KEY_NETWORK_SPEED_REFRESH_1S_ENABLED, false),
+                removeHearingSafetyReminderEnabled =
+                    preferences.getBoolean(
+                        KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED,
+                        false,
+                    ),
                 removeVpnNetworkWarningEnabled =
                     preferences.getBoolean(KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED, false),
                 disableThreeFingerAiMemoryEnabled =
@@ -317,6 +331,10 @@ class SharedPreferencesSettingsRepository(
                 .putBoolean(
                     KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED,
                     loaded.removeVpnNetworkWarningEnabled,
+                )
+                .putBoolean(
+                    KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED,
+                    loaded.removeHearingSafetyReminderEnabled,
                 )
                 .putBoolean(
                     KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,

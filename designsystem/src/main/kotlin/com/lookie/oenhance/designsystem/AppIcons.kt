@@ -17,6 +17,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
 import io.github.lyxnx.compose.ui.tablericons.outline.Clock
 import io.github.lyxnx.compose.ui.tablericons.outline.Cpu
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
+import io.github.lyxnx.compose.ui.tablericons.outline.EarOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutColumns
@@ -48,6 +49,7 @@ enum class AppGlyph {
     INSTALLER_SCAN_OFF,
     VPN_WARNING_OFF,
     NETWORK_SPEED,
+    HEARING_SAFETY_OFF,
     THREE_FINGER_MEMORY,
     FLOATING_WINDOW,
     ALL_APPS_SPLIT_SCREEN,
@@ -94,6 +96,7 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.INSTALLER_SCAN_OFF -> TablerIcons.Outline.ShieldOff
         AppGlyph.VPN_WARNING_OFF -> TablerIcons.Outline.AlertTriangleOff
         AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
+        AppGlyph.HEARING_SAFETY_OFF -> TablerIcons.Outline.EarOff
         AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
         AppGlyph.FLOATING_WINDOW -> TablerIcons.Outline.PictureInPicture
         AppGlyph.ALL_APPS_SPLIT_SCREEN -> TablerIcons.Outline.LayoutBoardSplit

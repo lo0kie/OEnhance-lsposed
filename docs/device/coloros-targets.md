@@ -76,6 +76,26 @@ Hook 行为：
 - 延迟为 `0` 的即时刷新（网络切换、屏幕变化等）保持原样
 - 关闭功能或找不到入口时保持原生 4 秒刷新并记录日志
 
+## 听力安全提醒
+
+- 宿主进程：`system_server` 与 SystemUI
+- 系统策略类：`com.android.server.audio.SoundDoseHelper`
+- 音量限制入口：
+  - `checkSafeMediaVolume(int, int, int)`：判定当前媒体音量是否超过安全阈值
+  - `raiseVolumeDisplaySafeMediaVolume(int, int, int, int)`：阻止超过阈值后的音量递增并投递安全提醒
+  - `willDisplayWarningAfterCheckVolume(int, int, int, int, String)` 的两个重载：投递提醒并保存待处理音量命令
+  - `enforceSafeMediaVolumeIfActive(String)` 与 `enforceSafeMediaVolume(String)`：长时间高音量后自动降低音量
+  - `getSafeMediaVolumeIndex(int)`：固定音量设备跳转时返回安全上限
+- 蓝牙音量限制：`com.android.server.audio.AudioServiceExtImpl` 的 `getA2dpVolume(boolean, int)` 与 `getBleVolume(boolean, int)`
+- 系统提醒出口：`com.android.server.audio.AudioService$VolumeController#postDisplaySafeVolumeWarning(int)`
+- SystemUI 提醒入口：`com.android.systemui.volume.VolumeDialogControllerImpl$VC#displaySafeVolumeWarning(int)` 与 `com.oplus.systemui.volume.repository.SafetyWarningRepository#showSafetyWarningH(int)`
+
+Hook 行为：
+
+- 功能生效时跳过安全音量判定与自动降音，固定音量设备与 A2DP / LE Audio 保持调用方请求的音量
+- 同时拦截系统框架提醒出口与 SystemUI 弹窗入口，不再展示 `OplusSafetyWarningDialog`，也不触发亮屏或振动
+- 每次调用实时读取模块配置；功能关闭、读取失败或找不到入口时调用原方法，保持 ColorOS 原生行为
+
 ## 上滑多任务面板分屏入口
 
 - 宿主进程：Launcher（`com.android.launcher`）

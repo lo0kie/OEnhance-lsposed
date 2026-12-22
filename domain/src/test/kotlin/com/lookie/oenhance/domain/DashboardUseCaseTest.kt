@@ -40,6 +40,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.STATUS_BAR_SECONDS,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
+                EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
                 EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
@@ -61,6 +62,10 @@ class DashboardUseCaseTest {
         val installerScan = requireNotNull(definitions[EnhancementFeature.SKIP_INSTALLER_SCAN])
         val networkSpeedRefresh =
             requireNotNull(definitions[EnhancementFeature.NETWORK_SPEED_REFRESH_1S])
+        val removeHearingSafetyReminder =
+            requireNotNull(
+                definitions[EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER],
+            )
         val removeVpnWarning =
             requireNotNull(definitions[EnhancementFeature.REMOVE_VPN_NETWORK_WARNING])
         val disableThreeFingerAiMemory =
@@ -76,6 +81,7 @@ class DashboardUseCaseTest {
         assertEquals(FeatureAvailability.READY, clockSeconds.availability)
         assertEquals(FeatureAvailability.READY, installerScan.availability)
         assertEquals(FeatureAvailability.READY, networkSpeedRefresh.availability)
+        assertEquals(FeatureAvailability.READY, removeHearingSafetyReminder.availability)
         assertEquals(FeatureAvailability.READY, removeVpnWarning.availability)
         assertEquals(FeatureAvailability.READY, disableThreeFingerAiMemory.availability)
         assertEquals(FeatureAvailability.READY, allowAllAppsFloatingWindow.availability)
@@ -85,6 +91,7 @@ class DashboardUseCaseTest {
         assertEquals(FeatureCategory.SYSTEM, clockSeconds.category)
         assertEquals(FeatureCategory.SYSTEM, installerScan.category)
         assertEquals(FeatureCategory.SYSTEM, networkSpeedRefresh.category)
+        assertEquals(FeatureCategory.SYSTEM, removeHearingSafetyReminder.category)
         assertEquals(FeatureCategory.SYSTEM, removeVpnWarning.category)
         assertEquals(FeatureCategory.SYSTEM, disableThreeFingerAiMemory.category)
         assertEquals(FeatureCategory.SYSTEM, allowAllAppsFloatingWindow.category)
@@ -155,6 +162,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     state.value.copy(networkSpeedRefresh1sEnabled = enabled)
+
+                EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
+                    state.value.copy(removeHearingSafetyReminderEnabled = enabled)
 
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
                     state.value.copy(removeVpnNetworkWarningEnabled = enabled)

@@ -58,6 +58,28 @@ internal object ColorOsTargets {
         "com.oplus.systemui.statusbar.phone.netspeed.OplusNetworkSpeedControllerExImpl"
     const val POST_UPDATE_NETWORK_SPEED_DELAY = "postUpdateNetworkSpeedDelay"
 
+    const val SOUND_DOSE_HELPER = "com.android.server.audio.SoundDoseHelper"
+    const val CHECK_SAFE_MEDIA_VOLUME = "checkSafeMediaVolume"
+    const val WILL_DISPLAY_SAFE_VOLUME_WARNING = "willDisplayWarningAfterCheckVolume"
+    const val RAISE_VOLUME_DISPLAY_SAFE_MEDIA_VOLUME =
+        "raiseVolumeDisplaySafeMediaVolume"
+    const val ENFORCE_SAFE_MEDIA_VOLUME_IF_ACTIVE =
+        "enforceSafeMediaVolumeIfActive"
+    const val ENFORCE_SAFE_MEDIA_VOLUME = "enforceSafeMediaVolume"
+    const val GET_SAFE_MEDIA_VOLUME_INDEX = "getSafeMediaVolumeIndex"
+    const val AUDIO_SERVICE_EXT_IMPL = "com.android.server.audio.AudioServiceExtImpl"
+    const val GET_A2DP_VOLUME = "getA2dpVolume"
+    const val GET_BLE_VOLUME = "getBleVolume"
+    const val AUDIO_SERVICE_VOLUME_CONTROLLER =
+        "com.android.server.audio.AudioService\$VolumeController"
+    const val POST_DISPLAY_SAFE_VOLUME_WARNING = "postDisplaySafeVolumeWarning"
+    const val SYSTEM_UI_SAFETY_WARNING_REPOSITORY =
+        "com.oplus.systemui.volume.repository.SafetyWarningRepository"
+    const val SYSTEM_UI_SHOW_SAFETY_WARNING = "showSafetyWarningH"
+    const val SYSTEM_UI_VOLUME_CONTROLLER =
+        "com.android.systemui.volume.VolumeDialogControllerImpl\$VC"
+    const val SYSTEM_UI_DISPLAY_SAFE_VOLUME_WARNING = "displaySafeVolumeWarning"
+
     const val SYSTEM_SERVER_THREE_FINGER_STRATEGY =
         "com.android.server.oplus.input.exinputservice.globalgesture.OplusMultiGestureThreeStrategy"
     const val HANDLE_THREE_SWIPE_UP = "handleThreeSwipeUp"

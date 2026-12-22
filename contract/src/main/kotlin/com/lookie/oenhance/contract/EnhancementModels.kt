@@ -4,6 +4,7 @@ enum class EnhancementFeature {
     STATUS_BAR_SECONDS,
     SKIP_INSTALLER_SCAN,
     NETWORK_SPEED_REFRESH_1S,
+    REMOVE_HEARING_SAFETY_REMINDER,
     REMOVE_VPN_NETWORK_WARNING,
     DISABLE_THREE_FINGER_AI_MEMORY,
     ALLOW_ALL_APPS_FLOATING_WINDOW,
@@ -55,6 +56,7 @@ data class EnhancementSettings(
     val statusBarSecondsEnabled: Boolean = false,
     val skipInstallerScanEnabled: Boolean = false,
     val networkSpeedRefresh1sEnabled: Boolean = false,
+    val removeHearingSafetyReminderEnabled: Boolean = false,
     val removeVpnNetworkWarningEnabled: Boolean = false,
     val disableThreeFingerAiMemoryEnabled: Boolean = false,
     val allowAllAppsFloatingWindowEnabled: Boolean = false,
@@ -73,6 +75,8 @@ data class EnhancementSettings(
             EnhancementFeature.STATUS_BAR_SECONDS -> statusBarSecondsEnabled
             EnhancementFeature.SKIP_INSTALLER_SCAN -> skipInstallerScanEnabled
             EnhancementFeature.NETWORK_SPEED_REFRESH_1S -> networkSpeedRefresh1sEnabled
+            EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
+                removeHearingSafetyReminderEnabled
             EnhancementFeature.REMOVE_VPN_NETWORK_WARNING -> removeVpnNetworkWarningEnabled
             EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                 disableThreeFingerAiMemoryEnabled

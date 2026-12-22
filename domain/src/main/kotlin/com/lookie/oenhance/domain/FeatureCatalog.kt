@@ -24,6 +24,11 @@ class FeatureCatalog {
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 category = FeatureCategory.SYSTEM,
                 availability = FeatureAvailability.READY,

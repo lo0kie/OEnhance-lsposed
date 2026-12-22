@@ -16,6 +16,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(skipInstallerScanEnabled = true),
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S to
                     EnhancementSettings(networkSpeedRefresh1sEnabled = true),
+                EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER to
+                    EnhancementSettings(removeHearingSafetyReminderEnabled = true),
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to
                     EnhancementSettings(removeVpnNetworkWarningEnabled = true),
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to
@@ -60,6 +62,16 @@ class EnhancementSettingsTest {
         val settings = EnhancementSettings(networkSpeedRefresh1sEnabled = true)
 
         assertTrue(settings.isFeatureEnabled(EnhancementFeature.NETWORK_SPEED_REFRESH_1S))
+    }
+
+    @Test
+    fun `hearing safety switch is enabled by its flag`() {
+        val settings = EnhancementSettings(removeHearingSafetyReminderEnabled = true)
+
+        assertTrue(
+            settings.isFeatureEnabled(EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER),
+        )
+        assertFalse(settings.isFeatureEnabled(EnhancementFeature.REMOVE_VPN_NETWORK_WARNING))
     }
 
     @Test
