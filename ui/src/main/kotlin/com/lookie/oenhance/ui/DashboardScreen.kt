@@ -61,7 +61,10 @@ import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.More
 import io.github.suqi8.coui.kmp.icon.basic.Search
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.menu.OverlayIconDropdownMenu
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
@@ -87,6 +90,8 @@ fun DashboardScreen(
     val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
     val scrollBehavior = COUIScrollBehavior()
     var query by rememberSaveable { mutableStateOf("") }
+    var showResetConfirmation by rememberSaveable { mutableStateOf(false) }
+    var showHotReloadConfirmation by rememberSaveable { mutableStateOf(false) }
     val searchState = rememberToolbarSearchState()
     val onSearchExpandedChange: (Boolean) -> Unit = { expanded ->
         if (expanded) {
@@ -160,11 +165,11 @@ fun DashboardScreen(
                                                 DropdownItem(
                                                     text = I18n.get(Strings.UI_RESET),
                                                     enabled = hasPendingChanges,
-                                                    onClick = onReset,
+                                                    onClick = { showResetConfirmation = true },
                                                 ),
                                                 DropdownItem(
                                                     text = I18n.get(Strings.UI_HOT_RELOAD_MODULE),
-                                                    onClick = onHotReloadModule,
+                                                    onClick = { showHotReloadConfirmation = true },
                                                 ),
                                                 DropdownItem(
                                                     text = I18n.get(Strings.UI_EXPORT_LOGS),
@@ -230,6 +235,30 @@ fun DashboardScreen(
             }
         },
     ) { paddingValues ->
+        ConfirmationDialog(
+            show = showResetConfirmation,
+            title = I18n.get(Strings.UI_RESET_CONFIRM_TITLE),
+            summary = I18n.get(Strings.UI_RESET_CONFIRM_SUMMARY),
+            confirmText = I18n.get(Strings.UI_RESET),
+            destructive = true,
+            onDismissRequest = { showResetConfirmation = false },
+            onConfirm = {
+                showResetConfirmation = false
+                onReset()
+            },
+        )
+        ConfirmationDialog(
+            show = showHotReloadConfirmation,
+            title = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_TITLE),
+            summary = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_SUMMARY),
+            confirmText = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_ACTION),
+            destructive = false,
+            onDismissRequest = { showHotReloadConfirmation = false },
+            onConfirm = {
+                showHotReloadConfirmation = false
+                onHotReloadModule()
+            },
+        )
         CompositionLocalProvider(LocalOverscrollFactory provides null) {
             Box(
                 modifier =
@@ -301,6 +330,51 @@ fun DashboardScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ConfirmationDialog(
+    show: Boolean,
+    title: String,
+    summary: String,
+    confirmText: String,
+    destructive: Boolean,
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    OverlayDialog(
+        show = show,
+        title = title,
+        summary = summary,
+        onDismissRequest = onDismissRequest,
+    ) {
+        DialogButtonBar(
+            negative =
+                DialogButtonBarAction(
+                    text = I18n.get(Strings.UI_CANCEL),
+                    onClick = onDismissRequest,
+                ),
+            positive =
+                if (destructive) {
+                    null
+                } else {
+                    DialogButtonBarAction(
+                        text = confirmText,
+                        recommended = true,
+                        onClick = onConfirm,
+                    )
+                },
+            neutral =
+                if (destructive) {
+                    DialogButtonBarAction(
+                        text = confirmText,
+                        onClick = onConfirm,
+                    )
+                } else {
+                    null
+                },
+        )
     }
 }
 
