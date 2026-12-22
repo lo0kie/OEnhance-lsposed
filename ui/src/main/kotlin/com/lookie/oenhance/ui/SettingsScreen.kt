@@ -64,6 +64,7 @@ import kotlin.math.roundToInt
 @Composable
 fun SettingsScreen(
     state: DashboardSnapshot,
+    moduleActive: Boolean?,
     onBack: () -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
@@ -203,6 +204,22 @@ fun SettingsScreen(
 
                         PreferenceCategory(title = I18n.get(Strings.UI_STATUS))
                         SectionCard {
+                            item(key = "module_status") {
+                                BasicComponent(
+                                    title = I18n.get(Strings.UI_MODULE_STATUS_TITLE),
+                                    summary =
+                                        I18n.get(
+                                            when (moduleActive) {
+                                                true -> Strings.UI_MODULE_STATUS_ACTIVE
+                                                false -> Strings.UI_MODULE_STATUS_INACTIVE
+                                                null -> Strings.UI_MODULE_STATUS_CHECKING
+                                            },
+                                        ),
+                                    startAction = {
+                                        OEnhanceIcon(AppGlyph.MODULE_STATUS)
+                                    },
+                                )
+                            }
                             item(key = "platform") {
                                 BasicComponent(
                                     title = I18n.get(Strings.UI_PLATFORM_TITLE),

@@ -22,6 +22,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
 import io.github.lyxnx.compose.ui.tablericons.outline.Palette
+import io.github.lyxnx.compose.ui.tablericons.outline.Plug
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SunMoon
@@ -35,6 +36,7 @@ enum class AppGlyph {
     FONT_SIZE,
     THEME_MODE,
     LANGUAGE,
+    MODULE_STATUS,
     DEVICE,
     VERSION,
     REPOSITORY,
@@ -42,8 +44,8 @@ enum class AppGlyph {
     ICON_STYLE,
     CLOCK_SECONDS,
     INSTALLER_SCAN_OFF,
-    NETWORK_SPEED,
     VPN_WARNING_OFF,
+    NETWORK_SPEED,
     THREE_FINGER_MEMORY,
     SEARCH_EMPTY,
 }
@@ -53,7 +55,13 @@ fun OEnhanceIcon(
     glyph: AppGlyph,
     modifier: Modifier = Modifier,
     size: Dp = 22.dp,
-    tint: Color = COUITheme.colorScheme.labelPrimary,
+    enabled: Boolean = true,
+    tint: Color =
+        if (enabled) {
+            COUITheme.colorScheme.labelPrimary
+        } else {
+            COUITheme.colorScheme.disabledNeutral
+        },
 ) {
     Icon(
         imageVector = glyph.vector(),
@@ -71,6 +79,7 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.FONT_SIZE -> TablerIcons.Outline.Typography
         AppGlyph.THEME_MODE -> TablerIcons.Outline.SunMoon
         AppGlyph.LANGUAGE -> TablerIcons.Outline.Language
+        AppGlyph.MODULE_STATUS -> TablerIcons.Outline.Plug
         AppGlyph.DEVICE -> TablerIcons.Outline.DeviceMobile
         AppGlyph.VERSION -> TablerIcons.Outline.InfoCircle
         AppGlyph.REPOSITORY -> TablerIcons.Outline.BrandGithub
@@ -78,8 +87,8 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.ICON_STYLE -> TablerIcons.Outline.Icons
         AppGlyph.CLOCK_SECONDS -> TablerIcons.Outline.Clock
         AppGlyph.INSTALLER_SCAN_OFF -> TablerIcons.Outline.ShieldOff
-        AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
         AppGlyph.VPN_WARNING_OFF -> TablerIcons.Outline.AlertTriangleOff
+        AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
         AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
     }

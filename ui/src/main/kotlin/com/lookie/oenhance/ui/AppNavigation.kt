@@ -19,6 +19,7 @@ import io.github.suqi8.coui.kmp.nav.core.NavDisplay
 fun AppNavigation(
     navController: NavController,
     state: DashboardSnapshot,
+    moduleActive: Boolean?,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
@@ -53,6 +54,7 @@ fun AppNavigation(
             this@NavDisplay.entry<AppRoute.Dashboard> {
                 DashboardScreen(
                     state = state,
+                    moduleActive = moduleActive,
                     onFeatureEnabledChange = onFeatureEnabledChange,
                     onOpenSettings = { navController.push(AppRoute.Settings) },
                     onReset = onReset,
@@ -63,6 +65,7 @@ fun AppNavigation(
             this@NavDisplay.entry<AppRoute.Settings> {
                 SettingsScreen(
                     state = state,
+                    moduleActive = moduleActive,
                     onBack = { navController.pop() },
                     onUiScalePercentChange = onUiScalePercentChange,
                     onFontSizePercentChange = onFontSizePercentChange,

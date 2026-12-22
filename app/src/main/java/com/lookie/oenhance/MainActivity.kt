@@ -14,10 +14,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.lifecycleScope
+import com.highcapable.yukihookapi.YukiHook
 import com.lookie.oenhance.contract.I18n
-import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.Strings
+import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.designsystem.OEnhanceTheme
 import com.lookie.oenhance.ui.AppNavigation
@@ -26,9 +29,14 @@ import com.lookie.oenhance.ui.installI18nBridge
 import com.lookie.oenhance.ui.toDesignSystemAccentColor
 import com.lookie.oenhance.ui.toDesignSystemThemeMode
 import io.github.suqi8.coui.kmp.nav.core.rememberNavController
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var logExportController: LogExportController? = null
+    private val moduleActiveState = mutableStateOf<Boolean?>(null)
+    private var pendingInactiveJob: Job? = null
     private val saveLogLauncher: ActivityResultLauncher<Intent> =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             logExportController?.handleResult(result.resultCode, result.data)
@@ -57,11 +65,13 @@ class MainActivity : ComponentActivity() {
         val container = (application as OEnhanceApplication).container
         OEnhanceLog.i("主界面启动")
         installI18nBridge()
+        observeModuleState()
         setContent {
             val navController =
                 rememberNavController<AppRoute>(
                     AppRoute.Dashboard,
                 )
+            val moduleActive = moduleActiveState.value
             val state by
                 container.dashboardUseCase
                     .observe()
@@ -95,6 +105,7 @@ class MainActivity : ComponentActivity() {
                 AppNavigation(
                     navController = navController,
                     state = state,
+                    moduleActive = moduleActive,
                     onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
                     onUiScalePercentChange = container.dashboardUseCase::setUiScalePercent,
                     onFontSizePercentChange = container.dashboardUseCase::setFontSizePercent,
@@ -154,5 +165,38 @@ class MainActivity : ComponentActivity() {
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
         logExportController?.export(saveLogLauncher)
+    }
+
+    private fun observeModuleState() {
+        runCatching {
+                YukiHook.Status.observeFrameworkService(lifecycle) { available ->
+                    updateModuleState(available)
+                }
+            }
+            .onFailure { OEnhanceLog.w("注册 YukiHook 模块状态监听失败", it) }
+    }
+
+    private fun updateModuleState(available: Boolean) {
+        if (available) {
+            pendingInactiveJob?.cancel()
+            pendingInactiveJob = null
+            if (moduleActiveState.value != true) {
+                OEnhanceLog.i("YukiHook 模块服务已连接")
+            }
+            moduleActiveState.value = true
+            return
+        }
+        moduleActiveState.value = null
+        pendingInactiveJob?.cancel()
+        pendingInactiveJob =
+            lifecycleScope.launch {
+                delay(MODULE_SERVICE_CONNECT_GRACE_MILLIS)
+                moduleActiveState.value = false
+                OEnhanceLog.w("YukiHook 模块服务未连接")
+            }
+    }
+
+    private companion object {
+        const val MODULE_SERVICE_CONNECT_GRACE_MILLIS = 600L
     }
 }
