@@ -1,5 +1,6 @@
 system
 com.android.systemui
+com.android.launcher
 com.android.settings
 com.android.packageinstaller
 com.oplus.subsys

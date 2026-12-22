@@ -9,13 +9,15 @@ const val KEY_NETWORK_SPEED_REFRESH_1S_ENABLED = "network_speed_refresh_1s_enabl
 const val KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED = "remove_vpn_network_warning_enabled"
 const val KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED =
     "disable_three_finger_ai_memory_enabled"
+const val KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED = "remove_recent_split_screen_enabled"
+const val KEY_SHOW_RECENT_MEMORY_INFO_ENABLED = "show_recent_memory_info_enabled"
 const val KEY_UI_SCALE_PERCENT = "ui_scale_percent"
 const val KEY_FONT_SIZE_PERCENT = "font_size_percent"
 const val KEY_THEME_MODE = "theme_mode"
 const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 9
+const val CURRENT_SCHEMA_VERSION = 11
 
 const val UI_SCALE_MIN_PERCENT = 70
 const val UI_SCALE_MAX_PERCENT = 150
@@ -28,6 +30,7 @@ const val FONT_SIZE_STEP_PERCENT = 5
 const val DEFAULT_FONT_SIZE_PERCENT = 100
 
 const val SYSTEM_UI_PACKAGE = "com.android.systemui"
+const val LAUNCHER_PACKAGE = "com.android.launcher"
 const val SETTINGS_PACKAGE = "com.android.settings"
 const val PACKAGE_INSTALLER_PACKAGE = "com.android.packageinstaller"
 const val SUBSYSTEM_PACKAGE = "com.oplus.subsys"

@@ -7,6 +7,8 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
+import com.lookie.oenhance.contract.KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
+import com.lookie.oenhance.contract.KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
 import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
@@ -33,6 +35,10 @@ internal class RemoteSettingsReader(
                 preferences.getBoolean(KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED, false),
             disableThreeFingerAiMemoryEnabled =
                 preferences.getBoolean(KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED, false),
+            removeRecentSplitScreenEnabled =
+                preferences.getBoolean(KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED, false),
+            showRecentMemoryInfoEnabled =
+                preferences.getBoolean(KEY_SHOW_RECENT_MEMORY_INFO_ENABLED, false),
             schemaVersion = preferences.getInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION),
         )
     }

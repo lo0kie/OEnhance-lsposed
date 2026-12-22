@@ -16,6 +16,8 @@ import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
+import com.lookie.oenhance.contract.KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
+import com.lookie.oenhance.contract.KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
 import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
@@ -63,6 +65,10 @@ class SharedPreferencesSettingsRepository(
                     KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                     KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
+                EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
+                    KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
+                EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
+                    KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
                 else -> return
             }
         preferences
@@ -99,6 +105,18 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                     mutableSettings.value.copy(
                         disableThreeFingerAiMemoryEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
+                    mutableSettings.value.copy(
+                        removeRecentSplitScreenEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
+                    mutableSettings.value.copy(
+                        showRecentMemoryInfoEnabled = enabled,
                         schemaVersion = CURRENT_SCHEMA_VERSION,
                     )
             }
@@ -215,6 +233,16 @@ class SharedPreferencesSettingsRepository(
                         KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
                         false,
                     ),
+                removeRecentSplitScreenEnabled =
+                    preferences.getBoolean(
+                        KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED,
+                        false,
+                    ),
+                showRecentMemoryInfoEnabled =
+                    preferences.getBoolean(
+                        KEY_SHOW_RECENT_MEMORY_INFO_ENABLED,
+                        false,
+                    ),
                 uiScalePercent =
                     normalizeUiScalePercent(
                         preferences.getInt(
@@ -265,6 +293,14 @@ class SharedPreferencesSettingsRepository(
                 .putBoolean(
                     KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
                     loaded.disableThreeFingerAiMemoryEnabled,
+                )
+                .putBoolean(
+                    KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED,
+                    loaded.removeRecentSplitScreenEnabled,
+                )
+                .putBoolean(
+                    KEY_SHOW_RECENT_MEMORY_INFO_ENABLED,
+                    loaded.showRecentMemoryInfoEnabled,
                 )
                 .putInt(KEY_UI_SCALE_PERCENT, loaded.uiScalePercent)
                 .putInt(KEY_FONT_SIZE_PERCENT, loaded.fontSizePercent)

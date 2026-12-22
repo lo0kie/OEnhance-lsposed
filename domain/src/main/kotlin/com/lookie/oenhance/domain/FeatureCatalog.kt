@@ -34,6 +34,16 @@ class FeatureCatalog {
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.DARK_SPLASH,
                 category = FeatureCategory.APPEARANCE,
             ),

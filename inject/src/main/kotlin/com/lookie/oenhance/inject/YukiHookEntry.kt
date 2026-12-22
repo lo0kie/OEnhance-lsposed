@@ -15,6 +15,7 @@ import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
 import com.highcapable.yukihookapi.hook.xposed.reload.lifecycle.registerModuleLifecycle
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.LogWire
+import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.REMOTE_PREFERENCES_GROUP
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
@@ -31,6 +32,7 @@ import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
     scope = [
         SYSTEM_FRAMEWORK_SCOPE,
         SYSTEM_UI_PACKAGE,
+        LAUNCHER_PACKAGE,
         SETTINGS_PACKAGE,
         PACKAGE_INSTALLER_PACKAGE,
         SUBSYSTEM_PACKAGE,
@@ -76,6 +78,8 @@ object YukiHookEntry : YukiHookXposedModule {
             }
             loadSystem(SystemServerThreeFingerMemoryHook())
             loadSystem(SystemServerScopeRestartHook())
+            loadApp(LAUNCHER_PACKAGE, LauncherRecentTasksHook())
+            loadApp(LAUNCHER_PACKAGE, LauncherMultiTriggerPanelHook())
             loadApp(SETTINGS_PACKAGE, SettingsClockSecondsHook())
             loadApp(SYSTEM_UI_PACKAGE, SystemUiClockSecondsHook())
             loadApp(SYSTEM_UI_PACKAGE, SystemUiNetworkSpeedRefreshHook())

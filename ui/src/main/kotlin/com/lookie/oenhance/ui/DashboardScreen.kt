@@ -632,6 +632,20 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.THREE_FINGER_MEMORY,
             )
 
+        EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_REMOVE_RECENT_SPLIT_SCREEN_TITLE),
+                summary = I18n.get(Strings.FEATURE_REMOVE_RECENT_SPLIT_SCREEN_SUMMARY),
+                glyph = AppGlyph.RECENT_SPLIT_SCREEN_OFF,
+            )
+
+        EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_SHOW_RECENT_MEMORY_INFO_TITLE),
+                summary = I18n.get(Strings.FEATURE_SHOW_RECENT_MEMORY_INFO_SUMMARY),
+                glyph = AppGlyph.RECENT_MEMORY_INFO,
+            )
+
         EnhancementFeature.DARK_SPLASH ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_DARK_SPLASH_TITLE),

@@ -8,6 +8,8 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
+import com.lookie.oenhance.contract.KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
+import com.lookie.oenhance.contract.KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
 import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -27,7 +29,9 @@ class YukiHookRemoteSettingsPublisher(
             "skipInstallerScan=${settings.skipInstallerScanEnabled}, " +
             "networkSpeedRefresh1s=${settings.networkSpeedRefresh1sEnabled}, " +
             "removeVpnNetworkWarning=${settings.removeVpnNetworkWarningEnabled}, " +
-            "disableThreeFingerAiMemory=${settings.disableThreeFingerAiMemoryEnabled}" }
+            "disableThreeFingerAiMemory=${settings.disableThreeFingerAiMemoryEnabled}, " +
+            "removeRecentSplitScreen=${settings.removeRecentSplitScreenEnabled}, " +
+            "showRecentMemoryInfo=${settings.showRecentMemoryInfoEnabled}" }
         runCatching {
                 preferences.edit {
                     putBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, settings.statusBarSecondsEnabled)
@@ -43,6 +47,14 @@ class YukiHookRemoteSettingsPublisher(
                     putBoolean(
                         KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
                         settings.disableThreeFingerAiMemoryEnabled,
+                    )
+                    putBoolean(
+                        KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED,
+                        settings.removeRecentSplitScreenEnabled,
+                    )
+                    putBoolean(
+                        KEY_SHOW_RECENT_MEMORY_INFO_ENABLED,
+                        settings.showRecentMemoryInfoEnabled,
                     )
                     putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
                 }

@@ -22,7 +22,7 @@ OEnhance 是面向 ColorOS 的模块化系统增强工具，通过 LSPosed 在�
 
 - 目标平台：ColorOS / Android 13 及以上；当前 Hook 入口按 OnePlus 15（PLK110）/ ColorOS 17.0.2.301 适配
 - LSPosed API：101 至 102
-- LSPosed 作用域：`system`（系统框架）、`com.android.systemui`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`
+- LSPosed 作用域：`system`（系统框架）、`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`
 - 指令集：`arm64-v8a`
 
 ## 安装

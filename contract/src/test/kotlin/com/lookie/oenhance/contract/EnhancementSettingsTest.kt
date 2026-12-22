@@ -20,6 +20,10 @@ class EnhancementSettingsTest {
                     EnhancementSettings(removeVpnNetworkWarningEnabled = true),
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to
                     EnhancementSettings(disableThreeFingerAiMemoryEnabled = true),
+                EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN to
+                    EnhancementSettings(removeRecentSplitScreenEnabled = true),
+                EnhancementFeature.SHOW_RECENT_MEMORY_INFO to
+                    EnhancementSettings(showRecentMemoryInfoEnabled = true),
             )
 
         enabledCases.forEach { (feature, settings) ->
@@ -61,6 +65,17 @@ class EnhancementSettingsTest {
         assertTrue(
             settings.isFeatureEnabled(EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY),
         )
+    }
+
+    @Test
+    fun `recent tasks switches are enabled by their own flags`() {
+        val split = EnhancementSettings(removeRecentSplitScreenEnabled = true)
+        val memory = EnhancementSettings(showRecentMemoryInfoEnabled = true)
+
+        assertTrue(split.isFeatureEnabled(EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN))
+        assertFalse(split.isFeatureEnabled(EnhancementFeature.SHOW_RECENT_MEMORY_INFO))
+        assertTrue(memory.isFeatureEnabled(EnhancementFeature.SHOW_RECENT_MEMORY_INFO))
+        assertFalse(memory.isFeatureEnabled(EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN))
     }
 
     @Test

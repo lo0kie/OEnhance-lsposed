@@ -42,6 +42,8 @@ class DashboardUseCaseTest {
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
+                EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
+                EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
                 EnhancementFeature.DARK_SPLASH,
                 EnhancementFeature.ICON_STYLE,
             ),
@@ -61,16 +63,24 @@ class DashboardUseCaseTest {
             requireNotNull(definitions[EnhancementFeature.REMOVE_VPN_NETWORK_WARNING])
         val disableThreeFingerAiMemory =
             requireNotNull(definitions[EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY])
+        val removeRecentSplitScreen =
+            requireNotNull(definitions[EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN])
+        val showRecentMemoryInfo =
+            requireNotNull(definitions[EnhancementFeature.SHOW_RECENT_MEMORY_INFO])
         assertEquals(FeatureAvailability.READY, clockSeconds.availability)
         assertEquals(FeatureAvailability.READY, installerScan.availability)
         assertEquals(FeatureAvailability.READY, networkSpeedRefresh.availability)
         assertEquals(FeatureAvailability.READY, removeVpnWarning.availability)
         assertEquals(FeatureAvailability.READY, disableThreeFingerAiMemory.availability)
+        assertEquals(FeatureAvailability.READY, removeRecentSplitScreen.availability)
+        assertEquals(FeatureAvailability.READY, showRecentMemoryInfo.availability)
         assertEquals(FeatureCategory.SYSTEM, clockSeconds.category)
         assertEquals(FeatureCategory.SYSTEM, installerScan.category)
         assertEquals(FeatureCategory.SYSTEM, networkSpeedRefresh.category)
         assertEquals(FeatureCategory.SYSTEM, removeVpnWarning.category)
         assertEquals(FeatureCategory.SYSTEM, disableThreeFingerAiMemory.category)
+        assertEquals(FeatureCategory.SYSTEM, removeRecentSplitScreen.category)
+        assertEquals(FeatureCategory.SYSTEM, showRecentMemoryInfo.category)
     }
 
     @Test
@@ -141,6 +151,12 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                     state.value.copy(disableThreeFingerAiMemoryEnabled = enabled)
+
+                EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
+                    state.value.copy(removeRecentSplitScreenEnabled = enabled)
+
+                EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
+                    state.value.copy(showRecentMemoryInfoEnabled = enabled)
 
                 else -> state.value
             }

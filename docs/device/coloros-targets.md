@@ -76,6 +76,26 @@ Hook 行为：
 - 延迟为 `0` 的即时刷新（网络切换、屏幕变化等）保持原样
 - 关闭功能或找不到入口时保持原生 4 秒刷新并记录日志
 
+## 上滑多任务面板分屏入口
+
+- 宿主进程：Launcher（`com.android.launcher`）
+- 面板类：`com.oplus.quickstep.rapidreaction.widget.MultiTriggerPanelView`，由 `oplus_overview_panel` 中的 `rapid_multi_trigger_panel_stub` 加载
+- 入口枚举：`com.oplus.quickstep.rapidreaction.panelparams.TriggerPanelParams$SelectionOptions`，分屏项为 `SPLIT_WINDOW`（当前混淆字段 `q`，序号 `1`）
+- 入口列表：`MultiTriggerPanelView.t`（每项包含入口类型 `a`、普通态视图 `b`、选中态视图 `e`）
+- 支持状态：`pr6#i(SelectionOptions, boolean)` 更新 `l/k/m`，`pr6#g(SelectionOptions)` 返回当前项是否可选
+- 背景绘制：`gq6#onDraw(Canvas)` 遍历 `r` 中的 `fq6`，按 `fq6.b` 对应的入口类型使用 `fq6.a` Paint 绘制圆角块
+- 几何参数：`pr6.c` 指向 `ohb` 子类（当前设备为 `v7a`，三入口面板为 `s7a`）；`ohb#b(int)` 返回 `nhb`（`a` 普通态、`b` 选中展开态、`c` 未选中收缩态），`ohb#a(float, int, int, int)` 计算手势区域轴码，`ohb#e(boolean, boolean, Resources, int, int)` 重新计算各入口矩形
+- 原生行为：上滑并按住时出现多任务手势面板，左侧为分屏、右侧为小窗；松手可进入对应模式
+
+Hook 行为：
+
+- 功能生效时在 `MultiTriggerPanelView#o()` 刷新入口可见性后，将分屏项的普通态与选中态视图设为 `GONE`
+- 强制分屏项的支持状态为 `false`，并让 `pr6#g(SelectionOptions)` 对分屏项返回 `false`，使左侧区域不可被手势选中；仅剩分屏能力时会进入系统自带的“不支持分屏或小窗”提示
+- 在 `gq6#onDraw(Canvas)` 绘制期间临时将分屏背景 Paint 的 alpha 设为 `0`，绘制结束后恢复，避免残留左侧空背景
+- 在几何刷新 `ohb#e(...)` 后，把原分屏占用的宽度重新分配给小窗（三入口面板则与小窗、胶囊共同分摊）：剩余入口等宽铺满原面板总跨度，保持原间距并整体居中；展开态与收缩态矩形沿主轴同步对齐到新槽位中心，布局内容随 `nhb.a` 自动居中
+- 在 `ohb#a(...)` 返回轴码后，将原分屏/间隙列重新映射到最近的剩余入口列，使空出的整块区域都能选中剩余入口，不再留下不可选死区
+- 功能关闭时恢复原生显示与可选状态；找不到入口时保持原生行为并记录日志
+
 ## 三指上滑小布记忆
 
 - 宿主进程：`system_server`（LSPosed 作用域 `system`，即「系统框架」）
