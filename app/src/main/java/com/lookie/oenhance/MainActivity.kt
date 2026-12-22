@@ -15,8 +15,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
-import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.Strings
+import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.designsystem.OEnhanceTheme
 import com.lookie.oenhance.ui.AppNavigation
 import com.lookie.oenhance.ui.AppRoute
@@ -100,10 +102,40 @@ class MainActivity : ComponentActivity() {
                     onAccentColorChange = container.dashboardUseCase::setAccentColor,
                     onLanguageChange = container.dashboardUseCase::setLanguage,
                     onReset = container.dashboardUseCase::reset,
+                    onHotReloadModule = { hotReloadModule() },
                     onExportLogs = { exportLogs() },
                 )
             }
         }
+    }
+
+    private fun hotReloadModule() {
+        val container = (application as OEnhanceApplication).container
+        val startResult =
+            container.hotReloadController.reload { summary ->
+                OEnhanceLog.i(
+                    "热重载任务完成：${summary.succeeded}/${summary.total} 个宿主成功",
+                )
+                Toast
+                    .makeText(
+                        applicationContext,
+                        I18n.format(
+                            Strings.UI_HOT_RELOAD_RESULT,
+                            "succeeded" to summary.succeeded.toString(),
+                            "total" to summary.total.toString(),
+                        ),
+                        Toast.LENGTH_LONG,
+                    )
+                    .show()
+            }
+        val message =
+            when (startResult) {
+                HotReloadStartResult.STARTED -> Strings.UI_HOT_RELOAD_IN_PROGRESS
+                HotReloadStartResult.ALREADY_RUNNING -> Strings.UI_HOT_RELOAD_ALREADY_RUNNING
+                HotReloadStartResult.UNAVAILABLE -> Strings.UI_HOT_RELOAD_UNAVAILABLE
+                HotReloadStartResult.NO_TARGETS -> Strings.UI_HOT_RELOAD_NO_TARGETS
+            }
+        Toast.makeText(this, I18n.get(message), Toast.LENGTH_SHORT).show()
     }
 
     private fun exportLogs() {

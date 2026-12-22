@@ -26,6 +26,7 @@ fun AppNavigation(
     onAccentColorChange: (AccentColor) -> Unit,
     onLanguageChange: (AppLanguageMode) -> Unit,
     onReset: () -> Unit,
+    onHotReloadModule: () -> Unit,
     onExportLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -55,6 +56,7 @@ fun AppNavigation(
                     onFeatureEnabledChange = onFeatureEnabledChange,
                     onOpenSettings = { navController.push(AppRoute.Settings) },
                     onReset = onReset,
+                    onHotReloadModule = onHotReloadModule,
                     onExportLogs = onExportLogs,
                 )
             }

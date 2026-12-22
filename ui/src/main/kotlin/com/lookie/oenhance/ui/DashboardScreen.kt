@@ -77,6 +77,7 @@ fun DashboardScreen(
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onOpenSettings: () -> Unit,
     onReset: () -> Unit,
+    onHotReloadModule: () -> Unit,
     onExportLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -160,6 +161,10 @@ fun DashboardScreen(
                                                     text = I18n.get(Strings.UI_RESET),
                                                     enabled = hasPendingChanges,
                                                     onClick = onReset,
+                                                ),
+                                                DropdownItem(
+                                                    text = I18n.get(Strings.UI_HOT_RELOAD_MODULE),
+                                                    onClick = onHotReloadModule,
                                                 ),
                                                 DropdownItem(
                                                     text = I18n.get(Strings.UI_EXPORT_LOGS),

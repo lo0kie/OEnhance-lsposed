@@ -12,6 +12,7 @@ class AppContainer(context: Context) {
     private val settingsRepository =
         SharedPreferencesSettingsRepository(applicationContext, settingsPublisher)
 
+    internal val hotReloadController = HotReloadController()
     val scopeRestartController = ScopeRestartController(applicationContext)
 
     val dashboardUseCase =
