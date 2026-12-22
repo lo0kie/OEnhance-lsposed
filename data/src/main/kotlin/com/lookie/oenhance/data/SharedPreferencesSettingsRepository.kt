@@ -12,6 +12,7 @@ import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_ACCENT_COLOR
 import com.lookie.oenhance.contract.KEY_APP_LANGUAGE
+import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
@@ -60,6 +61,8 @@ class SharedPreferencesSettingsRepository(
                     KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
                     KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
+                EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
+                    KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
                 else -> return
             }
         preferences
@@ -90,6 +93,12 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
                     mutableSettings.value.copy(
                         removeVpnNetworkWarningEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
+                    mutableSettings.value.copy(
+                        disableThreeFingerAiMemoryEnabled = enabled,
                         schemaVersion = CURRENT_SCHEMA_VERSION,
                     )
             }
@@ -201,6 +210,11 @@ class SharedPreferencesSettingsRepository(
                     preferences.getBoolean(KEY_NETWORK_SPEED_REFRESH_1S_ENABLED, false),
                 removeVpnNetworkWarningEnabled =
                     preferences.getBoolean(KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED, false),
+                disableThreeFingerAiMemoryEnabled =
+                    preferences.getBoolean(
+                        KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
+                        false,
+                    ),
                 uiScalePercent =
                     normalizeUiScalePercent(
                         preferences.getInt(
@@ -247,6 +261,10 @@ class SharedPreferencesSettingsRepository(
                 .putBoolean(
                     KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED,
                     loaded.removeVpnNetworkWarningEnabled,
+                )
+                .putBoolean(
+                    KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
+                    loaded.disableThreeFingerAiMemoryEnabled,
                 )
                 .putInt(KEY_UI_SCALE_PERCENT, loaded.uiScalePercent)
                 .putInt(KEY_FONT_SIZE_PERCENT, loaded.fontSizePercent)

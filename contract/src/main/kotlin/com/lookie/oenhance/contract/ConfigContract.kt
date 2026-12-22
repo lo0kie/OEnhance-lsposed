@@ -7,6 +7,8 @@ const val KEY_STATUS_BAR_SECONDS_ENABLED = "status_bar_seconds_enabled"
 const val KEY_SKIP_INSTALLER_SCAN_ENABLED = "skip_installer_scan_enabled"
 const val KEY_NETWORK_SPEED_REFRESH_1S_ENABLED = "network_speed_refresh_1s_enabled"
 const val KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED = "remove_vpn_network_warning_enabled"
+const val KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED =
+    "disable_three_finger_ai_memory_enabled"
 const val KEY_UI_SCALE_PERCENT = "ui_scale_percent"
 const val KEY_FONT_SIZE_PERCENT = "font_size_percent"
 const val KEY_THEME_MODE = "theme_mode"

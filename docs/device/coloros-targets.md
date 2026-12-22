@@ -76,6 +76,20 @@ Hook 行为：
 - 找不到入口时保持原生弹窗并记录日志
 - Debug 构建在 `com.oplus.subsys` 进程内注册 `com.lookie.oenhance.DEBUG_VPN_WARNING` 广播自测入口，直接调用 `showNoInternetDialog` 或启动 `VpnMonitorDialogActivity`；Release 构建不包含该入口
 
+## 三指上滑小布记忆
+
+- 宿主进程：`system_server`（LSPosed 作用域 `system`，即「系统框架」）
+- 策略类：`com.android.server.oplus.input.exinputservice.globalgesture.OplusMultiGestureThreeStrategy`
+- 入口：`handleThreeSwipeUp(int firstPointY, int isTouchPadEvent, Bundle pointBundle)`
+- 判定字段：`mIsSupportAimemory`（`com.oplus.aimemory` 已安装）与父类字段 `mHasFingerNoteFeature`（`oplus.software.directservice.finger_flashnotes_enable`）
+- 原生行为：两者均为 `true` 且非触控板事件时调用 `startColorDirectservice(pointBundle, mIsSupportGleanerApp)`，向 `com.oplus.gleanerservice` 或 `com.coloros.colordirectservice` 发送 `COLLECT_DATA` 前台服务意图（`triggerType=2`）；否则走三指上滑分屏
+
+Hook 行为：
+
+- 功能生效、非触控板事件且 `mIsSupportAimemory && mHasFingerNoteFeature` 均为 `true` 时拦截 `handleThreeSwipeUp`，直接返回，不再发送小布记忆采集意图
+- 触控板事件、非小布记忆分支或功能关闭时调用原方法，不影响三指下滑截屏、三指长按区域截屏、左右滑动切换应用与分屏回退
+- 找不到策略类、入口或判定字段时保持原生行为并记录日志
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。

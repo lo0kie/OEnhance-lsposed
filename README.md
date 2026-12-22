@@ -10,7 +10,7 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 - JSON 文案集中管理与运行时 i18n，当前提供中文
 - 通过 YukiHook preferences 同步设置，切换功能开关后无需重新构建模块
 - 设备、系统和模块信息展示
-- YukiHook 模块入口与五进程静态作用域
+- YukiHook 模块入口与系统框架 + 五应用进程静态作用域
 - 统一文案生成、运行时 i18n 与多模块严格分层门禁
 - 自动构建、正式签名 Release 与 LSPosed 模块仓库发布流程
 
@@ -18,14 +18,14 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 
 - 目标平台：ColorOS / Android 13 及以上；当前 Hook 入口按 OnePlus 15（PLK110）/ ColorOS 17.0.2.301 适配
 - LSPosed API：101 至 102
-- LSPosed 作用域：`com.android.systemui`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`
+- LSPosed 作用域：`system`（系统框架）、`com.android.systemui`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`
 - 指令集：`arm64-v8a`
 
 ## 安装
 
 1. 从 [Releases](https://github.com/lo0kie/OEnhance-lsposed/releases) 下载并安装 APK
 2. 在 LSPosed 管理器中启用 `OEnhance`
-3. 作用域勾选 `系统界面`、`设置`、`软件包安装程序`、`子系统服务框架` 和 `网络服务`
+3. 作用域勾选 `系统框架`、`系统界面`、`设置`、`软件包安装程序`、`子系统服务框架` 和 `网络服务`
 4. 首次启用或更新模块后，让作用域进程重新加载模块
 5. 从 LSPosed 管理器打开模块设置页，开启需要的功能开关
 

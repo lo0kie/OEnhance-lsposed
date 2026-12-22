@@ -15,7 +15,7 @@
 
 `gate` 会执行架构门禁、纯 JVM 单测、Debug Lint 与 Debug APK 构建。Release 包只包含 `arm64-v8a` 原生库。
 
-Release 元数据由 YukiHook KSP 生成：`java_init.list` 指向 `com.lookie.oenhance.inject.OEnhanceYukiHookEntry`，`scope.list` 包含 `com.android.systemui`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys` 和 `com.oplus.nas`，`module.prop` 声明 `minApiVersion=101`、`targetApiVersion=102` 与 `staticScope=true`。
+Release 元数据由 YukiHook KSP 生成：`java_init.list` 指向 `com.lookie.oenhance.inject.OEnhanceYukiHookEntry`，`scope.list` 包含 `system`、`com.android.systemui`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys` 和 `com.oplus.nas`，`module.prop` 声明 `minApiVersion=101`、`targetApiVersion=102` 与 `staticScope=true`。
 
 ## 发布压缩
 

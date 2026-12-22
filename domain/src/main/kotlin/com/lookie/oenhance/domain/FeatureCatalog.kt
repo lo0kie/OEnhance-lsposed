@@ -29,6 +29,11 @@ class FeatureCatalog {
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
+                category = FeatureCategory.SYSTEM,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.DARK_SPLASH,
                 category = FeatureCategory.APPEARANCE,
             ),

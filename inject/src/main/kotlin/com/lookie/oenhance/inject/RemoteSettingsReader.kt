@@ -6,6 +6,7 @@ import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
+import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
 import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
@@ -14,6 +15,8 @@ import com.lookie.oenhance.contract.OEnhanceLog
 internal class RemoteSettingsReader(
     private val preferences: YukiHookPreferences,
 ) {
+    fun isAvailable(): Boolean = preferences.isAvailable
+
     fun snapshot(): EnhancementSettings {
         if (!preferences.isAvailable) {
             OEnhanceLog.w("YukiHook 偏好设置不可用，使用默认设置")
@@ -28,6 +31,8 @@ internal class RemoteSettingsReader(
                 preferences.getBoolean(KEY_NETWORK_SPEED_REFRESH_1S_ENABLED, false),
             removeVpnNetworkWarningEnabled =
                 preferences.getBoolean(KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED, false),
+            disableThreeFingerAiMemoryEnabled =
+                preferences.getBoolean(KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED, false),
             schemaVersion = preferences.getInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION),
         )
     }

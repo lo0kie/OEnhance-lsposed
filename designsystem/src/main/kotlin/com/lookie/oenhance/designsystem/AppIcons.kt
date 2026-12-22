@@ -17,6 +17,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
 import io.github.lyxnx.compose.ui.tablericons.outline.Clock
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
+import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
 import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
@@ -42,6 +43,7 @@ enum class AppGlyph {
     INSTALLER_SCAN_OFF,
     NETWORK_SPEED,
     VPN_WARNING_OFF,
+    THREE_FINGER_MEMORY,
 }
 
 @Composable
@@ -76,4 +78,5 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.INSTALLER_SCAN_OFF -> TablerIcons.Outline.ShieldOff
         AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
         AppGlyph.VPN_WARNING_OFF -> TablerIcons.Outline.AlertTriangleOff
+        AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
     }

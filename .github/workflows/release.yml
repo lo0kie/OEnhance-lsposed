@@ -138,7 +138,7 @@ jobs:
             echo "::error::APK 缺少正确的 java_init.list"
             exit 1
           }
-          expected_scope="$(printf '%s\n' com.android.packageinstaller com.android.settings com.android.systemui com.oplus.nas com.oplus.subsys | sort)"
+          expected_scope="$(printf '%s\n' com.android.packageinstaller com.android.settings com.android.systemui com.oplus.nas com.oplus.subsys system | sort)"
           actual_scope="$(printf '%s\n' "$(read_apk_file META-INF/xposed/scope.list)" | sort)"
           test "${actual_scope}" = "${expected_scope}" || {
             echo "::error::scope.list 与预期作用域不一致"

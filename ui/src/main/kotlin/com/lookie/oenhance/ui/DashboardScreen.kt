@@ -353,6 +353,19 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.VPN_WARNING_OFF,
             )
 
+        EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
+            FeaturePresentation(
+                title =
+                    I18n.get(
+                        Strings.FEATURE_DISABLE_THREE_FINGER_AI_MEMORY_TITLE,
+                    ),
+                summary =
+                    I18n.get(
+                        Strings.FEATURE_DISABLE_THREE_FINGER_AI_MEMORY_SUMMARY,
+                    ),
+                glyph = AppGlyph.THREE_FINGER_MEMORY,
+            )
+
         EnhancementFeature.DARK_SPLASH ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_DARK_SPLASH_TITLE),

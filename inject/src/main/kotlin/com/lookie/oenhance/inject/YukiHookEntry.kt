@@ -18,6 +18,8 @@ import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
+import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_PACKAGE
+import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
 
 @YukiHookLibXposedEntry(
@@ -25,6 +27,7 @@ import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
     minApiVersion = 101,
     targetApiVersion = 102,
     scope = [
+        SYSTEM_FRAMEWORK_SCOPE,
         SYSTEM_UI_PACKAGE,
         SETTINGS_PACKAGE,
         PACKAGE_INSTALLER_PACKAGE,
@@ -42,6 +45,16 @@ object YukiHookEntry : YukiHookXposedModule {
     override fun onHook() {
         OEnhanceLog.i("YukiHook 模块已初始化")
         encase {
+            if (
+                packageName == SYSTEM_FRAMEWORK_PACKAGE ||
+                    processName == SYSTEM_FRAMEWORK_SCOPE ||
+                    processName == "system_server"
+            ) {
+                OEnhanceLog.w(
+                    "YukiHook 系统框架入口已进入：package=$packageName, process=$processName",
+                )
+            }
+            loadSystem(SystemServerThreeFingerMemoryHook())
             loadApp(SETTINGS_PACKAGE, SettingsClockSecondsHook())
             loadApp(SYSTEM_UI_PACKAGE, SystemUiClockSecondsHook())
             loadApp(SYSTEM_UI_PACKAGE, SystemUiNetworkSpeedRefreshHook())
@@ -67,7 +80,14 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
     override fun onHook() {
         OEnhanceLog.i("Hook 已装载：${javaClass.simpleName}, package=$packageName, process=$processName")
         onHookHost()
-        installLogResponder()
+        val isSystemServer =
+            processName == SYSTEM_FRAMEWORK_SCOPE || packageName == SYSTEM_FRAMEWORK_PACKAGE
+        if (isSystemServer) {
+            OEnhanceLog.i("system_server 进程不注册 YukiHook 数据通道日志收集")
+        } else {
+            runCatching { installLogResponder() }
+                .onFailure { OEnhanceLog.w("日志收集通道注册失败", it) }
+        }
         if (BuildConfig.DEBUG && packageName == SUBSYSTEM_PACKAGE) {
             VpnWarningSelfTest.schedule { hostApplication }
         }

@@ -18,6 +18,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(networkSpeedRefresh1sEnabled = true),
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to
                     EnhancementSettings(removeVpnNetworkWarningEnabled = true),
+                EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to
+                    EnhancementSettings(disableThreeFingerAiMemoryEnabled = true),
             )
 
         enabledCases.forEach { (feature, settings) ->
@@ -50,6 +52,15 @@ class EnhancementSettingsTest {
         val settings = EnhancementSettings(removeVpnNetworkWarningEnabled = true)
 
         assertTrue(settings.isFeatureEnabled(EnhancementFeature.REMOVE_VPN_NETWORK_WARNING))
+    }
+
+    @Test
+    fun `disable three finger ai memory switch is enabled by its flag`() {
+        val settings = EnhancementSettings(disableThreeFingerAiMemoryEnabled = true)
+
+        assertTrue(
+            settings.isFeatureEnabled(EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY),
+        )
     }
 
     @Test

@@ -57,4 +57,10 @@ internal object ColorOsTargets {
     const val VPN_MONITOR_DIALOG_ON_CREATE = "onCreate"
     const val CONTEXT_IMPL = "android.app.ContextImpl"
     const val CONTEXT_START_ACTIVITY = "startActivity"
+
+    const val SYSTEM_SERVER_THREE_FINGER_STRATEGY =
+        "com.android.server.oplus.input.exinputservice.globalgesture.OplusMultiGestureThreeStrategy"
+    const val HANDLE_THREE_SWIPE_UP = "handleThreeSwipeUp"
+    const val AIMEMORY_SUPPORT_FIELD = "mIsSupportAimemory"
+    const val FINGER_NOTE_FEATURE_FIELD = "mHasFingerNoteFeature"
 }
