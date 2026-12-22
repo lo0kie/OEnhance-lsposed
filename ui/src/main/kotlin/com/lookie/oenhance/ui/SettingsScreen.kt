@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.DashboardSnapshot
@@ -43,13 +45,19 @@ import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.MarqueeText
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopAppBar
 import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
+import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.basic.ArrowRight
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
@@ -64,7 +72,6 @@ import kotlin.math.roundToInt
 @Composable
 fun SettingsScreen(
     state: DashboardSnapshot,
-    moduleActive: Boolean?,
     onBack: () -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
@@ -78,6 +85,7 @@ fun SettingsScreen(
     val colors = COUITheme.colorScheme
     val backdrop = rememberPageBackdrop()
     val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val popupBlur = rememberPopupMaterialBlur(backdrop)
     val scrollBehavior = COUIScrollBehavior()
 
     Scaffold(
@@ -119,7 +127,11 @@ fun SettingsScreen(
             }
         },
     ) { paddingValues ->
-        CompositionLocalProvider(LocalOverscrollFactory provides null) {
+        CompositionLocalProvider(
+            LocalOverscrollFactory provides null,
+            LocalPopupMaterialBlur provides popupBlur,
+            LocalPanelMaterialBlur provides popupBlur,
+        ) {
             Box(
                 modifier =
                     Modifier
@@ -202,35 +214,6 @@ fun SettingsScreen(
                             }
                         }
 
-                        PreferenceCategory(title = I18n.get(Strings.UI_STATUS))
-                        SectionCard {
-                            item(key = "module_status") {
-                                BasicComponent(
-                                    title = I18n.get(Strings.UI_MODULE_STATUS_TITLE),
-                                    summary =
-                                        I18n.get(
-                                            when (moduleActive) {
-                                                true -> Strings.UI_MODULE_STATUS_ACTIVE
-                                                false -> Strings.UI_MODULE_STATUS_INACTIVE
-                                                null -> Strings.UI_MODULE_STATUS_CHECKING
-                                            },
-                                        ),
-                                    startAction = {
-                                        OEnhanceIcon(AppGlyph.MODULE_STATUS)
-                                    },
-                                )
-                            }
-                            item(key = "platform") {
-                                BasicComponent(
-                                    title = I18n.get(Strings.UI_PLATFORM_TITLE),
-                                    summary = platformSummary(state),
-                                    startAction = {
-                                        OEnhanceIcon(AppGlyph.DEVICE)
-                                    },
-                                )
-                            }
-                        }
-
                         PreferenceCategory(title = I18n.get(Strings.UI_ABOUT))
                         SectionCard {
                             item(key = "version") {
@@ -251,12 +234,33 @@ fun SettingsScreen(
                                     },
                                 )
                             }
+                            item(key = "platform") {
+                                BasicComponent(
+                                    startAction = {
+                                        OEnhanceIcon(AppGlyph.DEVICE)
+                                    },
+                                ) {
+                                    MarqueeSummary(
+                                        title = I18n.get(Strings.UI_PLATFORM_TITLE),
+                                        summary = platformSummary(state),
+                                    )
+                                }
+                            }
                             item(key = "repository") {
-                                ArrowPreference(
-                                    title = I18n.get(Strings.UI_REPOSITORY),
-                                    summary = REPOSITORY_URL,
+                                BasicComponent(
                                     startAction = {
                                         OEnhanceIcon(AppGlyph.REPOSITORY)
+                                    },
+                                    endActions = {
+                                        Icon(
+                                            imageVector = COUIIcons.Basic.ArrowRight,
+                                            contentDescription = null,
+                                            modifier =
+                                                Modifier
+                                                    .padding(start = 4.dp)
+                                                    .size(width = 12.dp, height = 24.dp),
+                                            tint = COUITheme.colorScheme.labelTertiary,
+                                        )
                                     },
                                     onClick = {
                                         runCatching {
@@ -269,7 +273,12 @@ fun SettingsScreen(
                                             }
                                             .fold({}, {})
                                     },
-                                )
+                                ) {
+                                    MarqueeSummary(
+                                        title = I18n.get(Strings.UI_REPOSITORY),
+                                        summary = REPOSITORY_URL,
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
@@ -278,6 +287,25 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun MarqueeSummary(
+    title: String,
+    summary: String,
+) {
+    Text(
+        text = title,
+        style = COUITheme.textStyles.headlineXS,
+        color = COUITheme.colorScheme.labelPrimary,
+    )
+    MarqueeText(
+        text = summary,
+        modifier = Modifier.fillMaxWidth(),
+        style = COUITheme.textStyles.bodyS,
+        color = COUITheme.colorScheme.labelSecondary,
+        spacing = 40.dp,
+    )
 }
 
 @Composable

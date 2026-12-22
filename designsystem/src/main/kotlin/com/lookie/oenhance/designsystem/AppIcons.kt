@@ -22,7 +22,6 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
 import io.github.lyxnx.compose.ui.tablericons.outline.Palette
-import io.github.lyxnx.compose.ui.tablericons.outline.Plug
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SunMoon
@@ -36,7 +35,6 @@ enum class AppGlyph {
     FONT_SIZE,
     THEME_MODE,
     LANGUAGE,
-    MODULE_STATUS,
     DEVICE,
     VERSION,
     REPOSITORY,
@@ -79,7 +77,6 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.FONT_SIZE -> TablerIcons.Outline.Typography
         AppGlyph.THEME_MODE -> TablerIcons.Outline.SunMoon
         AppGlyph.LANGUAGE -> TablerIcons.Outline.Language
-        AppGlyph.MODULE_STATUS -> TablerIcons.Outline.Plug
         AppGlyph.DEVICE -> TablerIcons.Outline.DeviceMobile
         AppGlyph.VERSION -> TablerIcons.Outline.InfoCircle
         AppGlyph.REPOSITORY -> TablerIcons.Outline.BrandGithub

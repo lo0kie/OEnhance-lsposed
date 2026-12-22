@@ -60,6 +60,8 @@ import io.github.suqi8.coui.kmp.basic.toolbarSearchItem
 import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
+import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.More
 import io.github.suqi8.coui.kmp.icon.basic.Search
@@ -92,6 +94,7 @@ fun DashboardScreen(
     val colors = COUITheme.colorScheme
     val backdrop = rememberPageBackdrop()
     val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val popupBlur = rememberPopupMaterialBlur(backdrop)
     val scrollBehavior = COUIScrollBehavior()
     var query by rememberSaveable { mutableStateOf("") }
     var showResetConfirmation by rememberSaveable { mutableStateOf(false) }
@@ -146,7 +149,10 @@ fun DashboardScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+            CompositionLocalProvider(
+                LocalMaterialBackdrop provides materialBackdrop,
+                LocalPopupMaterialBlur provides popupBlur,
+            ) {
                 val fadedTitleColor =
                     colors.labelPrimary.copy(
                         alpha = colors.labelPrimary.alpha * searchState.toolbarTitleAlpha,
@@ -282,30 +288,6 @@ fun DashboardScreen(
             }
         },
     ) { paddingValues ->
-        ConfirmationDialog(
-            show = showResetConfirmation,
-            title = I18n.get(Strings.UI_RESET_CONFIRM_TITLE),
-            summary = I18n.get(Strings.UI_RESET_CONFIRM_SUMMARY),
-            confirmText = I18n.get(Strings.UI_RESET),
-            destructive = true,
-            onDismissRequest = { showResetConfirmation = false },
-            onConfirm = {
-                showResetConfirmation = false
-                onReset()
-            },
-        )
-        ConfirmationDialog(
-            show = showHotReloadConfirmation,
-            title = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_TITLE),
-            summary = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_SUMMARY),
-            confirmText = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_ACTION),
-            destructive = false,
-            onDismissRequest = { showHotReloadConfirmation = false },
-            onConfirm = {
-                showHotReloadConfirmation = false
-                onHotReloadModule()
-            },
-        )
         CompositionLocalProvider(LocalOverscrollFactory provides null) {
             Box(
                 modifier =
@@ -319,43 +301,35 @@ fun DashboardScreen(
                             },
                         ),
             ) {
-                if (!searchState.expanded || query.isBlank()) {
-                    DashboardContent(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .scrollEndHaptic()
-                                .overScrollVertical()
-                                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                                .verticalScroll(
-                                    state = scrollState,
-                                    flingBehavior = rememberCOUIFlingBehavior(),
-                                ),
-                        state = state,
-                        sections = featureSections,
-                        moduleActive = moduleActive,
-                        onFeatureEnabledChange = onFeatureEnabledChange,
-                        onOpenSettings = onOpenSettings,
-                        contentPadding = paddingValues,
+                CompositionLocalProvider(
+                    LocalPopupMaterialBlur provides popupBlur,
+                    LocalPanelMaterialBlur provides popupBlur,
+                ) {
+                    ConfirmationDialog(
+                        show = showResetConfirmation,
+                        title = I18n.get(Strings.UI_RESET_CONFIRM_TITLE),
+                        summary = I18n.get(Strings.UI_RESET_CONFIRM_SUMMARY),
+                        confirmText = I18n.get(Strings.UI_RESET),
+                        destructive = true,
+                        onDismissRequest = { showResetConfirmation = false },
+                        onConfirm = {
+                            showResetConfirmation = false
+                            onReset()
+                        },
                     )
-                }
-                if (searchState.expanded && query.isNotBlank()) {
-                    if (matchingSections.isEmpty()) {
-                        EmptyState(
-                            title = I18n.get(Strings.UI_SEARCH_EMPTY),
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(paddingValues),
-                            illustration = {
-                                OEnhanceIcon(
-                                    glyph = AppGlyph.SEARCH_EMPTY,
-                                    size = 64.dp,
-                                    tint = colors.labelSecondaryVariant,
-                                )
-                            },
-                        )
-                    } else {
+                    ConfirmationDialog(
+                        show = showHotReloadConfirmation,
+                        title = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_TITLE),
+                        summary = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_SUMMARY),
+                        confirmText = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_ACTION),
+                        destructive = false,
+                        onDismissRequest = { showHotReloadConfirmation = false },
+                        onConfirm = {
+                            showHotReloadConfirmation = false
+                            onHotReloadModule()
+                        },
+                    )
+                    if (!searchState.expanded || query.isBlank()) {
                         DashboardContent(
                             modifier =
                                 Modifier
@@ -364,17 +338,54 @@ fun DashboardScreen(
                                     .overScrollVertical()
                                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                                     .verticalScroll(
-                                        rememberScrollState(),
+                                        state = scrollState,
                                         flingBehavior = rememberCOUIFlingBehavior(),
                                     ),
                             state = state,
-                            sections = matchingSections,
+                            sections = featureSections,
                             moduleActive = moduleActive,
                             onFeatureEnabledChange = onFeatureEnabledChange,
                             onOpenSettings = onOpenSettings,
                             contentPadding = paddingValues,
-                            showSearchResultsHeading = true,
                         )
+                    }
+                    if (searchState.expanded && query.isNotBlank()) {
+                        if (matchingSections.isEmpty()) {
+                            EmptyState(
+                                title = I18n.get(Strings.UI_SEARCH_EMPTY),
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(paddingValues),
+                                illustration = {
+                                    OEnhanceIcon(
+                                        glyph = AppGlyph.SEARCH_EMPTY,
+                                        size = 64.dp,
+                                        tint = colors.labelSecondaryVariant,
+                                    )
+                                },
+                            )
+                        } else {
+                            DashboardContent(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .scrollEndHaptic()
+                                        .overScrollVertical()
+                                        .nestedScroll(scrollBehavior.nestedScrollConnection)
+                                        .verticalScroll(
+                                            rememberScrollState(),
+                                            flingBehavior = rememberCOUIFlingBehavior(),
+                                        ),
+                                state = state,
+                                sections = matchingSections,
+                                moduleActive = moduleActive,
+                                onFeatureEnabledChange = onFeatureEnabledChange,
+                                onOpenSettings = onOpenSettings,
+                                contentPadding = paddingValues,
+                                showSearchResultsHeading = true,
+                            )
+                        }
                     }
                 }
             }
