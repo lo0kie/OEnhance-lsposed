@@ -14,6 +14,10 @@ class EnhancementSettingsTest {
                     EnhancementSettings(statusBarSecondsEnabled = true),
                 EnhancementFeature.SKIP_INSTALLER_SCAN to
                     EnhancementSettings(skipInstallerScanEnabled = true),
+                EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION to
+                    EnhancementSettings(
+                        removeInstallerDowngradeRestrictionEnabled = true,
+                    ),
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S to
                     EnhancementSettings(networkSpeedRefresh1sEnabled = true),
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER to
@@ -48,6 +52,19 @@ class EnhancementSettingsTest {
 
         assertTrue(settings.isFeatureEnabled(EnhancementFeature.SKIP_INSTALLER_SCAN))
         assertFalse(settings.isFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS))
+    }
+
+    @Test
+    fun `installer downgrade switch is independent from installer scan`() {
+        val settings =
+            EnhancementSettings(removeInstallerDowngradeRestrictionEnabled = true)
+
+        assertTrue(
+            settings.isFeatureEnabled(
+                EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
+            ),
+        )
+        assertFalse(settings.isFeatureEnabled(EnhancementFeature.SKIP_INSTALLER_SCAN))
     }
 
     @Test

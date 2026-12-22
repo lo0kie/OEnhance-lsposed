@@ -88,6 +88,7 @@ object YukiHookEntry : YukiHookXposedModule {
             loadApp(SYSTEM_UI_PACKAGE, SystemUiNetworkSpeedRefreshHook())
             loadApp(SYSTEM_UI_PACKAGE, SystemUiHearingSafetyHook())
             loadApp(PACKAGE_INSTALLER_PACKAGE, InstallerScanHook())
+            loadApp(PACKAGE_INSTALLER_PACKAGE, InstallerDowngradeHook())
             loadApp(SUBSYSTEM_PACKAGE, VpnNetworkWarningHook())
             loadApp(NETWORK_SERVICE_PACKAGE, VpnWarningDialogHook())
         }

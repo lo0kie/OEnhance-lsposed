@@ -39,6 +39,7 @@ class DashboardUseCaseTest {
             setOf(
                 EnhancementFeature.STATUS_BAR_SECONDS,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
+                EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
@@ -60,6 +61,10 @@ class DashboardUseCaseTest {
 
         val clockSeconds = requireNotNull(definitions[EnhancementFeature.STATUS_BAR_SECONDS])
         val installerScan = requireNotNull(definitions[EnhancementFeature.SKIP_INSTALLER_SCAN])
+        val removeInstallerDowngradeRestriction =
+            requireNotNull(
+                definitions[EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION],
+            )
         val networkSpeedRefresh =
             requireNotNull(definitions[EnhancementFeature.NETWORK_SPEED_REFRESH_1S])
         val removeHearingSafetyReminder =
@@ -80,6 +85,10 @@ class DashboardUseCaseTest {
             requireNotNull(definitions[EnhancementFeature.SHOW_RECENT_MEMORY_INFO])
         assertEquals(FeatureAvailability.READY, clockSeconds.availability)
         assertEquals(FeatureAvailability.READY, installerScan.availability)
+        assertEquals(
+            FeatureAvailability.READY,
+            removeInstallerDowngradeRestriction.availability,
+        )
         assertEquals(FeatureAvailability.READY, networkSpeedRefresh.availability)
         assertEquals(FeatureAvailability.READY, removeHearingSafetyReminder.availability)
         assertEquals(FeatureAvailability.READY, removeVpnWarning.availability)
@@ -90,6 +99,7 @@ class DashboardUseCaseTest {
         assertEquals(FeatureAvailability.READY, showRecentMemoryInfo.availability)
         assertEquals(FeatureCategory.SYSTEM, clockSeconds.category)
         assertEquals(FeatureCategory.SYSTEM, installerScan.category)
+        assertEquals(FeatureCategory.SYSTEM, removeInstallerDowngradeRestriction.category)
         assertEquals(FeatureCategory.SYSTEM, networkSpeedRefresh.category)
         assertEquals(FeatureCategory.SYSTEM, removeHearingSafetyReminder.category)
         assertEquals(FeatureCategory.SYSTEM, removeVpnWarning.category)
@@ -159,6 +169,11 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.SKIP_INSTALLER_SCAN ->
                     state.value.copy(skipInstallerScanEnabled = enabled)
+
+                EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
+                    state.value.copy(
+                        removeInstallerDowngradeRestrictionEnabled = enabled,
+                    )
 
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     state.value.copy(networkSpeedRefresh1sEnabled = enabled)

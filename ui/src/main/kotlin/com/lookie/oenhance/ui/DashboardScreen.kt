@@ -605,6 +605,19 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.INSTALLER_SCAN_OFF,
             )
 
+        EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
+            FeaturePresentation(
+                title =
+                    I18n.get(
+                        Strings.FEATURE_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_TITLE,
+                    ),
+                summary =
+                    I18n.get(
+                        Strings.FEATURE_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_SUMMARY,
+                    ),
+                glyph = AppGlyph.INSTALLER_DOWNGRADE_OFF,
+            )
+
         EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_NETWORK_SPEED_REFRESH_1S_TITLE),

@@ -41,6 +41,9 @@ internal object ColorOsTargets {
 
     const val INSTALLER_SCAN_ENTRY = "t"
     const val INSTALLER_SHOW_CONFIRM = "B"
+    const val INSTALLER_SHOW_DIALOG = "S"
+    const val INSTALLER_DOWNGRADE_DIALOG_ID = 8
+    const val INSTALLER_CONTINUE_INSTALL = "J"
     const val INSTALLER_SCAN_PANEL_ID = "virus_scan_panel"
     const val INSTALLER_SCAN_PANEL_FIELD = "D0"
 

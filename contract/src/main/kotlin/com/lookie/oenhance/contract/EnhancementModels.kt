@@ -3,6 +3,7 @@ package com.lookie.oenhance.contract
 enum class EnhancementFeature {
     STATUS_BAR_SECONDS,
     SKIP_INSTALLER_SCAN,
+    REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
     NETWORK_SPEED_REFRESH_1S,
     REMOVE_HEARING_SAFETY_REMINDER,
     REMOVE_VPN_NETWORK_WARNING,
@@ -55,6 +56,7 @@ data class FeatureDefinition(
 data class EnhancementSettings(
     val statusBarSecondsEnabled: Boolean = false,
     val skipInstallerScanEnabled: Boolean = false,
+    val removeInstallerDowngradeRestrictionEnabled: Boolean = false,
     val networkSpeedRefresh1sEnabled: Boolean = false,
     val removeHearingSafetyReminderEnabled: Boolean = false,
     val removeVpnNetworkWarningEnabled: Boolean = false,
@@ -74,6 +76,8 @@ data class EnhancementSettings(
         when (feature) {
             EnhancementFeature.STATUS_BAR_SECONDS -> statusBarSecondsEnabled
             EnhancementFeature.SKIP_INSTALLER_SCAN -> skipInstallerScanEnabled
+            EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
+                removeInstallerDowngradeRestrictionEnabled
             EnhancementFeature.NETWORK_SPEED_REFRESH_1S -> networkSpeedRefresh1sEnabled
             EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
                 removeHearingSafetyReminderEnabled

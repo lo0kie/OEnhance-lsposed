@@ -26,6 +26,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
 import io.github.lyxnx.compose.ui.tablericons.outline.Palette
+import io.github.lyxnx.compose.ui.tablericons.outline.PackageImport
 import io.github.lyxnx.compose.ui.tablericons.outline.PictureInPicture
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
@@ -47,6 +48,7 @@ enum class AppGlyph {
     ICON_STYLE,
     CLOCK_SECONDS,
     INSTALLER_SCAN_OFF,
+    INSTALLER_DOWNGRADE_OFF,
     VPN_WARNING_OFF,
     NETWORK_SPEED,
     HEARING_SAFETY_OFF,
@@ -94,6 +96,7 @@ private fun AppGlyph.vector(): ImageVector =
         AppGlyph.ICON_STYLE -> TablerIcons.Outline.Icons
         AppGlyph.CLOCK_SECONDS -> TablerIcons.Outline.Clock
         AppGlyph.INSTALLER_SCAN_OFF -> TablerIcons.Outline.ShieldOff
+        AppGlyph.INSTALLER_DOWNGRADE_OFF -> TablerIcons.Outline.PackageImport
         AppGlyph.VPN_WARNING_OFF -> TablerIcons.Outline.AlertTriangleOff
         AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
         AppGlyph.HEARING_SAFETY_OFF -> TablerIcons.Outline.EarOff

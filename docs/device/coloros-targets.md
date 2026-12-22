@@ -47,6 +47,20 @@ Hook 行为：
 - 不修改 `oplus_customize_apk_prescale_switch`，避免同时影响商店建议与网络预扫描逻辑
 - 找不到扫描面板或确认入口时回退原生 `t()`
 
+## 安装器降级安装限制
+
+- Activity：`com.android.packageinstaller.oplus.OPlusPackageInstallerActivity`
+- 版本比较：`K(Uri)` 解析 APK 后读取已安装版本号与 `ApkInfo.k`，当 APK 版本号低于已安装版本号时调用 `S(8)`
+- 降级对话框：`S(int)` 在参数为 `8` 时展示旧版本安装提示，用户只能关闭页面
+- 正常继续入口：`J()`，执行安装前检查并进入后续确认或安装流程
+
+Hook 行为：
+
+- 功能生效且 `S(int)` 收到降级对话框编号 `8` 时，跳过该对话框并调用 `J()` 继续原生安装流程
+- 不修改 `installFlags`，不添加 `INSTALL_ALLOW_DOWNGRADE`，也不 Hook 系统包管理器或 `PackageInstaller` 服务
+- 最终是否允许安装仍由系统包管理器判定，系统拒绝时会按原生流程显示安装失败结果
+- 功能关闭、读取失败或找不到入口时调用原方法，保留 ColorOS 原生行为
+
 ## VPN 网络不可用警告
 
 - 宿主进程：`com.oplus.subsys`（静态作用域内的「子系统服务框架」）

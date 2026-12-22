@@ -17,6 +17,8 @@
   "feature.network_speed_refresh_1s_title": "状态栏网速 1 秒刷新",
   "feature.remove_hearing_safety_reminder_summary": "屏蔽高音量提醒与自动降音",
   "feature.remove_hearing_safety_reminder_title": "移除听力安全提醒",
+  "feature.remove_installer_downgrade_restriction_summary": "仅跳过安装器拦截，能否安装由系统决定",
+  "feature.remove_installer_downgrade_restriction_title": "移除降级安装限制",
   "feature.remove_recent_split_screen_summary": "隐藏上滑悬停面板左侧的分屏入口",
   "feature.remove_recent_split_screen_title": "隐藏上滑分屏入口",
   "feature.show_recent_memory_info_summary": "启用系统最近任务内存信息开关",

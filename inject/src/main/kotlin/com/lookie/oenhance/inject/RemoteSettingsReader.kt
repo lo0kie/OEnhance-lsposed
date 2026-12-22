@@ -10,6 +10,7 @@ import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED
+import com.lookie.oenhance.contract.KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
 import com.lookie.oenhance.contract.KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
@@ -32,6 +33,11 @@ internal class RemoteSettingsReader(
                 preferences.getBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, false),
             skipInstallerScanEnabled =
                 preferences.getBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, false),
+            removeInstallerDowngradeRestrictionEnabled =
+                preferences.getBoolean(
+                    KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED,
+                    false,
+                ),
             networkSpeedRefresh1sEnabled =
                 preferences.getBoolean(KEY_NETWORK_SPEED_REFRESH_1S_ENABLED, false),
             removeHearingSafetyReminderEnabled =

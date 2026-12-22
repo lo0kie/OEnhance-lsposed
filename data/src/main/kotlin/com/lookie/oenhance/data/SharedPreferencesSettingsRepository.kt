@@ -19,6 +19,7 @@ import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
 import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED
+import com.lookie.oenhance.contract.KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
 import com.lookie.oenhance.contract.KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
@@ -62,6 +63,8 @@ class SharedPreferencesSettingsRepository(
             when (feature) {
                 EnhancementFeature.STATUS_BAR_SECONDS -> KEY_STATUS_BAR_SECONDS_ENABLED
                 EnhancementFeature.SKIP_INSTALLER_SCAN -> KEY_SKIP_INSTALLER_SCAN_ENABLED
+                EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
+                    KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
@@ -96,6 +99,12 @@ class SharedPreferencesSettingsRepository(
                 EnhancementFeature.SKIP_INSTALLER_SCAN ->
                     mutableSettings.value.copy(
                         skipInstallerScanEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
+                    mutableSettings.value.copy(
+                        removeInstallerDowngradeRestrictionEnabled = enabled,
                         schemaVersion = CURRENT_SCHEMA_VERSION,
                     )
 
@@ -251,6 +260,11 @@ class SharedPreferencesSettingsRepository(
                     } else {
                         false
                     },
+                removeInstallerDowngradeRestrictionEnabled =
+                    preferences.getBoolean(
+                        KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED,
+                        false,
+                    ),
                 networkSpeedRefresh1sEnabled =
                     preferences.getBoolean(KEY_NETWORK_SPEED_REFRESH_1S_ENABLED, false),
                 removeHearingSafetyReminderEnabled =
@@ -324,6 +338,10 @@ class SharedPreferencesSettingsRepository(
                 .edit()
                 .putBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, loaded.statusBarSecondsEnabled)
                 .putBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, loaded.skipInstallerScanEnabled)
+                .putBoolean(
+                    KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED,
+                    loaded.removeInstallerDowngradeRestrictionEnabled,
+                )
                 .putBoolean(
                     KEY_NETWORK_SPEED_REFRESH_1S_ENABLED,
                     loaded.networkSpeedRefresh1sEnabled,

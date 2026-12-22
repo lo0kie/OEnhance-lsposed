@@ -5,6 +5,8 @@ const val SETTINGS_PREFERENCES_NAME = "oenhance_settings"
 const val REMOTE_PREFERENCES_GROUP = "oenhance_settings"
 const val KEY_STATUS_BAR_SECONDS_ENABLED = "status_bar_seconds_enabled"
 const val KEY_SKIP_INSTALLER_SCAN_ENABLED = "skip_installer_scan_enabled"
+const val KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED =
+    "remove_installer_downgrade_restriction_enabled"
 const val KEY_NETWORK_SPEED_REFRESH_1S_ENABLED = "network_speed_refresh_1s_enabled"
 const val KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED =
     "remove_hearing_safety_reminder_enabled"
@@ -23,7 +25,7 @@ const val KEY_THEME_MODE = "theme_mode"
 const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 13
+const val CURRENT_SCHEMA_VERSION = 14
 
 const val UI_SCALE_MIN_PERCENT = 70
 const val UI_SCALE_MAX_PERCENT = 150
