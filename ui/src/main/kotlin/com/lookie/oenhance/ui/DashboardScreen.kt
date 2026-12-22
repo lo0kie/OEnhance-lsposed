@@ -3,12 +3,15 @@ package com.lookie.oenhance.ui
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -19,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
@@ -30,20 +34,27 @@ import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.designsystem.AppGlyph
 import com.lookie.oenhance.designsystem.OEnhanceIcon
 import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.CancelButton
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.DropdownEntry
 import io.github.suqi8.coui.kmp.basic.DropdownItem
+import io.github.suqi8.coui.kmp.basic.EmptyState
 import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.InputField
 import io.github.suqi8.coui.kmp.basic.Scaffold
+import io.github.suqi8.coui.kmp.basic.SearchBar
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.ToolbarFloatingSearchBar
+import io.github.suqi8.coui.kmp.basic.ToolbarSearchAnchor
 import io.github.suqi8.coui.kmp.basic.TopAppBar
-import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
-import io.github.suqi8.coui.kmp.basic.rememberTopAppBarSearchState
-import io.github.suqi8.coui.kmp.basic.topAppBarSearchContent
-import io.github.suqi8.coui.kmp.basic.topAppBarSearchResults
+import io.github.suqi8.coui.kmp.basic.rememberToolbarSearchState
+import io.github.suqi8.coui.kmp.basic.toolbarSearchEntry
+import io.github.suqi8.coui.kmp.basic.toolbarSearchItem
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.More
+import io.github.suqi8.coui.kmp.icon.basic.Search
 import io.github.suqi8.coui.kmp.menu.OverlayIconDropdownMenu
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
@@ -64,9 +75,17 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
+    val colors = COUITheme.colorScheme
     var query by rememberSaveable { mutableStateOf("") }
-    var searching by rememberSaveable { mutableStateOf(false) }
-    val searchState = rememberTopAppBarSearchState(active = searching)
+    val searchState = rememberToolbarSearchState()
+    val onSearchExpandedChange: (Boolean) -> Unit = { expanded ->
+        if (expanded) {
+            searchState.expand()
+        } else {
+            query = ""
+            searchState.collapse()
+        }
+    }
     val hasPendingChanges = state.settings != EnhancementSettings()
     val featureSections =
         remember(state.features) {
@@ -95,59 +114,90 @@ fun DashboardScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = I18n.get(Strings.APP_NAME),
-                largeTitle = I18n.get(Strings.APP_NAME),
-                actions = {
-                    OverlayIconDropdownMenu(
-                        entry =
-                            DropdownEntry(
-                                items =
-                                    listOf(
-                                        DropdownItem(
-                                            text = I18n.get(Strings.UI_RESET),
-                                            enabled = hasPendingChanges,
-                                            onClick = onReset,
-                                        ),
-                                        DropdownItem(
-                                            text = I18n.get(Strings.UI_EXPORT_LOGS),
-                                            onClick = onExportLogs,
-                                        ),
+            val fadedTitleColor =
+                colors.labelPrimary.copy(
+                    alpha = colors.labelPrimary.alpha * searchState.toolbarTitleAlpha,
+                )
+            Box {
+                ToolbarSearchAnchor(state = searchState) {
+                    TopAppBar(
+                        title = I18n.get(Strings.APP_NAME),
+                        titleColor = fadedTitleColor,
+                        largeTitle = I18n.get(Strings.APP_NAME),
+                        largeTitleColor = fadedTitleColor,
+                        actions = {
+                            IconButton(
+                                onClick = { searchState.expand() },
+                                modifier = Modifier.toolbarSearchEntry(searchState),
+                            ) {
+                                Icon(
+                                    imageVector = COUIIcons.Basic.Search,
+                                    contentDescription = I18n.get(Strings.UI_SEARCH_HINT),
+                                )
+                            }
+                            OverlayIconDropdownMenu(
+                                entry =
+                                    DropdownEntry(
+                                        items =
+                                            listOf(
+                                                DropdownItem(
+                                                    text = I18n.get(Strings.UI_RESET),
+                                                    enabled = hasPendingChanges,
+                                                    onClick = onReset,
+                                                ),
+                                                DropdownItem(
+                                                    text = I18n.get(Strings.UI_EXPORT_LOGS),
+                                                    onClick = onExportLogs,
+                                                ),
+                                            ),
                                     ),
-                            ),
-                        enabled = true,
-                    ) {
-                        Icon(
-                            imageVector = COUIIcons.Basic.More,
-                            contentDescription = I18n.get(Strings.UI_MORE_OPTIONS),
-                        )
-                    }
-                },
-                searchState = searchState,
-                bottomContent = {
-                    TopAppBarSearchBar(
-                        query = query,
-                        onQueryChange = { query = it },
-                        expanded = searching,
-                        onExpandedChange = { active ->
-                            searching = active
-                            if (!active) query = ""
+                                modifier = Modifier.toolbarSearchItem(searchState),
+                                enabled = true,
+                            ) {
+                                Icon(
+                                    imageVector = COUIIcons.Basic.More,
+                                    contentDescription = I18n.get(Strings.UI_MORE_OPTIONS),
+                                )
+                            }
                         },
-                        cancelText = I18n.get(Strings.UI_SEARCH_CANCEL),
-                        label = I18n.get(Strings.UI_SEARCH_HINT),
                     )
-                },
-            )
+                }
+                ToolbarFloatingSearchBar(
+                    state = searchState,
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
+                ) {
+                    SearchBar(
+                        inputField = {
+                            InputField(
+                                query = query,
+                                onQueryChange = { query = it },
+                                onSearch = {},
+                                expanded = searchState.expanded,
+                                onExpandedChange = onSearchExpandedChange,
+                                label = I18n.get(Strings.UI_SEARCH_HINT),
+                            )
+                        },
+                        onExpandedChange = onSearchExpandedChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        expanded = searchState.expanded,
+                        outsideEndAction = {
+                            CancelButton(
+                                onClick = { onSearchExpandedChange(false) },
+                                text = I18n.get(Strings.UI_SEARCH_CANCEL),
+                            )
+                        },
+                    ) {}
+                }
+            }
         },
     ) { paddingValues ->
         CompositionLocalProvider(LocalOverscrollFactory provides null) {
             Box(modifier = Modifier.fillMaxSize()) {
-                if (searchState.isContentVisible) {
+                if (!searchState.expanded || query.isBlank()) {
                     DashboardContent(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .topAppBarSearchContent(searchState)
                                 .scrollEndHaptic()
                                 .overScrollVertical()
                                 .verticalScroll(
@@ -161,25 +211,41 @@ fun DashboardScreen(
                         contentPadding = paddingValues,
                     )
                 }
-                if (searchState.isResultsVisible && query.isNotBlank()) {
-                    DashboardContent(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .topAppBarSearchResults(searchState)
-                                .scrollEndHaptic()
-                                .overScrollVertical()
-                                .verticalScroll(
-                                    rememberScrollState(),
-                                    flingBehavior = rememberCOUIFlingBehavior(),
-                                ),
-                        state = state,
-                        sections = matchingSections,
-                        onFeatureEnabledChange = onFeatureEnabledChange,
-                        onOpenSettings = onOpenSettings,
-                        contentPadding = paddingValues,
-                        showSearchResultsHeading = true,
-                    )
+                if (searchState.expanded && query.isNotBlank()) {
+                    if (matchingSections.isEmpty()) {
+                        EmptyState(
+                            title = I18n.get(Strings.UI_SEARCH_EMPTY),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(paddingValues),
+                            illustration = {
+                                OEnhanceIcon(
+                                    glyph = AppGlyph.SEARCH_EMPTY,
+                                    size = 64.dp,
+                                    tint = colors.labelSecondaryVariant,
+                                )
+                            },
+                        )
+                    } else {
+                        DashboardContent(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .scrollEndHaptic()
+                                    .overScrollVertical()
+                                    .verticalScroll(
+                                        rememberScrollState(),
+                                        flingBehavior = rememberCOUIFlingBehavior(),
+                                    ),
+                            state = state,
+                            sections = matchingSections,
+                            onFeatureEnabledChange = onFeatureEnabledChange,
+                            onOpenSettings = onOpenSettings,
+                            contentPadding = paddingValues,
+                            showSearchResultsHeading = true,
+                        )
+                    }
                 }
             }
         }
@@ -221,14 +287,6 @@ private fun DashboardContent(
                             onFeatureEnabledChange = onFeatureEnabledChange,
                         )
                     }
-                }
-            }
-        }
-
-        if (showSearchResultsHeading && sections.isEmpty()) {
-            SectionCard {
-                item(key = "search_empty") {
-                    BasicComponent(title = I18n.get(Strings.UI_SEARCH_EMPTY))
                 }
             }
         }
