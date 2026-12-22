@@ -52,7 +52,7 @@ object I18n {
     ) {
         reader = read
         changed = onChanged
-        runCatching(onChanged)
+        ignoreFailure(onChanged)
     }
 
     fun snapshot(): Map<String, String> = strings
@@ -76,7 +76,7 @@ object I18n {
             strings = loaded
             loadAttempts.set(0)
         }
-        runCatching { changed?.invoke() }
+        ignoreFailure { changed?.invoke() }
     }
 
     operator fun get(key: String): String =
@@ -102,6 +102,12 @@ object I18n {
     }
 
     private const val MAX_LOAD_ATTEMPTS = 3
+}
+
+private inline fun ignoreFailure(block: () -> Unit) {
+    try {
+        block()
+    } catch (_: Throwable) {}
 }
 
 object DictionaryLoader {

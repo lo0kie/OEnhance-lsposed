@@ -38,7 +38,7 @@ jobs:
       - name: 配置 Android Build Tools
         uses: android-actions/setup-android@v4
         with:
-          packages: "build-tools;36.0.0"
+          packages: "platforms;android-37.2 build-tools;36.0.0"
 
       - name: 校验源码标签与版本号
         id: version

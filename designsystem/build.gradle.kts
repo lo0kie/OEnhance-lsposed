@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "com.lookie.oenhance.designsystem"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
@@ -32,7 +36,7 @@ kotlin {
 }
 
 dependencies {
-    implementation("androidx.compose.ui:ui:1.12.1")
-    implementation("io.github.suqi8.coui.kmp:coui-ui-android:2.1.0")
+    implementation("androidx.compose.ui:ui:1.13.1")
+    implementation("io.github.suqi8.coui.kmp:coui-ui-android:2.3.0")
     implementation("io.github.lyxnx.compose.ui:tabler-icons-android:3.52.0")
 }

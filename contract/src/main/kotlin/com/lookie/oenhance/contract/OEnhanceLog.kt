@@ -86,10 +86,10 @@ object OEnhanceLog {
         if (error != null) {
             lastStack = clipStack("$message\n${stackTrace(error)}")
         }
-        runCatching {
+        ignoreFailure {
             logger.log(priority.toLogLevel(), text, error)
         }
-        runCatching {
+        ignoreFailure {
             moduleSink?.invoke(priority, TAG, message, error)
         }
     }
@@ -143,4 +143,10 @@ object OEnhanceLog {
         val tail = STACK_MAX / 3
         return text.take(STACK_MAX - tail - marker.length) + marker + text.takeLast(tail)
     }
+}
+
+private inline fun ignoreFailure(block: () -> Unit) {
+    try {
+        block()
+    } catch (_: Throwable) {}
 }

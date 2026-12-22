@@ -4,7 +4,11 @@ plugins {
 
 android {
     namespace = "com.lookie.oenhance.data"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
@@ -29,5 +33,5 @@ kotlin {
 dependencies {
     implementation(project(":contract"))
     implementation(project(":domain"))
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }

@@ -196,13 +196,14 @@ fun SettingsScreen(
                                     },
                                     onClick = {
                                         runCatching {
-                                            context.startActivity(
-                                                Intent(
-                                                    Intent.ACTION_VIEW,
-                                                    Uri.parse(REPOSITORY_URL),
-                                                ),
-                                            )
-                                        }
+                                                context.startActivity(
+                                                    Intent(
+                                                        Intent.ACTION_VIEW,
+                                                        Uri.parse(REPOSITORY_URL),
+                                                    ),
+                                                )
+                                            }
+                                            .fold({}, {})
                                     },
                                 )
                             }

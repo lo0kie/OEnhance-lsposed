@@ -35,13 +35,17 @@ val generatedLocalsAndroidAssets =
 
 android {
     namespace = "com.lookie.oenhance"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "io.github.lo0kie.oenhance"
         minSdk = 33
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
         ndk {
@@ -135,9 +139,10 @@ dependencies {
     implementation(project(":designsystem"))
     implementation(project(":ui"))
 
-    implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.compose.ui:ui:1.12.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.compose.ui:ui:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("com.highcapable.yukihookapi:yukihook-core:1.5.1")
     compileOnly("io.github.libxposed:api:102.0.0")
     implementation("androidx.fragment:fragment-ktx:1.8.9")

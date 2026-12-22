@@ -33,7 +33,7 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 
 ## 构建
 
-需要 JDK 21 及以上、Android SDK Platform `37.0` 和 Build Tools `36.0.0`。
+需要 JDK 21 及以上、Android SDK Platform `37.2` 和 Build Tools `36.0.0`。
 
 ```powershell
 ./gradlew gate :app:assembleRelease

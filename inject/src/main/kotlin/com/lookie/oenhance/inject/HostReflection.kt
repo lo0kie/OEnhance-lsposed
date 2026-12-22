@@ -23,7 +23,7 @@ internal object HostReflection {
                     }
             if (method != null) {
                 OEnhanceLog.d { "找到宿主方法：${type.simpleName}#$name" }
-                runCatching { method.isAccessible = true }
+                runCatching { method.isAccessible = true }.fold({}, {})
                 return method
             }
             current = current.superclass
@@ -38,7 +38,7 @@ internal object HostReflection {
             val field = runCatching { current.getDeclaredField(name) }.getOrNull()
             if (field != null) {
                 OEnhanceLog.d { "找到宿主字段：${type.simpleName}#$name" }
-                runCatching { field.isAccessible = true }
+                runCatching { field.isAccessible = true }.fold({}, {})
                 return field
             }
             current = current.superclass
