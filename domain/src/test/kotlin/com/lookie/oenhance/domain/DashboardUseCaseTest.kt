@@ -5,6 +5,7 @@ import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureAvailability
+import com.lookie.oenhance.contract.FeatureCategory
 import com.lookie.oenhance.contract.PlatformInfo
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.contract.normalizeFontSizePercent
@@ -12,6 +13,7 @@ import com.lookie.oenhance.contract.normalizeUiScalePercent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,9 +32,9 @@ class DashboardUseCaseTest {
 
     @Test
     fun `catalog exposes distinct features`() {
-        val features = FeatureCatalog().all()
+        val features = FeatureCatalog().all().map { it.feature }
 
-        assertEquals(features.size, features.map { it.feature }.distinct().size)
+        assertEquals(features.size, features.distinct().size)
         assertEquals(
             setOf(
                 EnhancementFeature.STATUS_BAR_SECONDS,
@@ -43,7 +45,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.DARK_SPLASH,
                 EnhancementFeature.ICON_STYLE,
             ),
-            features.map { it.feature }.toSet(),
+            features.toSet(),
         )
     }
 
@@ -64,10 +66,15 @@ class DashboardUseCaseTest {
         assertEquals(FeatureAvailability.READY, networkSpeedRefresh.availability)
         assertEquals(FeatureAvailability.READY, removeVpnWarning.availability)
         assertEquals(FeatureAvailability.READY, disableThreeFingerAiMemory.availability)
+        assertEquals(FeatureCategory.SYSTEM, clockSeconds.category)
+        assertEquals(FeatureCategory.SYSTEM, installerScan.category)
+        assertEquals(FeatureCategory.SYSTEM, networkSpeedRefresh.category)
+        assertEquals(FeatureCategory.SYSTEM, removeVpnWarning.category)
+        assertEquals(FeatureCategory.SYSTEM, disableThreeFingerAiMemory.category)
     }
 
     @Test
-    fun `feature toggles update settings`() {
+    fun `feature toggles update settings and effective state`() {
         val useCase = DashboardUseCase(repository, PlatformInspector { platform })
 
         useCase.setFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS, true)
@@ -97,6 +104,7 @@ class DashboardUseCaseTest {
         assertEquals(ThemeMode.DARK, settings.themeMode)
         assertEquals(AccentColor.PURPLE, settings.accentColor)
         assertEquals(AppLanguageMode.ZH_CN, settings.language)
+        assertFalse(settings.statusBarSecondsEnabled)
     }
 
     @Test

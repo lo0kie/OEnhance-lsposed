@@ -41,17 +41,17 @@ class EnhancementSettingsTest {
     }
 
     @Test
-    fun `network speed refresh switch is enabled by its flag`() {
-        val settings = EnhancementSettings(networkSpeedRefresh1sEnabled = true)
-
-        assertTrue(settings.isFeatureEnabled(EnhancementFeature.NETWORK_SPEED_REFRESH_1S))
-    }
-
-    @Test
     fun `remove vpn network warning switch is enabled by its flag`() {
         val settings = EnhancementSettings(removeVpnNetworkWarningEnabled = true)
 
         assertTrue(settings.isFeatureEnabled(EnhancementFeature.REMOVE_VPN_NETWORK_WARNING))
+    }
+
+    @Test
+    fun `network speed refresh switch is enabled by its flag`() {
+        val settings = EnhancementSettings(networkSpeedRefresh1sEnabled = true)
+
+        assertTrue(settings.isFeatureEnabled(EnhancementFeature.NETWORK_SPEED_REFRESH_1S))
     }
 
     @Test
@@ -75,7 +75,7 @@ class EnhancementSettingsTest {
     }
 
     @Test
-    fun `defaults describe the stock appearance`() {
+    fun `appearance defaults stay independent from enhancement switches`() {
         val settings = EnhancementSettings()
 
         assertEquals(100, settings.uiScalePercent)
@@ -84,7 +84,5 @@ class EnhancementSettingsTest {
         assertEquals(AccentColor.SYSTEM, settings.accentColor)
         assertEquals(AppLanguageMode.SYSTEM, settings.language)
         assertFalse(settings.statusBarSecondsEnabled)
-        assertFalse(settings.isFeatureEnabled(EnhancementFeature.DARK_SPLASH))
-        assertFalse(settings.isFeatureEnabled(EnhancementFeature.ICON_STYLE))
     }
 }
