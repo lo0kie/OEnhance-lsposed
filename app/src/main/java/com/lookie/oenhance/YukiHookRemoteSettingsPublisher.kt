@@ -5,13 +5,13 @@ import com.highcapable.yukihookapi.hook.factory.preferences
 import com.highcapable.yukihookapi.hook.xposed.preference.YukiHookPreferences
 import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
 import com.lookie.oenhance.contract.EnhancementSettings
-import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
-import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
+import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
 import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
+import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
 import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
-import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
 import com.lookie.oenhance.contract.REMOTE_PREFERENCES_GROUP
 import com.lookie.oenhance.domain.SettingsPublisher
 
@@ -22,14 +22,12 @@ class YukiHookRemoteSettingsPublisher(
         context.applicationContext.preferences(REMOTE_PREFERENCES_GROUP)
 
     override fun publish(settings: EnhancementSettings) {
-        OEnhanceLog.d {
-            "远程配置发布请求：" +
-                "statusBarSeconds=${settings.statusBarSecondsEnabled}, " +
-                "skipInstallerScan=${settings.skipInstallerScanEnabled}, " +
-                "networkSpeedRefresh1s=${settings.networkSpeedRefresh1sEnabled}, " +
-                "removeVpnNetworkWarning=${settings.removeVpnNetworkWarningEnabled}, " +
-                "disableThreeFingerAiMemory=${settings.disableThreeFingerAiMemoryEnabled}"
-        }
+        OEnhanceLog.d { "远程配置发布请求：" +
+            "statusBarSeconds=${settings.statusBarSecondsEnabled}, " +
+            "skipInstallerScan=${settings.skipInstallerScanEnabled}, " +
+            "networkSpeedRefresh1s=${settings.networkSpeedRefresh1sEnabled}, " +
+            "removeVpnNetworkWarning=${settings.removeVpnNetworkWarningEnabled}, " +
+            "disableThreeFingerAiMemory=${settings.disableThreeFingerAiMemoryEnabled}" }
         runCatching {
                 preferences.edit {
                     putBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, settings.statusBarSecondsEnabled)

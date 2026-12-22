@@ -2,13 +2,12 @@ package com.lookie.oenhance.inject
 
 import android.content.Context
 import android.provider.Settings
-import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.Strings
-
 internal class SettingsClockSecondsHook : OEnhanceHooker() {
-    private val feature = EnhancementFeature.STATUS_BAR_SECONDS
+    private val feature = com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS
 
     override fun onHookHost() {
         val controllerClass =

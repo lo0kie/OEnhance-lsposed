@@ -70,6 +70,7 @@ data class EnhancementSettings(
                 disableThreeFingerAiMemoryEnabled
             else -> false
         }
+
 }
 
 data class PlatformInfo(

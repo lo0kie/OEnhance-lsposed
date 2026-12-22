@@ -1,13 +1,12 @@
 package com.lookie.oenhance.inject
 
-import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val NETWORK_SPEED_REFRESH_1S_DELAY_MS = 1000L
 
 internal class SystemUiNetworkSpeedRefreshHook : OEnhanceHooker() {
-    private val feature = EnhancementFeature.NETWORK_SPEED_REFRESH_1S
+    private val feature = com.lookie.oenhance.contract.EnhancementFeature.NETWORK_SPEED_REFRESH_1S
 
     override fun onHookHost() {
         val controllerClass =

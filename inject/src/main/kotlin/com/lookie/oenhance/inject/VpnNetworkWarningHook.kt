@@ -2,12 +2,11 @@ package com.lookie.oenhance.inject
 
 import android.content.Intent
 import android.os.Bundle
-import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class VpnNetworkWarningHook : OEnhanceHooker() {
-    private val feature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING
+    private val feature = com.lookie.oenhance.contract.EnhancementFeature.REMOVE_VPN_NETWORK_WARNING
 
     override fun onHookHost() {
         val suppressed = AtomicBoolean(false)

@@ -7,6 +7,8 @@ internal object ColorOsTargets {
         "com.oplus.settings.feature.notification.controller.ClockSecondsModePreferenceController"
     const val SYSTEM_UI_CLOCK_CONTROLLER =
         "com.oplus.systemui.statusbar.clock.ClockSecondsController"
+    const val PACKAGE_INSTALLER_ACTIVITY =
+        "com.android.packageinstaller.oplus.OPlusPackageInstallerActivity"
 
     const val CLOCK_SECONDS_MODE = "oplus_status_bar_clock_seconds_mode"
     const val CLOCK_SECONDS_DEADLINE = "oplus_status_bar_clock_seconds_deadline"
@@ -37,16 +39,10 @@ internal object ColorOsTargets {
     const val CURRENT_USER_ID = "currentUserId"
     const val GET_MODE = "getMode"
 
-    const val PACKAGE_INSTALLER_ACTIVITY =
-        "com.android.packageinstaller.oplus.OPlusPackageInstallerActivity"
     const val INSTALLER_SCAN_ENTRY = "t"
     const val INSTALLER_SHOW_CONFIRM = "B"
     const val INSTALLER_SCAN_PANEL_ID = "virus_scan_panel"
     const val INSTALLER_SCAN_PANEL_FIELD = "D0"
-
-    const val SYSTEM_UI_NETWORK_SPEED_CONTROLLER =
-        "com.oplus.systemui.statusbar.phone.netspeed.OplusNetworkSpeedControllerExImpl"
-    const val POST_UPDATE_NETWORK_SPEED_DELAY = "postUpdateNetworkSpeedDelay"
 
     const val VPN_MONITOR_SERVICE =
         "com.oplus.nas.network.vpnmonitor.VpnMonitorService"
@@ -57,6 +53,10 @@ internal object ColorOsTargets {
     const val VPN_MONITOR_DIALOG_ON_CREATE = "onCreate"
     const val CONTEXT_IMPL = "android.app.ContextImpl"
     const val CONTEXT_START_ACTIVITY = "startActivity"
+
+    const val SYSTEM_UI_NETWORK_SPEED_CONTROLLER =
+        "com.oplus.systemui.statusbar.phone.netspeed.OplusNetworkSpeedControllerExImpl"
+    const val POST_UPDATE_NETWORK_SPEED_DELAY = "postUpdateNetworkSpeedDelay"
 
     const val SYSTEM_SERVER_THREE_FINGER_STRATEGY =
         "com.android.server.oplus.input.exinputservice.globalgesture.OplusMultiGestureThreeStrategy"

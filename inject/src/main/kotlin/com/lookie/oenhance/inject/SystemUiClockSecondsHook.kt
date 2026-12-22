@@ -4,14 +4,13 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val RESET_DEBOUNCE_MS = 1500L
 
 internal class SystemUiClockSecondsHook : OEnhanceHooker() {
-    private val feature = EnhancementFeature.STATUS_BAR_SECONDS
+    private val feature = com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS
 
     override fun onHookHost() {
         val controllerClass =

@@ -2,11 +2,10 @@ package com.lookie.oenhance.inject
 
 import android.app.Activity
 import android.view.View
-import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
 
 internal class InstallerScanHook : OEnhanceHooker() {
-    private val feature = EnhancementFeature.SKIP_INSTALLER_SCAN
+    private val feature = com.lookie.oenhance.contract.EnhancementFeature.SKIP_INSTALLER_SCAN
 
     override fun onHookHost() {
         val activityClass =
@@ -84,9 +83,9 @@ internal class InstallerScanHook : OEnhanceHooker() {
         }
         val panel =
             HostReflection.readField(
-                activity,
-                ColorOsTargets.INSTALLER_SCAN_PANEL_FIELD,
-            ) as? View
+            activity,
+            ColorOsTargets.INSTALLER_SCAN_PANEL_FIELD,
+        ) as? View
         if (panel != null) {
             OEnhanceLog.d { "安装器扫描面板通过字段找到：${panel.javaClass.simpleName}" }
         }
