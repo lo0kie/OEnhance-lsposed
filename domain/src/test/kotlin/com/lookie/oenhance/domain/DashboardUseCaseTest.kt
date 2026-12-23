@@ -164,6 +164,24 @@ class DashboardUseCaseTest {
     }
 
     @Test
+    fun `snapshot counts enabled ready features including core patch`() {
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+
+        assertEquals(
+            FeatureCatalog().all().count { definition ->
+                definition.availability == FeatureAvailability.READY
+            },
+            useCase.current().availableFeatureCount,
+        )
+        assertEquals(0, useCase.current().enabledFeatureCount)
+
+        useCase.setFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS, true)
+        useCase.setCorePatchOption(CorePatchOption.ALLOW_DOWNGRADE, true)
+
+        assertEquals(2, useCase.current().enabledFeatureCount)
+    }
+
+    @Test
     fun `xiaobu style settings normalize and remain independent`() {
         val useCase = DashboardUseCase(repository, PlatformInspector { platform })
 

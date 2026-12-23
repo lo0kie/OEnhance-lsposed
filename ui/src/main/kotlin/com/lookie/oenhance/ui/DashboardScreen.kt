@@ -20,11 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -44,8 +40,6 @@ import io.github.suqi8.coui.kmp.basic.CancelButton
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
-import io.github.suqi8.coui.kmp.basic.DropdownEntry
-import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.EmptyState
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
@@ -57,7 +51,7 @@ import io.github.suqi8.coui.kmp.basic.TopAppBar
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.basic.ToolbarFloatingSearchBar
 import io.github.suqi8.coui.kmp.basic.ToolbarSearchAnchor
-import io.github.suqi8.coui.kmp.basic.rememberToolbarSearchState
+import io.github.suqi8.coui.kmp.basic.ToolbarSearchState
 import io.github.suqi8.coui.kmp.basic.toolbarSearchEntry
 import io.github.suqi8.coui.kmp.basic.toolbarSearchItem
 import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
@@ -66,12 +60,7 @@ import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
 import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import io.github.suqi8.coui.kmp.icon.COUIIcons
-import io.github.suqi8.coui.kmp.icon.basic.More
 import io.github.suqi8.coui.kmp.icon.basic.Search
-import io.github.suqi8.coui.kmp.layout.DialogButtonBar
-import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
-import io.github.suqi8.coui.kmp.menu.OverlayIconDropdownMenu
-import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
@@ -86,12 +75,12 @@ import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 fun DashboardScreen(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
+    searchState: ToolbarSearchState,
+    query: String,
+    onQueryChange: (String) -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onOpenCorePatch: () -> Unit,
     onOpenXiaobuMaterial: () -> Unit,
-    onReset: () -> Unit,
-    onHotReloadModule: () -> Unit,
-    onExportLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -100,32 +89,25 @@ fun DashboardScreen(
     val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
     val popupBlur = rememberPopupMaterialBlur(backdrop)
     val scrollBehavior = COUIScrollBehavior()
-    var query by rememberSaveable { mutableStateOf("") }
-    var showResetConfirmation by rememberSaveable { mutableStateOf(false) }
-    var showHotReloadConfirmation by rememberSaveable { mutableStateOf(false) }
-    val searchState = rememberToolbarSearchState()
     val controlsEnabled = moduleActive == true
     val onSearchExpandedChange: (Boolean) -> Unit = { expanded ->
         if (controlsEnabled) {
             if (expanded) {
                 searchState.expand()
             } else {
-                query = ""
+                onQueryChange("")
                 searchState.collapse()
             }
         }
     }
     LaunchedEffect(controlsEnabled) {
         if (!controlsEnabled) {
-            query = ""
+            onQueryChange("")
             if (searchState.expanded) {
                 searchState.collapse()
             }
-            showResetConfirmation = false
-            showHotReloadConfirmation = false
         }
     }
-    val hasPendingChanges = state.settings != EnhancementSettings()
     val featureSections =
         remember(state.features) {
             state.features
@@ -165,10 +147,23 @@ fun DashboardScreen(
                     colors.labelPrimary.copy(
                         alpha = colors.labelPrimary.alpha * searchState.toolbarTitleAlpha,
                     )
+                val fadedSubtitleColor =
+                    colors.labelSecondaryVariant.copy(
+                        alpha =
+                            colors.labelSecondaryVariant.alpha *
+                                searchState.toolbarTitleAlpha,
+                    )
                 Box {
                     ToolbarSearchAnchor(state = searchState) {
                         TopAppBar(
-                            title = I18n.get(Strings.APP_NAME),
+                            title = I18n.get(Strings.UI_FEATURES),
+                            subtitle =
+                                I18n.format(
+                                    Strings.UI_FEATURES_SUBTITLE,
+                                    "enabled" to state.enabledFeatureCount.toString(),
+                                ),
+                            subtitleColor = fadedSubtitleColor,
+                            hideSubtitleOnCollapse = false,
                             color =
                                 if (backdrop != null) {
                                     Color.Transparent
@@ -176,7 +171,7 @@ fun DashboardScreen(
                                     colors.backgroundWithCard
                                 },
                             titleColor = fadedTitleColor,
-                            largeTitle = I18n.get(Strings.APP_NAME),
+                            largeTitle = I18n.get(Strings.UI_FEATURES),
                             largeTitleColor = fadedTitleColor,
                             actions = {
                                 IconButton(
@@ -200,49 +195,6 @@ fun DashboardScreen(
                                                 colors.disabledNeutral
                                             },
                                     )
-                                }
-                                if (controlsEnabled) {
-                                    OverlayIconDropdownMenu(
-                                        entry =
-                                            DropdownEntry(
-                                                items =
-                                                    listOf(
-                                                        DropdownItem(
-                                                            text = I18n.get(Strings.UI_RESET),
-                                                            enabled = hasPendingChanges,
-                                                            onClick = { showResetConfirmation = true },
-                                                        ),
-                                                        DropdownItem(
-                                                            text = I18n.get(Strings.UI_HOT_RELOAD_MODULE),
-                                                            onClick = { showHotReloadConfirmation = true },
-                                                        ),
-                                                        DropdownItem(
-                                                            text = I18n.get(Strings.UI_EXPORT_LOGS),
-                                                            onClick = onExportLogs,
-                                                        ),
-                                                    ),
-                                            ),
-                                        modifier = Modifier.toolbarSearchItem(searchState),
-                                        enabled = true,
-                                    ) {
-                                        Icon(
-                                            imageVector = COUIIcons.Basic.More,
-                                            contentDescription = I18n.get(Strings.UI_MORE_OPTIONS),
-                                        )
-                                    }
-                                } else {
-                                    IconButton(
-                                        onClick = {},
-                                        modifier = Modifier.toolbarSearchItem(searchState),
-                                        enabled = false,
-                                        material = false,
-                                    ) {
-                                        Icon(
-                                            imageVector = COUIIcons.Basic.More,
-                                            contentDescription = I18n.get(Strings.UI_MORE_OPTIONS),
-                                            tint = colors.disabledNeutral,
-                                        )
-                                    }
                                 }
                             },
                             scrollBehavior = scrollBehavior,
@@ -273,7 +225,7 @@ fun DashboardScreen(
                                 inputField = {
                                     InputField(
                                         query = query,
-                                        onQueryChange = { query = it },
+                                        onQueryChange = onQueryChange,
                                         onSearch = {},
                                         expanded = searchState.expanded,
                                         onExpandedChange = onSearchExpandedChange,
@@ -313,30 +265,6 @@ fun DashboardScreen(
                     LocalPopupMaterialBlur provides popupBlur,
                     LocalPanelMaterialBlur provides popupBlur,
                 ) {
-                    ConfirmationDialog(
-                        show = showResetConfirmation,
-                        title = I18n.get(Strings.UI_RESET_CONFIRM_TITLE),
-                        summary = I18n.get(Strings.UI_RESET_CONFIRM_SUMMARY),
-                        confirmText = I18n.get(Strings.UI_RESET),
-                        destructive = true,
-                        onDismissRequest = { showResetConfirmation = false },
-                        onConfirm = {
-                            showResetConfirmation = false
-                            onReset()
-                        },
-                    )
-                    ConfirmationDialog(
-                        show = showHotReloadConfirmation,
-                        title = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_TITLE),
-                        summary = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_SUMMARY),
-                        confirmText = I18n.get(Strings.UI_HOT_RELOAD_CONFIRM_ACTION),
-                        destructive = false,
-                        onDismissRequest = { showHotReloadConfirmation = false },
-                        onConfirm = {
-                            showHotReloadConfirmation = false
-                            onHotReloadModule()
-                        },
-                    )
                     if (!searchState.expanded || query.isBlank()) {
                         DashboardContent(
                             modifier =
@@ -402,51 +330,6 @@ fun DashboardScreen(
         }
     }
 
-}
-
-@Composable
-private fun ConfirmationDialog(
-    show: Boolean,
-    title: String,
-    summary: String,
-    confirmText: String,
-    destructive: Boolean,
-    onDismissRequest: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    OverlayDialog(
-        show = show,
-        title = title,
-        summary = summary,
-        onDismissRequest = onDismissRequest,
-    ) {
-        DialogButtonBar(
-            negative =
-                DialogButtonBarAction(
-                    text = I18n.get(Strings.UI_CANCEL),
-                    onClick = onDismissRequest,
-                ),
-            positive =
-                if (destructive) {
-                    null
-                } else {
-                    DialogButtonBarAction(
-                        text = confirmText,
-                        recommended = true,
-                        onClick = onConfirm,
-                    )
-                },
-            neutral =
-                if (destructive) {
-                    DialogButtonBarAction(
-                        text = confirmText,
-                        onClick = onConfirm,
-                    )
-                } else {
-                    null
-                },
-        )
-    }
 }
 
 @Composable

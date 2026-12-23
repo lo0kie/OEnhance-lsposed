@@ -21,8 +21,20 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-class LogExportController(
+internal enum class LogExportStage {
+    COLLECTING,
+    WRITING,
+}
+
+internal data class LogExportProgress(
+    val completed: Int,
+    val total: Int,
+)
+
+internal class LogExportController(
     private val activity: Activity,
+    private val onStageChanged: (LogExportStage?) -> Unit,
+    private val onCollectionProgress: (LogExportProgress) -> Unit,
     private val onResult: (Boolean, String) -> Unit,
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -38,16 +50,30 @@ class LogExportController(
     private val channelResponses = mutableMapOf<String, List<String>>()
     private val channelPending = mutableSetOf<String>()
     private var activeRequestId: String? = null
+    private var lastResponseTimeNanos = 0L
 
     init {
         channelNamespaces.forEach { (hostPackage, namespace) ->
             namespace.with {
                 wait(ChannelData(LOG_RESPONSE_KEY, "")) { lines ->
                     val safeProcess = hostPackage.replace(Regex("[^A-Za-z0-9_.-]"), "_")
-                    synchronized(this@LogExportController) {
-                        if (activeRequestId == null) return@synchronized
-                        channelResponses[safeProcess] = LogWire.decodeLines(lines)
-                        channelPending.remove(hostPackage)
+                    val progress =
+                        synchronized(this@LogExportController) {
+                            if (activeRequestId == null) {
+                                null
+                            } else {
+                                channelResponses[safeProcess] = LogWire.decodeLines(lines)
+                                if (channelPending.remove(hostPackage)) {
+                                    lastResponseTimeNanos = System.nanoTime()
+                                }
+                                LogExportProgress(
+                                    completed = LOG_HOST_PACKAGES.size - channelPending.size,
+                                    total = LOG_HOST_PACKAGES.size,
+                                )
+                            }
+                        }
+                    if (progress != null) {
+                        mainHandler.post { onCollectionProgress(progress) }
                     }
                     OEnhanceLog.i("YukiHook 日志响应已收集：$safeProcess")
                 }
@@ -61,6 +87,8 @@ class LogExportController(
             return
         }
         OEnhanceLog.i("开始导出日志")
+        onCollectionProgress(LogExportProgress(0, LOG_HOST_PACKAGES.size))
+        onStageChanged(LogExportStage.COLLECTING)
         executor.execute {
             val header = buildHeader()
             val local = OEnhanceLog.lines()
@@ -83,6 +111,7 @@ class LogExportController(
             }
             mainHandler.post {
                 pendingBody = body
+                onStageChanged(null)
                 val intent =
                     Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
@@ -93,6 +122,7 @@ class LogExportController(
                     .onFailure {
                         pendingBody = null
                         exporting.set(false)
+                        onStageChanged(null)
                         OEnhanceLog.w("日志导出拉起保存选择器失败", it)
                         onResult(false, I18n.get(Strings.UI_LOG_EXPORT_FAILED))
                     }
@@ -105,11 +135,14 @@ class LogExportController(
         data: Intent?,
     ) {
         val uri = data?.data
-        if (resultCode == Activity.RESULT_OK && uri != null) {
-            pendingBody?.let { body -> writeToUri(uri, body) }
+        val body = pendingBody
+        if (resultCode == Activity.RESULT_OK && uri != null && body != null) {
+            onStageChanged(LogExportStage.WRITING)
+            writeToUri(uri, body)
         } else {
             pendingBody = null
             exporting.set(false)
+            onStageChanged(null)
             onResult(false, I18n.get(Strings.UI_LOG_EXPORT_CANCELLED))
         }
     }
@@ -121,6 +154,7 @@ class LogExportController(
                 channelResponses.clear()
                 channelPending.clear()
                 channelPending.addAll(LOG_HOST_PACKAGES)
+                lastResponseTimeNanos = 0L
                 activeRequestId = requestId
             }
             channelNamespaces.forEach { (hostPackage, namespace) ->
@@ -128,10 +162,30 @@ class LogExportController(
                     ChannelData(LogWire.ACTION_COLLECT, requestId),
                 )
             }
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(COLLECT_WAIT_SECONDS)
-            while (System.nanoTime() < deadline) {
-                val pendingCount = synchronized(this) { channelPending.size }
+            val startedAt = System.nanoTime()
+            val hardDeadline = startedAt + TimeUnit.SECONDS.toNanos(COLLECT_WAIT_SECONDS)
+            while (true) {
+                val (pendingCount, lastResponseAt) =
+                    synchronized(this) {
+                        channelPending.size to lastResponseTimeNanos
+                    }
                 if (pendingCount == 0) break
+                val now = System.nanoTime()
+                val deadline =
+                    if (lastResponseAt == 0L) {
+                        minOf(
+                            hardDeadline,
+                            startedAt +
+                                TimeUnit.MILLISECONDS.toNanos(COLLECT_FIRST_RESPONSE_TIMEOUT_MS),
+                        )
+                    } else {
+                        minOf(
+                            hardDeadline,
+                            lastResponseAt +
+                                TimeUnit.MILLISECONDS.toNanos(COLLECT_QUIET_WINDOW_MS),
+                        )
+                    }
+                if (now >= deadline) break
                 Thread.sleep(COLLECT_POLL_MS)
             }
             synchronized(this) {
@@ -159,6 +213,7 @@ class LogExportController(
                     .getOrDefault(false)
             pendingBody = null
             mainHandler.post {
+                onStageChanged(null)
                 if (success) {
                     OEnhanceLog.i("日志导出完成")
                     onResult(true, I18n.get(Strings.UI_LOG_EXPORT_SUCCESS))
@@ -188,7 +243,9 @@ class LogExportController(
         const val LOG_RESPONSE_KEY = "oenhance_log_response"
         val LOG_HOST_PACKAGES = ScopeRestartContract.APP_SCOPE_PACKAGES
         const val COLLECT_WAIT_SECONDS = 4L
-        const val COLLECT_POLL_MS = 100L
+        const val COLLECT_FIRST_RESPONSE_TIMEOUT_MS = 1_000L
+        const val COLLECT_QUIET_WINDOW_MS = 500L
+        const val COLLECT_POLL_MS = 50L
         val HEADER_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         val FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
     }

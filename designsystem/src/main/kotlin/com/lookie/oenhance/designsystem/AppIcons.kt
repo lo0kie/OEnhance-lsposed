@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.lyxnx.compose.ui.tablericons.TablerIcons
+import io.github.lyxnx.compose.ui.tablericons.filled.Home as FilledHome
 import io.github.lyxnx.compose.ui.tablericons.filled.LayoutGrid as FilledLayoutGrid
 import io.github.lyxnx.compose.ui.tablericons.filled.Settings as FilledSettings
 import io.github.lyxnx.compose.ui.tablericons.outline.AlertTriangleOff
@@ -22,6 +23,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.EarOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
+import io.github.lyxnx.compose.ui.tablericons.outline.Home
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutColumns
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutBoardSplit
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutGrid
@@ -36,6 +38,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.PictureInPicture
 import io.github.lyxnx.compose.ui.tablericons.outline.Screenshot
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Settings
+import io.github.lyxnx.compose.ui.tablericons.outline.ShieldCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SunMoon
 import io.github.lyxnx.compose.ui.tablericons.outline.Typography
@@ -43,6 +46,8 @@ import io.github.lyxnx.compose.ui.tablericons.outline.ZoomIn
 
 enum class AppGlyph {
     BACK,
+    HOME,
+    HOME_SELECTED,
     FEATURES,
     FEATURES_SELECTED,
     SETTINGS,
@@ -71,6 +76,8 @@ enum class AppGlyph {
     CORE_PATCH,
     SCREEN_CAPTURE,
     XIAOBU_MATERIAL,
+    MODULE_STATUS,
+    MODULE_STATUS_OFF,
     SEARCH_EMPTY,
 }
 
@@ -98,6 +105,8 @@ fun OEnhanceIcon(
 fun AppGlyph.imageVector(): ImageVector =
     when (this) {
         AppGlyph.BACK -> TablerIcons.Outline.ArrowLeft
+        AppGlyph.HOME -> TablerIcons.Outline.Home
+        AppGlyph.HOME_SELECTED -> TablerIcons.Filled.FilledHome
         AppGlyph.FEATURES -> TablerIcons.Outline.LayoutGrid
         AppGlyph.FEATURES_SELECTED -> TablerIcons.Filled.FilledLayoutGrid
         AppGlyph.SETTINGS -> TablerIcons.Outline.Settings
@@ -126,5 +135,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.CORE_PATCH -> TablerIcons.Outline.Packages
         AppGlyph.SCREEN_CAPTURE -> TablerIcons.Outline.Screenshot
         AppGlyph.XIAOBU_MATERIAL -> TablerIcons.Outline.Keyboard
+        AppGlyph.MODULE_STATUS -> TablerIcons.Outline.ShieldCheck
+        AppGlyph.MODULE_STATUS_OFF -> TablerIcons.Outline.ShieldOff
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
     }

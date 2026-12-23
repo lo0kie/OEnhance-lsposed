@@ -271,4 +271,21 @@ data class DashboardSnapshot(
     val settings: EnhancementSettings,
     val features: List<FeatureDefinition>,
     val platform: PlatformInfo,
-)
+) {
+    val availableFeatureCount: Int
+        get() =
+            features.count { definition ->
+                definition.availability == FeatureAvailability.READY
+            }
+
+    val enabledFeatureCount: Int
+        get() =
+            features.count { definition ->
+                definition.availability == FeatureAvailability.READY &&
+                    when (definition.feature) {
+                        EnhancementFeature.CORE_PATCH ->
+                            settings.corePatchOptions.isNotEmpty()
+                        else -> settings.isFeatureEnabled(definition.feature)
+                    }
+            }
+}

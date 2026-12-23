@@ -100,6 +100,8 @@ fun SettingsScreen(
             CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
                 TopAppBar(
                     title = I18n.get(Strings.UI_SETTINGS),
+                    subtitle = I18n.get(Strings.UI_SETTINGS_SUMMARY),
+                    hideSubtitleOnCollapse = false,
                     color =
                         if (backdrop != null) {
                             Color.Transparent
@@ -236,18 +238,6 @@ fun SettingsScreen(
                                     },
                                 )
                             }
-                            item(key = "platform") {
-                                BasicComponent(
-                                    startAction = {
-                                        OEnhanceIcon(AppGlyph.DEVICE)
-                                    },
-                                ) {
-                                    MarqueeSummary(
-                                        title = I18n.get(Strings.UI_PLATFORM_TITLE),
-                                        summary = platformSummary(state),
-                                    )
-                                }
-                            }
                             item(key = "repository") {
                                 BasicComponent(
                                     startAction = {
@@ -323,18 +313,6 @@ private fun SectionCard(content: io.github.suqi8.coui.kmp.basic.CardListGroupSco
             content()
         }
     }
-}
-
-private fun platformSummary(state: DashboardSnapshot): String {
-    val platform = state.platform
-    val unknown = I18n.get(Strings.UI_UNKNOWN)
-    return I18n.format(
-        Strings.UI_PLATFORM_SUMMARY,
-        "manufacturer" to platform.manufacturer.ifBlank { unknown },
-        "model" to platform.model.ifBlank { unknown },
-        "android" to platform.androidVersion.ifBlank { unknown },
-        "rom" to platform.displayId.ifBlank { unknown },
-    )
 }
 
 @Composable

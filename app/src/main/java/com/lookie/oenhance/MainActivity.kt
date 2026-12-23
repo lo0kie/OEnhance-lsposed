@@ -37,6 +37,8 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var logExportController: LogExportController? = null
+    private val logExportStage = mutableStateOf<LogExportStage?>(null)
+    private val logExportProgress = mutableStateOf<LogExportProgress?>(null)
     private val moduleActiveState = mutableStateOf<Boolean?>(null)
     private var pendingInactiveJob: Job? = null
     private val saveLogLauncher: ActivityResultLauncher<Intent> =
@@ -110,6 +112,19 @@ class MainActivity : ComponentActivity() {
                     navController = navController,
                     state = state,
                     moduleActive = moduleActive,
+                    loadingText =
+                        when (logExportStage.value) {
+                            LogExportStage.COLLECTING -> {
+                                val progress = logExportProgress.value
+                                I18n.format(
+                                    Strings.UI_LOG_EXPORT_COLLECTING,
+                                    "completed" to (progress?.completed ?: 0).toString(),
+                                    "total" to (progress?.total ?: 0).toString(),
+                                )
+                            }
+                            LogExportStage.WRITING -> I18n.get(Strings.UI_LOG_EXPORT_WRITING)
+                            null -> null
+                        },
                     onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
                     onCorePatchOptionChange = container.dashboardUseCase::setCorePatchOption,
                     onXiaobuSmartCornersChange =
@@ -126,38 +141,20 @@ class MainActivity : ComponentActivity() {
                     onAccentColorChange = container.dashboardUseCase::setAccentColor,
                     onLanguageChange = container.dashboardUseCase::setLanguage,
                     onReset = container.dashboardUseCase::reset,
-                    onHotReloadModule = { hotReloadModule() },
+                    onRestartScopeApps = { restartScopeApps() },
                     onExportLogs = { exportLogs() },
                 )
             }
         }
     }
 
-    private fun hotReloadModule() {
+    private fun restartScopeApps() {
         val container = (application as OEnhanceApplication).container
-        val startResult =
-            container.hotReloadController.reload { summary ->
-                OEnhanceLog.i(
-                    "热重载任务完成：${summary.succeeded}/${summary.total} 个宿主成功",
-                )
-                Toast
-                    .makeText(
-                        applicationContext,
-                        I18n.format(
-                            Strings.UI_HOT_RELOAD_RESULT,
-                            "succeeded" to summary.succeeded.toString(),
-                            "total" to summary.total.toString(),
-                        ),
-                        Toast.LENGTH_LONG,
-                    )
-                    .show()
-            }
         val message =
-            when (startResult) {
-                HotReloadStartResult.STARTED -> Strings.UI_HOT_RELOAD_IN_PROGRESS
-                HotReloadStartResult.ALREADY_RUNNING -> Strings.UI_HOT_RELOAD_ALREADY_RUNNING
-                HotReloadStartResult.UNAVAILABLE -> Strings.UI_HOT_RELOAD_UNAVAILABLE
-                HotReloadStartResult.NO_TARGETS -> Strings.UI_HOT_RELOAD_NO_TARGETS
+            if (container.scopeRestartController.restart()) {
+                Strings.UI_RESTART_SCOPE_APPS_SENT
+            } else {
+                Strings.UI_RESTART_SCOPE_APPS_FAILED
             }
         Toast.makeText(this, I18n.get(message), Toast.LENGTH_SHORT).show()
     }
@@ -173,10 +170,22 @@ class MainActivity : ComponentActivity() {
             return
         }
         logExportController =
-            LogExportController(this) { _, message ->
-                logExportController = null
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-            }
+            LogExportController(
+                activity = this,
+                onStageChanged = { stage ->
+                    logExportStage.value = stage
+                    if (stage != LogExportStage.COLLECTING) {
+                        logExportProgress.value = null
+                    }
+                },
+                onCollectionProgress = { logExportProgress.value = it },
+                onResult = { _, message ->
+                    logExportStage.value = null
+                    logExportProgress.value = null
+                    logExportController = null
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                },
+            )
         logExportController?.export(saveLogLauncher)
     }
 
