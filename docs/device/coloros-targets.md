@@ -167,7 +167,7 @@ Hook 行为：
 
 ## 重启作用域应用
 
-- 当前菜单状态：右上角菜单临时切换为「热重载模块」，以下基于系统框架的重启实现保留为迁移兜底，当前不提供入口
+- 当前菜单状态：右上角菜单「重启作用域应用」直接调用以下基于系统框架的重启实现
 - 控制广播：`io.github.lo0kie.oenhance.RESTART_SCOPE_APPS`，由模块 App 显式发送到 `io.github.lo0kie.oenhance`
 - 系统入口：优先挂 `ActivityManagerService.broadcastIntentWithFeature(...)` 的全部重载；旧版本不存在时才退回 `broadcastIntent(...)`，避免同一条广播被两个入口重复处理
 - 来源校验：在 AMS 回调线程同步读取 `Binder.getCallingUid()`，通过 `package` 服务当前用户下的 `getPackageUid("io.github.lo0kie.oenhance", 0, userId)` 校验调用方就是模块 App；广播还必须带有模块包名。模块 UID 按用户缓存 30 秒，解析失败缓存 5 秒，来源不符日志最多每 30 秒记录一次，避免伪造广播放大包服务与日志开销

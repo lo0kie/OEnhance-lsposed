@@ -48,6 +48,20 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 - `FAILED`：安装过程中出现异常，未成功安装 Hook。
 - `UNSUPPORTED`：API、ColorOS 或组件版本不在适配范围，适配器不会加载。
 
+## 功能生命周期
+
+功能由设置状态驱动安装与注销，不再常驻拦截。生命周期由公共注入层提供：
+
+- `HookAdapterSpec.activationFeature` 声明功能依赖的设置项；控制类 Hook 使用 `alwaysActive`。
+- 每个进程只启动一个 `FeatureRuntimeMonitor`，按远程配置修订号轮询变化，并刷新该进程内所有 Hooker。
+- `FeatureActivationController` 在开启时创建独立 `FeatureResourceScope` 并调用 `onHookHost()`；关闭时先逆序释放 Hook handle、Handler、线程池、Receiver 等资源，再调用该功能的 `restoreNativeState()`，避免业务恢复流程再次被旧 Hook 拦截。
+- `own` / `addCleanup` 绑定到当前激活作用域；每次重新开启都会建立新作用域，旧作用域释放后的资源不会泄漏到下一次激活。
+- `onSettingsChanged(previous, current)` 只处理功能保持开启时的子选项变化，例如小布材质参数和截屏开关缓存。
+- `restoreNativeState()` 必须实现功能自身的业务恢复。例如状态栏秒数写回系统原生模式，最近任务内存信息撤销系统开关与内存字段，上滑多任务面板恢复分屏入口可见性与几何区域，小布输入法刷新当前输入法原生样式。纯拦截功能在该方法中明确切回原生业务状态，随后由公共层注销 Hook。
+- 普通关闭走“注销 Hook 与资源 -> 执行功能恢复”的路径；模块代次释放只回收 Hook 与资源，不撤销用户已写入的宿主状态，避免模块更新或热重载把已启用的持久状态重置。
+
+`FeatureLifecycleRegistry` 负责模块代次级回收，`FeatureResourceScope` 负责单个激活周期的资源顺序与幂等释放。功能之间不共享清理列表。
+
 ## 配置协议
 
 `SettingsCodec` 是设置键、类型、默认值和归一化的唯一映射来源。
@@ -64,4 +78,5 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 3. 在 `:data` 或独立能力模块实现端口。
 4. 在 `:inject/feature/<feature>` 实现宿主适配器和纯策略测试，不直接写进程分发。
 5. 在 `HookRegistry` 登记 `featureId`、`adapterId`、作用域与兼容范围；入口不再逐个列举 Hook。
-6. 在 `:ui` 增加基于状态与回调的页面，具体依赖由 `:app` 注入。
+6. 在 `HookAdapterSpec` 声明激活设置，并在适配器实现 `restoreNativeState()`；保持开启时的子选项变化使用 `onSettingsChanged()`，持久资源使用 `own()` / `addCleanup()`，不手工登记模块级清理。
+7. 在 `:ui` 增加基于状态与回调的页面，具体依赖由 `:app` 注入。
