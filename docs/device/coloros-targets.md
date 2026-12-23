@@ -130,6 +130,19 @@ Hook 行为：
 - 在 `ohb#a(...)` 返回轴码后，将原分屏/间隙列重新映射到最近的剩余入口列，使空出的整块区域都能选中剩余入口，不再留下不可选死区
 - 功能关闭时恢复原生显示与可选状态；找不到入口时保持原生行为并记录日志
 
+## 最近任务应用图标详情
+
+- 宿主进程：Launcher（`com.android.launcher`）
+- 卡片标题栏：`com.oplus.quickstep.views.OplusTaskHeaderView`
+- 任务绑定入口：`setTitle(Task)`；每次绑定或刷新卡片时调用
+- 标题栏应用图标：`com.android.quickstep.views.OplusIconView`，由 `getTaskIcon()` 返回
+- 原生布局未给该图标设置点击或长按监听，短按事件由卡片根视图处理
+- Hook 行为：功能生效时，对普通任务卡片绑定图标的点击与长按监听；长按读取 `Task#getPackageName()` 并向系统发送 `Intent.ACTION_APPLICATION_DETAILS_SETTINGS`（`package:` URI），打开对应应用详情页
+- 短按监听转交卡片根视图的 `performClick()`，保持原有打开最近任务的行为
+- 分组任务卡片保留原生行为；任务为空、包名为空或切换为分组卡片时解除已绑定监听
+- 功能关闭时清除所有已跟踪图标上的监听，并恢复图标不可点击、不可长按的原生状态
+- 找不到宿主类、方法或图标时回退原生行为并记录日志
+
 ## 三指上滑小布记忆
 
 - 宿主进程：`system_server`（LSPosed 作用域 `system`，即「系统框架」）
@@ -178,6 +191,16 @@ Hook 行为：
 - 常驻进程补杀：调用 `forceStopPackage` 前先记录目标旧进程的 PID 与 `/proc/<pid>/stat` 的 starttime；停止后只补杀这些旧身份，且每次杀前重新核对进程名为包名或以 `"包名:"` 开头、`/proc/<pid>/status` 的 UID 等于当前用户下该目标包的 UID、starttime 未变化。跳过 `Process.myPid()`，最多三轮尝试，不追杀伤后新拉起的 PID，也避免 PID 复用误伤
 - 生效条件：依赖 `system` 作用域内新 Hook 已由系统框架进程装载；未装载时广播发送本身仍可能成功，但注入侧不会执行任何动作
 - 边界说明：整条链路只停止并重置上述五个应用作用域进程，不调用设备重启、软重启、电源或 LSPD 控制；常驻或按需服务由系统按正常策略重新拉起，前端只提示「已发送重启指令」，实际处理结果记录在模块日志中
+
+## 启动画面强制暗色
+
+- 宿主进程：SystemUI（`com.android.systemui`）
+- 系统入口：`com.android.wm.shell.startingsurface.SplashscreenContentDrawer$SplashViewBuilder#setWindowBGColor(int)` 与 `SplashscreenContentDrawer$SplashScreenWindowAttrs#getWindowBgImage(Context)`
+- 深色化范围：只处理 SystemUI 生成的系统启动画面；不安装应用进程 Hook，不修改 Activity、Application 自己声明的启动页面或窗口背景
+- 判定：底色或缓存背景只有在具备可见 alpha 且相对亮度高于阈值时才转换；已经为深色或透明的颜色保持原样
+- 颜色：窗口纯色按原色相生成低亮度版本，中性浅色使用固定深色；缓存 Drawable 使用暗色翻转矩阵把亮色映射为深色、暗色映射为浅色，并在克隆后设置滤镜，避免修改宿主复用的原始对象
+- 生命周期：功能开启时安装两个背景入口；关闭后通用功能生命周期立即移除 Hook，之后生成的启动画面恢复系统原生颜色
+- 回退：类或方法缺失、背景无法采样或处理异常时返回原始结果并记录日志，不中断 SystemUI
 
 ## 版本边界
 

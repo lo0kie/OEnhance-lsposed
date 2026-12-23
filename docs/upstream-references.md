@@ -28,6 +28,14 @@ OEnhance 的原创代码按仓库根目录的 MIT 许可证分发。下面记录
 - 参考范围：小布输入法通透材质的宿主接口、材质参数入口、圆角和样式覆盖行为。
 - 本仓库实现：`XiaobuMaterialHook`、`XiaobuMaterialPolicy` 及设置页。代码按本项目的模块入口、远程设置、缓存和原生回退方式实现，没有复制上游 Kotlin、Java 或资源文件。
 
+## DarkSplash
+
+- 上游：<https://github.com/lo0kie/DarkSplash-lsposed>
+- 对照提交：[`7ccb282d541f9459731dfe338f7321ddac2f0f33`](https://github.com/lo0kie/DarkSplash-lsposed/commit/7ccb282d541f9459731dfe338f7321ddac2f0f33)
+- 上游许可：MIT
+- 参考范围：SystemUI 中系统启动画面的 `SplashViewBuilder` / `SplashScreenWindowAttrs` 入口、浅色背景判定、颜色压暗策略，以及只处理系统启动画面、不进入应用窗口 Hook 的作用域边界。
+- 本仓库实现：`SystemUiDarkSplashHook`、`DarkSplashColorPolicy`、`SplashSurfaceDarkener` 及其功能生命周期登记。代码按 OEnhance 的 YukiHook、按需启停、失败回退和日志架构实现；没有并入 DarkSplash 的应用目标清单或应用进程 Hook。
+
 ## 第三方依赖
 
 COUI 2.3.0、YukiHook API 1.5.2 与 `tabler-icons-android:3.52.0` 等第三方制品遵循 Apache-2.0。APK 在 `assets/licenses/apache-2.0.txt` 随包提供许可证全文，并在 `assets/licenses/third-party-notices.txt` 记录组件、来源和 NOTICE 信息。

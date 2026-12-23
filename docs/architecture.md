@@ -7,7 +7,7 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 | `:contract` | 跨层模型、设置编解码、功能依赖规则、文案生成与运行时 i18n | 无 |
 | `:domain` | 功能目录、状态聚合、仓储端口和业务规则 | `:contract` |
 | `:data` | SharedPreferences 持久化、schema 迁移和仓储实现 | `:contract`、`:domain` |
-| `:platform` | 设备、系统和安装包信息探测 | `:contract`、`:domain` |
+| `:platform` | 设备信息探测和系统目标页解析 | `:contract`、`:domain` |
 | `:inject` | 宿主档案、适配器注册、安装报告、YukiHook 与远程配置读取 | `:contract`、`:domain` |
 | `:designsystem` | Coui2 主题与 Tabler 图标语义封装 | 无 |
 | `:ui` | 状态驱动的 Coui2 设置页 | `:contract`、`:domain`、`:designsystem` |
@@ -26,6 +26,14 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 
 `tools/verify-architecture.py` 会在 `verifyArchitecture` 和 `gate` 任务中检查 Gradle 依赖边与源码 import。
 
+## 启动自检
+
+设置应用的 `StartupEnvironmentChecker` 在组合根创建依赖容器之前运行。它一次收集品牌、制造商、机型、ColorOS 主版本、Android API 和 CPU ABI 六项结果，不在首个失败项处短路，因此日志与弹窗都能给出完整的失败集合。
+
+自检策略固定为：制造商和品牌必须是一加，ColorOS 主版本至少为 13，Android API 至少为 33，设备型号不能为空，ABI 列表必须包含 `arm64-v8a`。`com.android.systemui` 与 `com.android.settings` 等宿主进程仍各自通过 `HookCompatibility` 检查版本，不使用设置应用的结果代替宿主判断。
+
+未通过时，主 Activity 不创建 `AppContainer`、不启动导航或模块状态观察，只显示 COUI 根级 `OverlayDialog`。返回键、外部点击与二次返回都不会关闭弹窗；确认与取消按钮都调用同一退出入口，先移除当前任务再结束模块应用进程。此流程只结束设置应用自身，不停止宿主、LSPD 或系统进程。
+
 ## 宿主版本隔离
 
 `HostProfile` 在每次模块进入宿主进程时记录 Android API、ColorOS 版本、机型、构建号和已知组件版本。功能不再直接依赖散落的 `Build.VERSION.SDK_INT` 判断。
@@ -35,6 +43,24 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 - 截屏录屏按 Android 13、Android 14–16、Android 17 及以上选择不同 `CapturePlatformProfile`。
 - 小布输入法的混淆宿主入口集中在 `XiaobuHostProfile`，不匹配或组件缺失时不会加载。
 - 新系统版本只需新增或调整对应适配器，不应修改其他功能和设置页。
+
+## 功能目标页
+
+`FeatureDefinition` 分别声明功能行是否带开关以及可选的语义目标页。`:ui` 只根据这两个能力和运行时可用目标选择普通开关、箭头入口或 COUI `SwitchWithDividerPreference`，不再按功能标识写特殊分支。
+
+应用内目标由 COUI 导航栈处理；系统目标由 `:platform` 中按系统版本匹配的适配器解析。适配器先用 Package Manager 确认 Activity 可启动，再交给组合根打开具体 Intent，因此入口只展示给当前系统实际支持的功能。目标不可用时不显示跳转入口并退回普通开关，打开失败时由组合根提示并写日志，不改写功能设置。ColorOS 17 适配器只匹配已验证的 Android API 37 与设置组件版本，未知构建不会猜测页面参数。
+
+## 功能作用域门禁
+
+每个 `FeatureDefinition` 用 `requiredScopes` 声明启用该功能必须具备的 LSPosed 作用域，`:contract` 中的 `LsposedScope` 提供稳定的作用域标识和类型约束。作用域清单与实际 Hook 宿主一致，`:domain` 测试会要求所有可用功能都声明非空清单。
+
+`DashboardUseCase` 是所有功能写入的统一入口。主开关、Core Patch 子开关和小布材质子开关从关变开时，都会通过 `ModuleScopeSource` 读取当前选择；缺少功能定义的作用域时返回拦截结果，不写入设置。关闭功能和不需要激活新能力的数值调整不查询作用域，确保用户始终可以恢复原生行为。
+
+应用层 `YukiHookModuleScopeSource` 使用 `YukiHook.Module.scope.packages`，不自行读取 LSPosed 私有数据库。YukiHook 服务未连接或接口不可用时采用失败关闭策略；组合根收到缺少作用域或查询不可用结果时显示模态提示，功能开关保持关闭。
+
+## 根级浮层宿主
+
+跨页面浮层统一使用 COUI 的根级 `Scaffold` 弹窗宿主，不自行创建或移动独立弹窗层。根内容同时持有 `rememberPageBackdrop`、`rememberMaterialBackdropProvider` 和 `rememberPopupMaterialBlur`，并在内容与浮层外提供 `LocalMaterialBackdrop`、`LocalPopupMaterialBlur`、`LocalPanelMaterialBlur`。这样 `OverlayDialog` 能从根 `Scaffold` 找到 `LocalRootDialogStates`，并从实际页面背景获得透明模糊面板和边缘材质描边；缺少任一提供链时会退回普通实色弹窗。
 
 ## 安装与诊断
 
@@ -53,7 +79,7 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 功能由设置状态驱动安装与注销，不再常驻拦截。生命周期由公共注入层提供：
 
 - `HookAdapterSpec.activationFeature` 声明功能依赖的设置项；控制类 Hook 使用 `alwaysActive`。
-- 每个进程只启动一个 `FeatureRuntimeMonitor`，按远程配置修订号轮询变化，并刷新该进程内所有 Hooker。
+- 每个进程只启动一个 `FeatureRuntimeMonitor`，每秒检查一次远程配置修订号，并统一刷新该进程内所有 Hooker；所有 Hooker 共用一个 `RemoteSettingsReader`，每次修订只解码一次设置，热路径直接读取内存快照。
 - `FeatureActivationController` 在开启时创建独立 `FeatureResourceScope` 并调用 `onHookHost()`；关闭时先逆序释放 Hook handle、Handler、线程池、Receiver 等资源，再调用该功能的 `restoreNativeState()`，避免业务恢复流程再次被旧 Hook 拦截。
 - `own` / `addCleanup` 绑定到当前激活作用域；每次重新开启都会建立新作用域，旧作用域释放后的资源不会泄漏到下一次激活。
 - `onSettingsChanged(previous, current)` 只处理功能保持开启时的子选项变化，例如小布材质参数和截屏开关缓存。
@@ -61,6 +87,12 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 - 普通关闭走“注销 Hook 与资源 -> 执行功能恢复”的路径；模块代次释放只回收 Hook 与资源，不撤销用户已写入的宿主状态，避免模块更新或热重载把已启用的持久状态重置。
 
 `FeatureLifecycleRegistry` 负责模块代次级回收，`FeatureResourceScope` 负责单个激活周期的资源顺序与幂等释放。功能之间不共享清理列表。
+
+## 系统启动画面深色化
+
+`dark_splash` 是纯 `com.android.systemui` 作用域功能，所需作用域在功能目录中声明，关闭后由通用生命周期注销 Hook。它不注册任何应用进程作用域，也不 Hook Activity 的 `setContentView`、应用窗口背景或应用自绘启动页，因此不会改写应用自己声明的启动界面。
+
+SystemUI 侧只处理系统启动画面的两个背景入口：`SplashViewBuilder#setWindowBGColor(int)` 的浅色底色会按原色相转换为低亮度颜色；`SplashScreenWindowAttrs#getWindowBgImage(Context)` 返回的浅色缓存背景会先克隆，再应用 DarkSplash 同类的暗色翻转矩阵，使亮色变深、暗色变浅并保留色相差异。浅色判定、颜色转换、翻转矩阵、透明色和已为深色的跳过规则位于纯 Kotlin 策略中并可独立测试。启动图标、签名、绘制顺序与窗口动画保持原生，修改只影响当前功能开启后新生成的系统启动画面。
 
 ## 配置协议
 
