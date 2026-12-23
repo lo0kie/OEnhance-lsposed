@@ -1,6 +1,8 @@
 package com.lookie.oenhance.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,8 +13,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.I18n
@@ -20,17 +25,22 @@ import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.designsystem.AppGlyph
 import com.lookie.oenhance.designsystem.imageVector
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Switch
+import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.COUILayoutGrid
+import io.github.suqi8.coui.kmp.utils.CouiHapticEffect
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
+import io.github.suqi8.coui.kmp.utils.rememberCouiHaptic
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
@@ -105,7 +115,8 @@ fun CorePatchScreen(
                 SectionCard {
                     section.options.forEach { option ->
                         item(key = option) {
-                            SwitchPreference(
+                            CorePatchOptionPreference(
+                                option = option,
                                 checked =
                                     state.settings.isCorePatchEnabled(option),
                                 onCheckedChange = { enabled ->
@@ -113,8 +124,6 @@ fun CorePatchScreen(
                                         onOptionChange(option, enabled)
                                     }
                                 },
-                                title = option.title(),
-                                summary = option.summary(),
                                 enabled =
                                     controlsEnabled &&
                                         option.requiredOptions.all { required ->
@@ -127,6 +136,86 @@ fun CorePatchScreen(
             }
             Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
         }
+    }
+}
+
+@Composable
+private fun CorePatchOptionPreference(
+    option: CorePatchOption,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean,
+) {
+    if (option.showsHighRiskTag()) {
+        HighRiskSwitchPreference(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            title = option.title(),
+            summary = option.summary(),
+            enabled = enabled,
+        )
+    } else {
+        SwitchPreference(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            title = option.title(),
+            summary = option.summary(),
+            enabled = enabled,
+        )
+    }
+}
+
+@Composable
+private fun HighRiskSwitchPreference(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    title: String,
+    summary: String,
+    enabled: Boolean,
+) {
+    val haptic = rememberCouiHaptic()
+    val colors = COUITheme.colorScheme
+    val titleColor = if (enabled) colors.labelPrimary else colors.labelTertiary
+    val summaryColor = if (enabled) colors.labelSecondary else colors.labelTertiary
+    val toggle = {
+        if (enabled) {
+            onCheckedChange(!checked)
+            haptic(CouiHapticEffect.Switch)
+        }
+    }
+    BasicComponent(
+        onClick = toggle,
+        role = Role.Switch,
+        enabled = enabled,
+        endActions = {
+            Switch(
+                checked = checked,
+                onCheckedChange = { next ->
+                    if (enabled) {
+                        onCheckedChange(next)
+                        haptic(CouiHapticEffect.Switch)
+                    }
+                },
+                enabled = enabled,
+            )
+        },
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = COUITheme.textStyles.headlineXS,
+                color = titleColor,
+            )
+            HighRiskTag()
+        }
+        Text(
+            text = summary,
+            style = COUITheme.textStyles.bodyS,
+            color = summaryColor,
+        )
     }
 }
 
@@ -243,3 +332,7 @@ private fun CorePatchOption.summary(): String =
                 Strings.CORE_PATCH_DISABLE_DEVELOPER_VERIFICATION_SUMMARY,
             )
     }
+
+private fun CorePatchOption.showsHighRiskTag(): Boolean =
+    this == CorePatchOption.BYPASS_SIGNATURE_VERIFICATION ||
+        this == CorePatchOption.USE_PREVIOUS_SIGNATURES
