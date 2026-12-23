@@ -10,7 +10,7 @@ android {
             minorApiLevel = 2
         }
     }
-    buildToolsVersion = "36.0.0"
+    buildToolsVersion = "36.1.0"
 
     defaultConfig {
         minSdk = 33
@@ -38,9 +38,9 @@ kotlin {
 dependencies {
     implementation(project(":contract"))
     implementation(project(":domain"))
-    implementation("com.highcapable.yukihookapi:yukihook-runtime-libxposed:1.5.1")
-    implementation("com.highcapable.yukihookapi:yukihook-core:1.5.1")
+    implementation("com.highcapable.yukihookapi:yukihook-runtime-libxposed:1.5.2")
+    implementation("com.highcapable.yukihookapi:yukihook-core:1.5.2")
     compileOnly("io.github.libxposed:api:102.0.0")
-    ksp("com.highcapable.yukihookapi:yukihook-compiler:1.5.1")
+    ksp("com.highcapable.yukihookapi:yukihook-compiler:1.5.2")
     testImplementation("junit:junit:4.13.2")
 }
