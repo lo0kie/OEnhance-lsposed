@@ -97,17 +97,23 @@ class DashboardUseCaseTest {
         assertEquals(FeatureAvailability.READY, allowAllAppsSplitScreen.availability)
         assertEquals(FeatureAvailability.READY, removeRecentSplitScreen.availability)
         assertEquals(FeatureAvailability.READY, showRecentMemoryInfo.availability)
-        assertEquals(FeatureCategory.SYSTEM, clockSeconds.category)
-        assertEquals(FeatureCategory.SYSTEM, installerScan.category)
-        assertEquals(FeatureCategory.SYSTEM, removeInstallerDowngradeRestriction.category)
-        assertEquals(FeatureCategory.SYSTEM, networkSpeedRefresh.category)
-        assertEquals(FeatureCategory.SYSTEM, removeHearingSafetyReminder.category)
-        assertEquals(FeatureCategory.SYSTEM, removeVpnWarning.category)
-        assertEquals(FeatureCategory.SYSTEM, disableThreeFingerAiMemory.category)
-        assertEquals(FeatureCategory.SYSTEM, allowAllAppsFloatingWindow.category)
-        assertEquals(FeatureCategory.SYSTEM, allowAllAppsSplitScreen.category)
-        assertEquals(FeatureCategory.SYSTEM, removeRecentSplitScreen.category)
-        assertEquals(FeatureCategory.SYSTEM, showRecentMemoryInfo.category)
+        assertEquals(FeatureCategory.STATUS_BAR, clockSeconds.category)
+        assertEquals(FeatureCategory.INSTALLER, installerScan.category)
+        assertEquals(
+            FeatureCategory.INSTALLER,
+            removeInstallerDowngradeRestriction.category,
+        )
+        assertEquals(FeatureCategory.STATUS_BAR, networkSpeedRefresh.category)
+        assertEquals(FeatureCategory.REMINDERS, removeHearingSafetyReminder.category)
+        assertEquals(FeatureCategory.REMINDERS, removeVpnWarning.category)
+        assertEquals(FeatureCategory.GESTURES, disableThreeFingerAiMemory.category)
+        assertEquals(
+            FeatureCategory.MULTITASKING,
+            allowAllAppsFloatingWindow.category,
+        )
+        assertEquals(FeatureCategory.MULTITASKING, allowAllAppsSplitScreen.category)
+        assertEquals(FeatureCategory.MULTITASKING, removeRecentSplitScreen.category)
+        assertEquals(FeatureCategory.MULTITASKING, showRecentMemoryInfo.category)
     }
 
     @Test

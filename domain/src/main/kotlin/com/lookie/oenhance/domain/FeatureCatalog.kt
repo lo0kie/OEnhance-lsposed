@@ -10,57 +10,57 @@ class FeatureCatalog {
         listOf(
             FeatureDefinition(
                 feature = EnhancementFeature.STATUS_BAR_SECONDS,
-                category = FeatureCategory.SYSTEM,
-                availability = FeatureAvailability.READY,
-            ),
-            FeatureDefinition(
-                feature = EnhancementFeature.SKIP_INSTALLER_SCAN,
-                category = FeatureCategory.SYSTEM,
-                availability = FeatureAvailability.READY,
-            ),
-            FeatureDefinition(
-                feature = EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
-                category = FeatureCategory.SYSTEM,
+                category = FeatureCategory.STATUS_BAR,
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
-                category = FeatureCategory.SYSTEM,
+                category = FeatureCategory.STATUS_BAR,
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
-                feature = EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
-                category = FeatureCategory.SYSTEM,
+                feature = EnhancementFeature.SKIP_INSTALLER_SCAN,
+                category = FeatureCategory.INSTALLER,
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
-                feature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
-                category = FeatureCategory.SYSTEM,
-                availability = FeatureAvailability.READY,
-            ),
-            FeatureDefinition(
-                feature = EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
-                category = FeatureCategory.SYSTEM,
+                feature = EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
+                category = FeatureCategory.INSTALLER,
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
-                category = FeatureCategory.SYSTEM,
+                category = FeatureCategory.MULTITASKING,
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
-                category = FeatureCategory.SYSTEM,
+                category = FeatureCategory.MULTITASKING,
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
-                category = FeatureCategory.SYSTEM,
+                category = FeatureCategory.MULTITASKING,
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
-                category = FeatureCategory.SYSTEM,
+                category = FeatureCategory.MULTITASKING,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
+                category = FeatureCategory.REMINDERS,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
+                category = FeatureCategory.REMINDERS,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
+                category = FeatureCategory.GESTURES,
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(

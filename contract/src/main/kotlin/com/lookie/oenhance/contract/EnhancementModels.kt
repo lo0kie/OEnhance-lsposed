@@ -17,7 +17,11 @@ enum class EnhancementFeature {
 }
 
 enum class FeatureCategory {
-    SYSTEM,
+    STATUS_BAR,
+    INSTALLER,
+    MULTITASKING,
+    REMINDERS,
+    GESTURES,
     APPEARANCE,
 }
 

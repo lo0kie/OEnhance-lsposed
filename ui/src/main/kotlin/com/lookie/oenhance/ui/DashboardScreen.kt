@@ -572,7 +572,11 @@ private fun FeatureRow(
 
 private fun FeatureCategory.title(): String =
     when (this) {
-        FeatureCategory.SYSTEM -> I18n.get(Strings.CATEGORY_SYSTEM)
+        FeatureCategory.STATUS_BAR -> I18n.get(Strings.CATEGORY_STATUS_BAR)
+        FeatureCategory.INSTALLER -> I18n.get(Strings.CATEGORY_INSTALLER)
+        FeatureCategory.MULTITASKING -> I18n.get(Strings.CATEGORY_MULTITASKING)
+        FeatureCategory.REMINDERS -> I18n.get(Strings.CATEGORY_REMINDERS)
+        FeatureCategory.GESTURES -> I18n.get(Strings.CATEGORY_GESTURES)
         FeatureCategory.APPEARANCE -> I18n.get(Strings.CATEGORY_APPEARANCE)
     }
 
