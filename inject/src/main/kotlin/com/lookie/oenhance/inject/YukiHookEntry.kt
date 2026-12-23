@@ -16,7 +16,11 @@ import com.highcapable.yukihookapi.hook.xposed.reload.lifecycle.registerModuleLi
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.LogWire
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
+import com.lookie.oenhance.contract.MODULE_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
+import com.lookie.oenhance.contract.OPLUS_APP_PLATFORM_PACKAGE
+import com.lookie.oenhance.contract.OPLUS_SCREEN_RECORDER_PACKAGE
+import com.lookie.oenhance.contract.OPLUS_SCREENSHOT_PACKAGE
 import com.lookie.oenhance.contract.REMOTE_PREFERENCES_GROUP
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
@@ -37,6 +41,9 @@ import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
         PACKAGE_INSTALLER_PACKAGE,
         SUBSYSTEM_PACKAGE,
         NETWORK_SERVICE_PACKAGE,
+        OPLUS_SCREENSHOT_PACKAGE,
+        OPLUS_APP_PLATFORM_PACKAGE,
+        OPLUS_SCREEN_RECORDER_PACKAGE,
     ],
     staticScope = true,
     hotReload = YukiHookLibXposedEntry.HotReload.AUTO,
@@ -83,6 +90,7 @@ object YukiHookEntry : YukiHookXposedModule {
             loadSystem(SystemServerScopeRestartHook())
             loadSystem(CorePatchSystemServerHook())
             loadSystem(CorePatchSharedUserHook())
+            loadSystem(ScreenCaptureSystemServerHook())
             loadApp(LAUNCHER_PACKAGE, LauncherRecentTasksHook())
             loadApp(LAUNCHER_PACKAGE, LauncherMultiTriggerPanelHook())
             loadApp(SETTINGS_PACKAGE, SettingsClockSecondsHook())
@@ -93,6 +101,13 @@ object YukiHookEntry : YukiHookXposedModule {
             loadApp(PACKAGE_INSTALLER_PACKAGE, InstallerDowngradeHook())
             loadApp(SUBSYSTEM_PACKAGE, VpnNetworkWarningHook())
             loadApp(NETWORK_SERVICE_PACKAGE, VpnWarningDialogHook())
+            val isSystemServer =
+                packageName == SYSTEM_FRAMEWORK_PACKAGE ||
+                    processName == SYSTEM_FRAMEWORK_SCOPE ||
+                    processName == "system_server"
+            if (!isSystemServer && packageName != MODULE_PACKAGE) {
+                loadHooker(ScreenCaptureClientHook())
+            }
         }
     }
 }
