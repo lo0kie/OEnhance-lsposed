@@ -43,6 +43,16 @@ FORBIDDEN_IMPORTS = {
 }
 
 PROJECT_DEP = re.compile(r'project\(":([^"]+)"\)')
+FEATURE_IMPORT = re.compile(
+    r"^\s*import\s+com\.lookie\.oenhance\.inject\.feature\.([a-z0-9_]+)\.",
+    re.MULTILINE,
+)
+SDK_CHECK = re.compile(r"\bBuild\.VERSION\.SDK_INT\b|\bSDK_INT\b")
+INJECT_SOURCE = Path("inject/src/main/kotlin/com/lookie/oenhance/inject")
+SDK_CHECK_BOUNDARIES = {
+    INJECT_SOURCE / "host" / "HostProfile.kt",
+    INJECT_SOURCE / "feature" / "capture" / "CapturePlatformProfile.kt",
+}
 
 
 def fail(message: str) -> None:
@@ -80,6 +90,35 @@ def main() -> int:
             match = regex.search(source.read_text(encoding="utf-8"))
             if match:
                 fail(f"{source.relative_to(root)}：{reason}（{match.group(0).strip()}）")
+                failures += 1
+
+    feature_root = INJECT_SOURCE / "feature"
+    if (root / feature_root).is_dir():
+        for source in (root / feature_root).rglob("*.kt"):
+            relative = source.relative_to(root / feature_root)
+            owner = relative.parts[0] if len(relative.parts) > 1 else ""
+            text = source.read_text(encoding="utf-8")
+            for match in FEATURE_IMPORT.finditer(text):
+                target = match.group(1)
+                if target != owner:
+                    fail(
+                        f"{source.relative_to(root)}：功能包 {owner} "
+                        f"不得直接依赖 feature.{target}（{match.group(0).strip()}）"
+                    )
+                    failures += 1
+
+    inject_root = root / INJECT_SOURCE
+    if inject_root.is_dir():
+        for source in inject_root.rglob("*.kt"):
+            relative = source.relative_to(root)
+            if relative in SDK_CHECK_BOUNDARIES:
+                continue
+            match = SDK_CHECK.search(source.read_text(encoding="utf-8"))
+            if match:
+                fail(
+                    f"{relative}：Android 版本判断必须收敛到 HostProfile 或适配器档案"
+                    f"（{match.group(0)}）"
+                )
                 failures += 1
 
     if failures:
