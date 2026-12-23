@@ -27,10 +27,13 @@ import io.github.lyxnx.compose.ui.tablericons.outline.LayoutBoardSplit
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutGrid
 import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
+import io.github.lyxnx.compose.ui.tablericons.outline.Keyboard
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
+import io.github.lyxnx.compose.ui.tablericons.outline.Packages
 import io.github.lyxnx.compose.ui.tablericons.outline.Palette
 import io.github.lyxnx.compose.ui.tablericons.outline.PackageImport
 import io.github.lyxnx.compose.ui.tablericons.outline.PictureInPicture
+import io.github.lyxnx.compose.ui.tablericons.outline.Screenshot
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Settings
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
@@ -65,6 +68,9 @@ enum class AppGlyph {
     ALL_APPS_SPLIT_SCREEN,
     RECENT_SPLIT_SCREEN_OFF,
     RECENT_MEMORY_INFO,
+    CORE_PATCH,
+    SCREEN_CAPTURE,
+    XIAOBU_MATERIAL,
     SEARCH_EMPTY,
 }
 
@@ -117,5 +123,8 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.ALL_APPS_SPLIT_SCREEN -> TablerIcons.Outline.LayoutBoardSplit
         AppGlyph.RECENT_SPLIT_SCREEN_OFF -> TablerIcons.Outline.LayoutColumns
         AppGlyph.RECENT_MEMORY_INFO -> TablerIcons.Outline.Cpu
+        AppGlyph.CORE_PATCH -> TablerIcons.Outline.Packages
+        AppGlyph.SCREEN_CAPTURE -> TablerIcons.Outline.Screenshot
+        AppGlyph.XIAOBU_MATERIAL -> TablerIcons.Outline.Keyboard
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
     }

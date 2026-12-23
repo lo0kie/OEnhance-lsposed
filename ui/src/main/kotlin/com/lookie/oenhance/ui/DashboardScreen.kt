@@ -73,6 +73,7 @@ import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.menu.OverlayIconDropdownMenu
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.LocalContentColor
@@ -86,6 +87,8 @@ fun DashboardScreen(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
+    onOpenCorePatch: () -> Unit,
+    onOpenXiaobuMaterial: () -> Unit,
     onReset: () -> Unit,
     onHotReloadModule: () -> Unit,
     onExportLogs: () -> Unit,
@@ -350,6 +353,8 @@ fun DashboardScreen(
                             sections = featureSections,
                             moduleActive = moduleActive,
                             onFeatureEnabledChange = onFeatureEnabledChange,
+                            onOpenCorePatch = onOpenCorePatch,
+                            onOpenXiaobuMaterial = onOpenXiaobuMaterial,
                             contentPadding = paddingValues,
                         )
                     }
@@ -385,6 +390,8 @@ fun DashboardScreen(
                                 sections = matchingSections,
                                 moduleActive = moduleActive,
                                 onFeatureEnabledChange = onFeatureEnabledChange,
+                                onOpenCorePatch = onOpenCorePatch,
+                                onOpenXiaobuMaterial = onOpenXiaobuMaterial,
                                 contentPadding = paddingValues,
                                 showSearchResultsHeading = true,
                             )
@@ -448,6 +455,8 @@ private fun DashboardContent(
     sections: List<Pair<FeatureCategory, List<FeatureDefinition>>>,
     moduleActive: Boolean?,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
+    onOpenCorePatch: () -> Unit,
+    onOpenXiaobuMaterial: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     showSearchResultsHeading: Boolean = false,
@@ -487,6 +496,8 @@ private fun DashboardContent(
                             settings = state.settings,
                             controlsEnabled = controlsEnabled,
                             onFeatureEnabledChange = onFeatureEnabledChange,
+                            onOpenCorePatch = onOpenCorePatch,
+                            onOpenXiaobuMaterial = onOpenXiaobuMaterial,
                         )
                     }
                 }
@@ -518,9 +529,49 @@ private fun FeatureRow(
     settings: EnhancementSettings,
     controlsEnabled: Boolean,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
+    onOpenCorePatch: () -> Unit,
+    onOpenXiaobuMaterial: () -> Unit,
 ) {
     val presentation = definition.feature.presentation()
     if (definition.availability == FeatureAvailability.READY) {
+        if (definition.feature == EnhancementFeature.CORE_PATCH) {
+            ArrowPreference(
+                title = presentation.title,
+                summary = presentation.summary,
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        onOpenCorePatch()
+                    }
+                },
+            )
+            return
+        }
+        if (definition.feature == EnhancementFeature.XIAOBU_MATERIAL) {
+            ArrowPreference(
+                title = presentation.title,
+                summary = presentation.summary,
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        onOpenXiaobuMaterial()
+                    }
+                },
+            )
+            return
+        }
         SwitchPreference(
             checked = settings.isFeatureEnabled(definition.feature),
             onCheckedChange = { enabled ->
@@ -561,6 +612,8 @@ private fun FeatureCategory.title(): String =
         FeatureCategory.MULTITASKING -> I18n.get(Strings.CATEGORY_MULTITASKING)
         FeatureCategory.REMINDERS -> I18n.get(Strings.CATEGORY_REMINDERS)
         FeatureCategory.GESTURES -> I18n.get(Strings.CATEGORY_GESTURES)
+        FeatureCategory.CAPTURE -> I18n.get(Strings.CATEGORY_CAPTURE)
+        FeatureCategory.INPUT_METHOD -> I18n.get(Strings.CATEGORY_INPUT_METHOD)
         FeatureCategory.APPEARANCE -> I18n.get(Strings.CATEGORY_APPEARANCE)
     }
 
@@ -666,6 +719,27 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 title = I18n.get(Strings.FEATURE_SHOW_RECENT_MEMORY_INFO_TITLE),
                 summary = I18n.get(Strings.FEATURE_SHOW_RECENT_MEMORY_INFO_SUMMARY),
                 glyph = AppGlyph.RECENT_MEMORY_INFO,
+            )
+
+        EnhancementFeature.CORE_PATCH ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_CORE_PATCH_TITLE),
+                summary = I18n.get(Strings.FEATURE_CORE_PATCH_SUMMARY),
+                glyph = AppGlyph.CORE_PATCH,
+            )
+
+        EnhancementFeature.ALLOW_SCREEN_CAPTURE ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_ALLOW_SCREEN_CAPTURE_TITLE),
+                summary = I18n.get(Strings.FEATURE_ALLOW_SCREEN_CAPTURE_SUMMARY),
+                glyph = AppGlyph.SCREEN_CAPTURE,
+            )
+
+        EnhancementFeature.XIAOBU_MATERIAL ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_XIAOBU_MATERIAL_TITLE),
+                summary = I18n.get(Strings.FEATURE_XIAOBU_MATERIAL_SUMMARY),
+                glyph = AppGlyph.XIAOBU_MATERIAL,
             )
 
         EnhancementFeature.DARK_SPLASH ->

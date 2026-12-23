@@ -19,13 +19,19 @@ const val KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED =
     "allow_all_apps_split_screen_enabled"
 const val KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED = "remove_recent_split_screen_enabled"
 const val KEY_SHOW_RECENT_MEMORY_INFO_ENABLED = "show_recent_memory_info_enabled"
+const val KEY_ALLOW_SCREEN_CAPTURE_ENABLED = "allow_screen_capture_enabled"
+const val KEY_XIAOBU_MATERIAL_ENABLED = "xiaobu_material_enabled"
+const val KEY_XIAOBU_SMART_CORNERS_ENABLED = "xiaobu_smart_corners_enabled"
+const val KEY_XIAOBU_CUSTOM_STYLE_ENABLED = "xiaobu_custom_style_enabled"
+const val KEY_XIAOBU_STYLE_OPACITY_PERCENT = "xiaobu_style_opacity_percent"
+const val KEY_XIAOBU_STYLE_BLUR_RADIUS_PX = "xiaobu_style_blur_radius_px"
 const val KEY_UI_SCALE_PERCENT = "ui_scale_percent"
 const val KEY_FONT_SIZE_PERCENT = "font_size_percent"
 const val KEY_THEME_MODE = "theme_mode"
 const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 14
+const val CURRENT_SCHEMA_VERSION = 16
 
 const val UI_SCALE_MIN_PERCENT = 70
 const val UI_SCALE_MAX_PERCENT = 150
@@ -37,11 +43,21 @@ const val FONT_SIZE_MAX_PERCENT = 130
 const val FONT_SIZE_STEP_PERCENT = 5
 const val DEFAULT_FONT_SIZE_PERCENT = 100
 
+const val XIAOBU_STYLE_VALUE_FOLLOW_NATIVE = -1
+const val XIAOBU_STYLE_OPACITY_MIN_PERCENT = 0
+const val XIAOBU_STYLE_OPACITY_MAX_PERCENT = 100
+const val XIAOBU_STYLE_BLUR_MIN_PX = 0
+const val XIAOBU_STYLE_BLUR_MAX_PX = 300
+
 const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 const val LAUNCHER_PACKAGE = "com.android.launcher"
 const val SETTINGS_PACKAGE = "com.android.settings"
 const val PACKAGE_INSTALLER_PACKAGE = "com.android.packageinstaller"
 const val SUBSYSTEM_PACKAGE = "com.oplus.subsys"
 const val NETWORK_SERVICE_PACKAGE = "com.oplus.nas"
+const val OPLUS_SCREENSHOT_PACKAGE = "com.oplus.screenshot"
+const val OPLUS_APP_PLATFORM_PACKAGE = "com.oplus.appplatform"
+const val OPLUS_SCREEN_RECORDER_PACKAGE = "com.oplus.screenrecorder"
+const val XIAOBU_KEYBOARD_PACKAGE = "com.oplus.keyboard"
 const val SYSTEM_FRAMEWORK_SCOPE = "system"
 const val SYSTEM_FRAMEWORK_PACKAGE = "android"

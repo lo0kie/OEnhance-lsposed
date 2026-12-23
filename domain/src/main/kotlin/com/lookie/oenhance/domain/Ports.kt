@@ -2,6 +2,7 @@ package com.lookie.oenhance.domain
 
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
+import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.PlatformInfo
@@ -12,6 +13,16 @@ interface SettingsRepository {
     val settings: StateFlow<EnhancementSettings>
 
     fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean)
+
+    fun setCorePatchOption(option: CorePatchOption, enabled: Boolean)
+
+    fun setXiaobuSmartCornersEnabled(enabled: Boolean)
+
+    fun setXiaobuCustomStyleEnabled(enabled: Boolean)
+
+    fun setXiaobuStyleOpacityPercent(percent: Int)
+
+    fun setXiaobuStyleBlurRadiusPx(radiusPx: Int)
 
     fun setUiScalePercent(percent: Int)
 

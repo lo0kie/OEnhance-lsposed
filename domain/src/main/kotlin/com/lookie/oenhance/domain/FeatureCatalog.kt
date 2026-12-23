@@ -19,6 +19,11 @@ class FeatureCatalog {
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.CORE_PATCH,
+                category = FeatureCategory.INSTALLER,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.SKIP_INSTALLER_SCAN,
                 category = FeatureCategory.INSTALLER,
                 availability = FeatureAvailability.READY,
@@ -61,6 +66,16 @@ class FeatureCatalog {
             FeatureDefinition(
                 feature = EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
                 category = FeatureCategory.GESTURES,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
+                category = FeatureCategory.CAPTURE,
+                availability = FeatureAvailability.READY,
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.XIAOBU_MATERIAL,
+                category = FeatureCategory.INPUT_METHOD,
                 availability = FeatureAvailability.READY,
             ),
             FeatureDefinition(

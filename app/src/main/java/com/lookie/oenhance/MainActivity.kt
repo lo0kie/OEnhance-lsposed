@@ -111,6 +111,15 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     moduleActive = moduleActive,
                     onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
+                    onCorePatchOptionChange = container.dashboardUseCase::setCorePatchOption,
+                    onXiaobuSmartCornersChange =
+                        container.dashboardUseCase::setXiaobuSmartCornersEnabled,
+                    onXiaobuCustomStyleChange =
+                        container.dashboardUseCase::setXiaobuCustomStyleEnabled,
+                    onXiaobuStyleOpacityChange =
+                        container.dashboardUseCase::setXiaobuStyleOpacityPercent,
+                    onXiaobuStyleBlurChange =
+                        container.dashboardUseCase::setXiaobuStyleBlurRadiusPx,
                     onUiScalePercentChange = container.dashboardUseCase::setUiScalePercent,
                     onFontSizePercentChange = container.dashboardUseCase::setFontSizePercent,
                     onThemeModeChange = container.dashboardUseCase::setThemeMode,

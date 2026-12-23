@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
+import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.ThemeMode
@@ -38,6 +39,11 @@ fun AppNavigation(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
+    onCorePatchOptionChange: (CorePatchOption, Boolean) -> Unit,
+    onXiaobuSmartCornersChange: (Boolean) -> Unit,
+    onXiaobuCustomStyleChange: (Boolean) -> Unit,
+    onXiaobuStyleOpacityChange: (Int) -> Unit,
+    onXiaobuStyleBlurChange: (Int) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -54,6 +60,11 @@ fun AppNavigation(
                 state = state,
                 moduleActive = moduleActive,
                 onFeatureEnabledChange = onFeatureEnabledChange,
+                onCorePatchOptionChange = onCorePatchOptionChange,
+                onXiaobuSmartCornersChange = onXiaobuSmartCornersChange,
+                onXiaobuCustomStyleChange = onXiaobuCustomStyleChange,
+                onXiaobuStyleOpacityChange = onXiaobuStyleOpacityChange,
+                onXiaobuStyleBlurChange = onXiaobuStyleBlurChange,
                 onUiScalePercentChange = onUiScalePercentChange,
                 onFontSizePercentChange = onFontSizePercentChange,
                 onThemeModeChange = onThemeModeChange,
@@ -81,6 +92,42 @@ fun AppNavigation(
                         onReset = current.onReset,
                         onHotReloadModule = current.onHotReloadModule,
                         onExportLogs = current.onExportLogs,
+                        onOpenCorePatch = {
+                            navController.push(AppRoute.CorePatch)
+                        },
+                        onOpenXiaobuMaterial = {
+                            navController.push(AppRoute.XiaobuMaterial)
+                        },
+                    )
+                }
+                entry<AppRoute.CorePatch> {
+                    val current = parameters.value
+                    CorePatchScreen(
+                        state = current.state,
+                        moduleActive = current.moduleActive,
+                        onOptionChange = current.onCorePatchOptionChange,
+                        onBack = { navController.pop() },
+                    )
+                }
+                entry<AppRoute.XiaobuMaterial> {
+                    val current = parameters.value
+                    XiaobuMaterialScreen(
+                        state = current.state,
+                        moduleActive = current.moduleActive,
+                        onEnabledChange = { enabled ->
+                            current.onFeatureEnabledChange(
+                                EnhancementFeature.XIAOBU_MATERIAL,
+                                enabled,
+                            )
+                        },
+                        onSmartCornersChange =
+                            current.onXiaobuSmartCornersChange,
+                        onCustomStyleChange =
+                            current.onXiaobuCustomStyleChange,
+                        onStyleOpacityChange =
+                            current.onXiaobuStyleOpacityChange,
+                        onStyleBlurChange = current.onXiaobuStyleBlurChange,
+                        onBack = { navController.pop() },
                     )
                 }
             }
@@ -98,6 +145,11 @@ private data class AppRootParameters(
     val state: DashboardSnapshot,
     val moduleActive: Boolean?,
     val onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
+    val onCorePatchOptionChange: (CorePatchOption, Boolean) -> Unit,
+    val onXiaobuSmartCornersChange: (Boolean) -> Unit,
+    val onXiaobuCustomStyleChange: (Boolean) -> Unit,
+    val onXiaobuStyleOpacityChange: (Int) -> Unit,
+    val onXiaobuStyleBlurChange: (Int) -> Unit,
     val onUiScalePercentChange: (Int) -> Unit,
     val onFontSizePercentChange: (Int) -> Unit,
     val onThemeModeChange: (ThemeMode) -> Unit,
@@ -121,6 +173,8 @@ private fun AppRootShell(
     onReset: () -> Unit,
     onHotReloadModule: () -> Unit,
     onExportLogs: () -> Unit,
+    onOpenCorePatch: () -> Unit,
+    onOpenXiaobuMaterial: () -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.FEATURES) }
     val saveableStateHolder = rememberSaveableStateHolder()
@@ -175,6 +229,8 @@ private fun AppRootShell(
                                     state = state,
                                     moduleActive = moduleActive,
                                     onFeatureEnabledChange = onFeatureEnabledChange,
+                                    onOpenCorePatch = onOpenCorePatch,
+                                    onOpenXiaobuMaterial = onOpenXiaobuMaterial,
                                     onReset = onReset,
                                     onHotReloadModule = onHotReloadModule,
                                     onExportLogs = onExportLogs,

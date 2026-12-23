@@ -4,6 +4,7 @@ import android.content.Context
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguage
 import com.lookie.oenhance.contract.AppLanguageMode
+import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
 import com.lookie.oenhance.contract.DEFAULT_FONT_SIZE_PERCENT
 import com.lookie.oenhance.contract.DEFAULT_UI_SCALE_PERCENT
@@ -13,6 +14,7 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.KEY_ACCENT_COLOR
 import com.lookie.oenhance.contract.KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED
 import com.lookie.oenhance.contract.KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED
+import com.lookie.oenhance.contract.KEY_ALLOW_SCREEN_CAPTURE_ENABLED
 import com.lookie.oenhance.contract.KEY_APP_LANGUAGE
 import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
 import com.lookie.oenhance.contract.KEY_FONT_SIZE_PERCENT
@@ -27,11 +29,18 @@ import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
 import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
 import com.lookie.oenhance.contract.KEY_THEME_MODE
 import com.lookie.oenhance.contract.KEY_UI_SCALE_PERCENT
+import com.lookie.oenhance.contract.KEY_XIAOBU_CUSTOM_STYLE_ENABLED
+import com.lookie.oenhance.contract.KEY_XIAOBU_MATERIAL_ENABLED
+import com.lookie.oenhance.contract.KEY_XIAOBU_SMART_CORNERS_ENABLED
+import com.lookie.oenhance.contract.KEY_XIAOBU_STYLE_BLUR_RADIUS_PX
+import com.lookie.oenhance.contract.KEY_XIAOBU_STYLE_OPACITY_PERCENT
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.SETTINGS_PREFERENCES_NAME
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.contract.normalizeFontSizePercent
 import com.lookie.oenhance.contract.normalizeUiScalePercent
+import com.lookie.oenhance.contract.normalizeXiaobuStyleBlurRadiusPx
+import com.lookie.oenhance.contract.normalizeXiaobuStyleOpacityPercent
 import com.lookie.oenhance.domain.SettingsPublisher
 import com.lookie.oenhance.domain.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,6 +90,10 @@ class SharedPreferencesSettingsRepository(
                     KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
                     KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
+                EnhancementFeature.ALLOW_SCREEN_CAPTURE ->
+                    KEY_ALLOW_SCREEN_CAPTURE_ENABLED
+                EnhancementFeature.XIAOBU_MATERIAL ->
+                    KEY_XIAOBU_MATERIAL_ENABLED
                 else -> return
             }
         preferences
@@ -155,9 +168,115 @@ class SharedPreferencesSettingsRepository(
                         showRecentMemoryInfoEnabled = enabled,
                         schemaVersion = CURRENT_SCHEMA_VERSION,
                     )
+
+                EnhancementFeature.ALLOW_SCREEN_CAPTURE ->
+                    mutableSettings.value.copy(
+                        allowScreenCaptureEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.XIAOBU_MATERIAL ->
+                    mutableSettings.value.copy(
+                        xiaobuMaterialEnabled = enabled,
+                        schemaVersion = CURRENT_SCHEMA_VERSION,
+                    )
+
+                EnhancementFeature.CORE_PATCH ->
+                    mutableSettings.value.copy(schemaVersion = CURRENT_SCHEMA_VERSION)
             }
         publishCurrent()
         OEnhanceLog.i("设置变更：feature=$feature, enabled=$enabled")
+    }
+
+    override fun setCorePatchOption(option: CorePatchOption, enabled: Boolean) {
+        val updatedOptions =
+            mutableSettings.value.corePatchOptions.toMutableSet().apply {
+                if (enabled) {
+                    add(option)
+                } else {
+                    remove(option)
+                }
+            }.toSet()
+        preferences
+            .edit()
+            .putBoolean(option.preferenceKey, enabled)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                corePatchOptions = updatedOptions,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        publishCurrent()
+        OEnhanceLog.i("Core Patch 设置变更：option=$option, enabled=$enabled")
+    }
+
+    override fun setXiaobuSmartCornersEnabled(enabled: Boolean) {
+        preferences
+            .edit()
+            .putBoolean(KEY_XIAOBU_SMART_CORNERS_ENABLED, enabled)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                xiaobuSmartCornersEnabled = enabled,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        publishCurrent()
+        OEnhanceLog.i("小布输入法智能圆角设置变更：enabled=$enabled")
+    }
+
+    override fun setXiaobuCustomStyleEnabled(enabled: Boolean) {
+        preferences
+            .edit()
+            .putBoolean(KEY_XIAOBU_CUSTOM_STYLE_ENABLED, enabled)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                xiaobuCustomStyleEnabled = enabled,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        publishCurrent()
+        OEnhanceLog.i("小布输入法自定义样式设置变更：enabled=$enabled")
+    }
+
+    override fun setXiaobuStyleOpacityPercent(percent: Int) {
+        val normalized = normalizeXiaobuStyleOpacityPercent(percent)
+        preferences
+            .edit()
+            .putInt(KEY_XIAOBU_STYLE_OPACITY_PERCENT, normalized)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                xiaobuStyleOpacityPercent = normalized,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        publishCurrent()
+        OEnhanceLog.i(
+            "小布输入法不透明度设置变更：value=" +
+                if (normalized < 0) "follow_native" else "$normalized%",
+        )
+    }
+
+    override fun setXiaobuStyleBlurRadiusPx(radiusPx: Int) {
+        val normalized = normalizeXiaobuStyleBlurRadiusPx(radiusPx)
+        preferences
+            .edit()
+            .putInt(KEY_XIAOBU_STYLE_BLUR_RADIUS_PX, normalized)
+            .putInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION)
+            .apply()
+        mutableSettings.value =
+            mutableSettings.value.copy(
+                xiaobuStyleBlurRadiusPx = normalized,
+                schemaVersion = CURRENT_SCHEMA_VERSION,
+            )
+        publishCurrent()
+        OEnhanceLog.i(
+            "小布输入法模糊半径设置变更：value=" +
+                if (normalized < 0) "follow_native" else "$normalized px",
+        )
     }
 
     override fun setUiScalePercent(percent: Int) {
@@ -299,6 +418,40 @@ class SharedPreferencesSettingsRepository(
                         KEY_SHOW_RECENT_MEMORY_INFO_ENABLED,
                         false,
                     ),
+                allowScreenCaptureEnabled =
+                    preferences.getBoolean(
+                        KEY_ALLOW_SCREEN_CAPTURE_ENABLED,
+                        false,
+                    ),
+                corePatchOptions =
+                    CorePatchOption.entries
+                        .filter { option ->
+                            preferences.getBoolean(option.preferenceKey, false)
+                        }
+                        .toSet(),
+                xiaobuMaterialEnabled =
+                    preferences.getBoolean(KEY_XIAOBU_MATERIAL_ENABLED, false),
+                xiaobuSmartCornersEnabled =
+                    preferences.getBoolean(
+                        KEY_XIAOBU_SMART_CORNERS_ENABLED,
+                        true,
+                    ),
+                xiaobuCustomStyleEnabled =
+                    preferences.getBoolean(
+                        KEY_XIAOBU_CUSTOM_STYLE_ENABLED,
+                        true,
+                    ),
+                xiaobuStyleOpacityPercent =
+                    normalizeXiaobuStyleOpacityPercent(
+                        preferences.getInt(
+                            KEY_XIAOBU_STYLE_OPACITY_PERCENT,
+                            -1,
+                        ),
+                    ),
+                xiaobuStyleBlurRadiusPx =
+                    normalizeXiaobuStyleBlurRadiusPx(
+                        preferences.getInt(KEY_XIAOBU_STYLE_BLUR_RADIUS_PX, -1),
+                    ),
                 uiScalePercent =
                     normalizeUiScalePercent(
                         preferences.getInt(
@@ -374,6 +527,35 @@ class SharedPreferencesSettingsRepository(
                     KEY_SHOW_RECENT_MEMORY_INFO_ENABLED,
                     loaded.showRecentMemoryInfoEnabled,
                 )
+                .putBoolean(
+                    KEY_ALLOW_SCREEN_CAPTURE_ENABLED,
+                    loaded.allowScreenCaptureEnabled,
+                )
+                .putBoolean(
+                    KEY_XIAOBU_MATERIAL_ENABLED,
+                    loaded.xiaobuMaterialEnabled,
+                )
+                .putBoolean(
+                    KEY_XIAOBU_SMART_CORNERS_ENABLED,
+                    loaded.xiaobuSmartCornersEnabled,
+                )
+                .putBoolean(
+                    KEY_XIAOBU_CUSTOM_STYLE_ENABLED,
+                    loaded.xiaobuCustomStyleEnabled,
+                )
+                .putInt(
+                    KEY_XIAOBU_STYLE_OPACITY_PERCENT,
+                    loaded.xiaobuStyleOpacityPercent,
+                )
+                .putInt(
+                    KEY_XIAOBU_STYLE_BLUR_RADIUS_PX,
+                    loaded.xiaobuStyleBlurRadiusPx,
+                )
+                .apply {
+                    CorePatchOption.entries.forEach { option ->
+                        putBoolean(option.preferenceKey, loaded.isCorePatchEnabled(option))
+                    }
+                }
                 .putInt(KEY_UI_SCALE_PERCENT, loaded.uiScalePercent)
                 .putInt(KEY_FONT_SIZE_PERCENT, loaded.fontSizePercent)
                 .putString(KEY_THEME_MODE, loaded.themeMode.name)

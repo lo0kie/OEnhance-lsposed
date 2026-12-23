@@ -7,4 +7,10 @@ import kotlinx.serialization.Serializable
 sealed interface AppRoute : NavKey {
     @Serializable
     data object RootShell : AppRoute
+
+    @Serializable
+    data object CorePatch : AppRoute
+
+    @Serializable
+    data object XiaobuMaterial : AppRoute
 }

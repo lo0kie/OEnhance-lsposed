@@ -2,6 +2,7 @@ package com.lookie.oenhance.domain
 
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
+import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureAvailability
@@ -10,6 +11,8 @@ import com.lookie.oenhance.contract.PlatformInfo
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.contract.normalizeFontSizePercent
 import com.lookie.oenhance.contract.normalizeUiScalePercent
+import com.lookie.oenhance.contract.normalizeXiaobuStyleBlurRadiusPx
+import com.lookie.oenhance.contract.normalizeXiaobuStyleOpacityPercent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
@@ -48,6 +51,9 @@ class DashboardUseCaseTest {
                 EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
                 EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
+                EnhancementFeature.CORE_PATCH,
+                EnhancementFeature.ALLOW_SCREEN_CAPTURE,
+                EnhancementFeature.XIAOBU_MATERIAL,
                 EnhancementFeature.DARK_SPLASH,
                 EnhancementFeature.ICON_STYLE,
             ),
@@ -83,6 +89,11 @@ class DashboardUseCaseTest {
             requireNotNull(definitions[EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN])
         val showRecentMemoryInfo =
             requireNotNull(definitions[EnhancementFeature.SHOW_RECENT_MEMORY_INFO])
+        val corePatch = requireNotNull(definitions[EnhancementFeature.CORE_PATCH])
+        val allowScreenCapture =
+            requireNotNull(definitions[EnhancementFeature.ALLOW_SCREEN_CAPTURE])
+        val xiaobuMaterial =
+            requireNotNull(definitions[EnhancementFeature.XIAOBU_MATERIAL])
         assertEquals(FeatureAvailability.READY, clockSeconds.availability)
         assertEquals(FeatureAvailability.READY, installerScan.availability)
         assertEquals(
@@ -97,6 +108,9 @@ class DashboardUseCaseTest {
         assertEquals(FeatureAvailability.READY, allowAllAppsSplitScreen.availability)
         assertEquals(FeatureAvailability.READY, removeRecentSplitScreen.availability)
         assertEquals(FeatureAvailability.READY, showRecentMemoryInfo.availability)
+        assertEquals(FeatureAvailability.READY, corePatch.availability)
+        assertEquals(FeatureAvailability.READY, allowScreenCapture.availability)
+        assertEquals(FeatureAvailability.READY, xiaobuMaterial.availability)
         assertEquals(FeatureCategory.STATUS_BAR, clockSeconds.category)
         assertEquals(FeatureCategory.INSTALLER, installerScan.category)
         assertEquals(
@@ -114,6 +128,9 @@ class DashboardUseCaseTest {
         assertEquals(FeatureCategory.MULTITASKING, allowAllAppsSplitScreen.category)
         assertEquals(FeatureCategory.MULTITASKING, removeRecentSplitScreen.category)
         assertEquals(FeatureCategory.MULTITASKING, showRecentMemoryInfo.category)
+        assertEquals(FeatureCategory.INSTALLER, corePatch.category)
+        assertEquals(FeatureCategory.CAPTURE, allowScreenCapture.category)
+        assertEquals(FeatureCategory.INPUT_METHOD, xiaobuMaterial.category)
     }
 
     @Test
@@ -129,6 +146,40 @@ class DashboardUseCaseTest {
         useCase.setFeatureEnabled(EnhancementFeature.SKIP_INSTALLER_SCAN, true)
         assertTrue(useCase.current().settings.skipInstallerScanEnabled)
         assertTrue(useCase.current().settings.statusBarSecondsEnabled)
+    }
+
+    @Test
+    fun `core patch options update independently from capture switch`() {
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+
+        useCase.setCorePatchOption(CorePatchOption.ALLOW_DOWNGRADE, true)
+        useCase.setCorePatchOption(CorePatchOption.BYPASS_MIN_SDK, true)
+        useCase.setCorePatchOption(CorePatchOption.ALLOW_DOWNGRADE, false)
+        useCase.setFeatureEnabled(EnhancementFeature.ALLOW_SCREEN_CAPTURE, true)
+
+        val settings = useCase.current().settings
+        assertFalse(settings.isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE))
+        assertTrue(settings.isCorePatchEnabled(CorePatchOption.BYPASS_MIN_SDK))
+        assertTrue(settings.allowScreenCaptureEnabled)
+    }
+
+    @Test
+    fun `xiaobu style settings normalize and remain independent`() {
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+
+        useCase.setFeatureEnabled(EnhancementFeature.XIAOBU_MATERIAL, true)
+        useCase.setXiaobuSmartCornersEnabled(false)
+        useCase.setXiaobuCustomStyleEnabled(false)
+        useCase.setXiaobuStyleOpacityPercent(140)
+        useCase.setXiaobuStyleBlurRadiusPx(240)
+
+        val settings = useCase.current().settings
+        assertTrue(settings.xiaobuMaterialEnabled)
+        assertFalse(settings.xiaobuSmartCornersEnabled)
+        assertFalse(settings.xiaobuCustomStyleEnabled)
+        assertEquals(-1, settings.xiaobuStyleOpacityPercent)
+        assertEquals(240, settings.xiaobuStyleBlurRadiusPx)
+        assertFalse(settings.allowScreenCaptureEnabled)
     }
 
     @Test
@@ -205,8 +256,52 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
                     state.value.copy(showRecentMemoryInfoEnabled = enabled)
 
+                EnhancementFeature.ALLOW_SCREEN_CAPTURE ->
+                    state.value.copy(allowScreenCaptureEnabled = enabled)
+
+                EnhancementFeature.XIAOBU_MATERIAL ->
+                    state.value.copy(xiaobuMaterialEnabled = enabled)
+
                 else -> state.value
             }
+    }
+
+    override fun setCorePatchOption(option: CorePatchOption, enabled: Boolean) {
+        state.value =
+            state.value.copy(
+                corePatchOptions =
+                    state.value.corePatchOptions.toMutableSet().apply {
+                        if (enabled) {
+                            add(option)
+                        } else {
+                            remove(option)
+                        }
+                    }.toSet(),
+            )
+    }
+
+    override fun setXiaobuSmartCornersEnabled(enabled: Boolean) {
+        state.value = state.value.copy(xiaobuSmartCornersEnabled = enabled)
+    }
+
+    override fun setXiaobuCustomStyleEnabled(enabled: Boolean) {
+        state.value = state.value.copy(xiaobuCustomStyleEnabled = enabled)
+    }
+
+    override fun setXiaobuStyleOpacityPercent(percent: Int) {
+        state.value =
+            state.value.copy(
+                xiaobuStyleOpacityPercent =
+                    normalizeXiaobuStyleOpacityPercent(percent),
+            )
+    }
+
+    override fun setXiaobuStyleBlurRadiusPx(radiusPx: Int) {
+        state.value =
+            state.value.copy(
+                xiaobuStyleBlurRadiusPx =
+                    normalizeXiaobuStyleBlurRadiusPx(radiusPx),
+            )
     }
 
     override fun setUiScalePercent(percent: Int) {

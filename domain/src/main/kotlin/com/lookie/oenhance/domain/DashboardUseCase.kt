@@ -2,6 +2,7 @@ package com.lookie.oenhance.domain
 
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
+import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -30,6 +31,26 @@ class DashboardUseCase(
 
     fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean) {
         settingsRepository.setFeatureEnabled(feature, enabled)
+    }
+
+    fun setCorePatchOption(option: CorePatchOption, enabled: Boolean) {
+        settingsRepository.setCorePatchOption(option, enabled)
+    }
+
+    fun setXiaobuSmartCornersEnabled(enabled: Boolean) {
+        settingsRepository.setXiaobuSmartCornersEnabled(enabled)
+    }
+
+    fun setXiaobuCustomStyleEnabled(enabled: Boolean) {
+        settingsRepository.setXiaobuCustomStyleEnabled(enabled)
+    }
+
+    fun setXiaobuStyleOpacityPercent(percent: Int) {
+        settingsRepository.setXiaobuStyleOpacityPercent(percent)
+    }
+
+    fun setXiaobuStyleBlurRadiusPx(radiusPx: Int) {
+        settingsRepository.setXiaobuStyleBlurRadiusPx(radiusPx)
     }
 
     fun setUiScalePercent(percent: Int) {

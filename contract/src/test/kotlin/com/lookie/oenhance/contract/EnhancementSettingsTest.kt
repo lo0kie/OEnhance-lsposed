@@ -34,6 +34,10 @@ class EnhancementSettingsTest {
                     EnhancementSettings(removeRecentSplitScreenEnabled = true),
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO to
                     EnhancementSettings(showRecentMemoryInfoEnabled = true),
+                EnhancementFeature.ALLOW_SCREEN_CAPTURE to
+                    EnhancementSettings(allowScreenCaptureEnabled = true),
+                EnhancementFeature.XIAOBU_MATERIAL to
+                    EnhancementSettings(xiaobuMaterialEnabled = true),
             )
 
         enabledCases.forEach { (feature, settings) ->
@@ -134,6 +138,36 @@ class EnhancementSettingsTest {
     }
 
     @Test
+    fun `core patch options stay independent and default off`() {
+        val settings =
+            EnhancementSettings(
+                corePatchOptions = setOf(CorePatchOption.ALLOW_DOWNGRADE),
+            )
+
+        assertTrue(settings.isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE))
+        assertFalse(
+            settings.isCorePatchEnabled(
+                CorePatchOption.BYPASS_SIGNATURE_VERIFICATION,
+            ),
+        )
+        assertFalse(
+            EnhancementSettings().isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE),
+        )
+        assertFalse(
+            settings.isFeatureEnabled(EnhancementFeature.ALLOW_SCREEN_CAPTURE),
+        )
+    }
+
+    @Test
+    fun `core patch options use distinct persisted keys`() {
+        val keys = CorePatchOption.entries.map(CorePatchOption::preferenceKey)
+
+        assertEquals(11, CorePatchOption.entries.size)
+        assertEquals(keys.size, keys.distinct().size)
+        assertTrue(keys.all(String::isNotBlank))
+    }
+
+    @Test
     fun `appearance percentages snap to their configured ranges`() {
         assertEquals(70, normalizeUiScalePercent(10))
         assertEquals(75, normalizeUiScalePercent(73))
@@ -145,6 +179,20 @@ class EnhancementSettingsTest {
     }
 
     @Test
+    fun `xiaobu style values only accept supported ranges`() {
+
+        assertEquals(-1, normalizeXiaobuStyleOpacityPercent(-1))
+        assertEquals(0, normalizeXiaobuStyleOpacityPercent(0))
+        assertEquals(100, normalizeXiaobuStyleOpacityPercent(100))
+        assertEquals(-1, normalizeXiaobuStyleOpacityPercent(101))
+
+        assertEquals(-1, normalizeXiaobuStyleBlurRadiusPx(-2))
+        assertEquals(0, normalizeXiaobuStyleBlurRadiusPx(0))
+        assertEquals(300, normalizeXiaobuStyleBlurRadiusPx(300))
+        assertEquals(-1, normalizeXiaobuStyleBlurRadiusPx(301))
+    }
+
+    @Test
     fun `appearance defaults stay independent from enhancement switches`() {
         val settings = EnhancementSettings()
 
@@ -153,6 +201,11 @@ class EnhancementSettingsTest {
         assertEquals(ThemeMode.SYSTEM, settings.themeMode)
         assertEquals(AccentColor.SYSTEM, settings.accentColor)
         assertEquals(AppLanguageMode.SYSTEM, settings.language)
+        assertFalse(settings.xiaobuMaterialEnabled)
+        assertTrue(settings.xiaobuSmartCornersEnabled)
+        assertTrue(settings.xiaobuCustomStyleEnabled)
+        assertEquals(-1, settings.xiaobuStyleOpacityPercent)
+        assertEquals(-1, settings.xiaobuStyleBlurRadiusPx)
         assertFalse(settings.statusBarSecondsEnabled)
     }
 }
