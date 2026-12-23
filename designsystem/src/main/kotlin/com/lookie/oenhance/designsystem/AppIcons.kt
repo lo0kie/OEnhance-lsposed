@@ -21,6 +21,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
 import io.github.lyxnx.compose.ui.tablericons.outline.CircleCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.CircleDashedCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.Clock
+import io.github.lyxnx.compose.ui.tablericons.outline.Code
 import io.github.lyxnx.compose.ui.tablericons.outline.Cpu
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.EarOff
@@ -64,6 +65,7 @@ enum class AppGlyph {
     THEME_MODE,
     LANGUAGE,
     DEVICE,
+    HOOK_FRAMEWORK,
     VERSION,
     REPOSITORY,
     DARK_SPLASH,
@@ -141,6 +143,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.THEME_MODE -> TablerIcons.Outline.SunMoon
         AppGlyph.LANGUAGE -> TablerIcons.Outline.Language
         AppGlyph.DEVICE -> TablerIcons.Outline.DeviceMobile
+        AppGlyph.HOOK_FRAMEWORK -> TablerIcons.Outline.Code
         AppGlyph.VERSION -> TablerIcons.Outline.InfoCircle
         AppGlyph.REPOSITORY -> TablerIcons.Outline.BrandGithub
         AppGlyph.DARK_SPLASH -> TablerIcons.Outline.AppWindow

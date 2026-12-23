@@ -40,7 +40,6 @@ import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.ArrowRight
-import io.github.suqi8.coui.kmp.preference.AppInfoPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
@@ -114,12 +113,6 @@ fun HomeScreen(
         runtime.frameworkApiVersion
             .takeIf { api -> api >= 0 }
             ?.let { api -> "API $api" }
-    val frameworkStatus =
-        when {
-            !runtime.available -> unknown
-            runtime.moduleActive -> I18n.get(Strings.UI_MODULE_ENABLED)
-            else -> I18n.get(Strings.UI_MODULE_DISABLED)
-        }
     val channelMismatch =
         runtime.channelVersionMismatchPackages
             .takeIf { packages -> packages.isNotEmpty() }
@@ -136,7 +129,6 @@ fun HomeScreen(
             listOfNotNull(
                 frameworkName,
                 frameworkApi,
-                frameworkStatus,
                 channelMismatch,
             ).joinToString(" · ")
         }
@@ -146,7 +138,7 @@ fun HomeScreen(
         topBar = { material ->
             OEnhanceTopAppBar(
                 title = I18n.get(Strings.APP_NAME),
-                subtitle = I18n.get(Strings.APP_MODULE_DESCRIPTION),
+                subtitle = platform.appVersion.ifBlank { unknown },
                 scrollBehavior = scrollBehavior,
                 material = material,
             )
@@ -256,24 +248,10 @@ fun HomeScreen(
                     }
                 }
                 PreferenceCategory(title = I18n.get(Strings.UI_ABOUT))
-                AppInfoPreference(
-                    appName = I18n.get(Strings.APP_NAME),
-                    appVersion =
-                        platform.appVersion.ifBlank {
-                            unknown
-                        },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal =
-                                    COUILayoutGrid.CardMarginHorizontal,
-                            ),
-                )
                 SectionCard {
                     item(key = "hook_framework") {
                         PlatformInfoRow(
-                            glyph = AppGlyph.MODULE_STATUS,
+                            glyph = AppGlyph.HOOK_FRAMEWORK,
                             title = I18n.get(Strings.UI_HOOK_FRAMEWORK_TITLE),
                             summary = frameworkSummary,
                         )
