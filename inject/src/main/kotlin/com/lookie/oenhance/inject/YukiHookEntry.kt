@@ -81,6 +81,8 @@ object YukiHookEntry : YukiHookXposedModule {
             loadSystem(SystemServerSplitScreenSupportHook())
             loadSystem(SystemServerHearingSafetyHook())
             loadSystem(SystemServerScopeRestartHook())
+            loadSystem(CorePatchSystemServerHook())
+            loadSystem(CorePatchSharedUserHook())
             loadApp(LAUNCHER_PACKAGE, LauncherRecentTasksHook())
             loadApp(LAUNCHER_PACKAGE, LauncherMultiTriggerPanelHook())
             loadApp(SETTINGS_PACKAGE, SettingsClockSecondsHook())
