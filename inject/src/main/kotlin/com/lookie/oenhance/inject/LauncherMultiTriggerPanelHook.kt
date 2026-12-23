@@ -15,7 +15,6 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import java.util.concurrent.ConcurrentHashMap
-import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
@@ -49,8 +48,8 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
     @Volatile private var panelObjectRef: WeakReference<Any>? = null
 
     private val restoreLock = Any()
-    private val hiddenEntryViews = IdentityHashMap<View, Int>()
-    private val originalGeometryRects = IdentityHashMap<Any, GeometryRects>()
+    private val hiddenEntryViews = ArrayList<HiddenEntryView>()
+    private val originalGeometryRects = ArrayList<GeometryRects>()
 
     private val entryAccessors = ConcurrentHashMap<Class<*>, EntryAccessors>()
     private val backgroundRectsFields = ConcurrentHashMap<Class<*>, Field>()
@@ -76,10 +75,15 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
         val zoomOut: RectF,
     )
 
+    private data class HiddenEntryView(
+        val target: WeakReference<View>,
+        val visibility: Int,
+    )
+
     private data class GeometryRects(
-        val targetNormal: RectF,
-        val targetExpand: RectF,
-        val targetZoomOut: RectF,
+        val targetNormal: WeakReference<RectF>,
+        val targetExpand: WeakReference<RectF>,
+        val targetZoomOut: WeakReference<RectF>,
         val normal: RectF,
         val expand: RectF,
         val zoomOut: RectF,
@@ -175,6 +179,7 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
                     if (panel != null) panelObjectRef = WeakReference(panel)
                     if (panelView != null) panelRef = WeakReference(panelView)
                     if (updateEnabled() && panel != null) {
+                        pruneReleasedTargets()
                         val controllerInstance =
                             controllerField?.let { field ->
                                 runCatching { field.get(panel) }.getOrNull()
@@ -258,15 +263,12 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
         val panelViewRef = panelRef
         val panelRef = panelObjectRef
         val refresh = panelRefresh
-        val hiddenViews: List<Pair<View, Int>>
+        val hiddenViews: List<HiddenEntryView>
         val geometryRects: List<GeometryRects>
         synchronized(restoreLock) {
-            hiddenViews =
-                hiddenEntryViews.entries.map { (view, visibility) ->
-                    view to visibility
-                }
+            hiddenViews = hiddenEntryViews.toList()
             hiddenEntryViews.clear()
-            geometryRects = originalGeometryRects.values.toList()
+            geometryRects = originalGeometryRects.toList()
             originalGeometryRects.clear()
         }
         val restore =
@@ -279,18 +281,19 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
                         logFailure("刷新上滑多任务面板原生状态失败", error)
                     }
                 }
-                hiddenViews.forEach { (view, visibility) ->
+                hiddenViews.forEach { hidden ->
+                    val view = hidden.target.get() ?: return@forEach
                     try {
-                        view.visibility = visibility
+                        view.visibility = hidden.visibility
                     } catch (_: Throwable) {
                         return@forEach
                     }
                 }
                 geometryRects.forEach { snapshot ->
                     try {
-                        snapshot.targetNormal.set(snapshot.normal)
-                        snapshot.targetExpand.set(snapshot.expand)
-                        snapshot.targetZoomOut.set(snapshot.zoomOut)
+                        snapshot.targetNormal.get()?.set(snapshot.normal)
+                        snapshot.targetExpand.get()?.set(snapshot.expand)
+                        snapshot.targetZoomOut.get()?.set(snapshot.zoomOut)
                     } catch (_: Throwable) {
                         return@forEach
                     }
@@ -470,9 +473,7 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
             for (viewField in accessors.views) {
                 val view = viewField.get(entry) as? View ?: continue
                 if (view.visibility != View.GONE) {
-                synchronized(restoreLock) {
-                    hiddenEntryViews.putIfAbsent(view, view.visibility)
-                }
+                    rememberHiddenEntryView(view)
                     view.visibility = View.GONE
                     hiddenViews += 1
                 }
@@ -601,19 +602,7 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
             }
             val newExpand = RectF(entry.expand)
             val newZoomOut = RectF(entry.zoomOut)
-            synchronized(restoreLock) {
-                originalGeometryRects.putIfAbsent(
-                    entry.normal,
-                    GeometryRects(
-                        targetNormal = entry.normal,
-                        targetExpand = entry.expand,
-                        targetZoomOut = entry.zoomOut,
-                        normal = RectF(entry.normal),
-                        expand = RectF(entry.expand),
-                        zoomOut = RectF(entry.zoomOut),
-                    ),
-                )
-            }
+            rememberGeometryRects(entry)
             if (horizontal) {
                 val offset = newNormal.centerX() - oldNormal.centerX()
                 newExpand.offset(offset, 0f)
@@ -628,6 +617,55 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
             if (entry.zoomOut.copyFrom(newZoomOut)) changed = true
         }
         return changed
+    }
+
+    private fun rememberHiddenEntryView(view: View) {
+        synchronized(restoreLock) {
+            hiddenEntryViews.removeAll { entry -> entry.target.get() == null }
+            if (hiddenEntryViews.none { entry -> entry.target.get() === view }) {
+                hiddenEntryViews += HiddenEntryView(
+                    target = WeakReference(view),
+                    visibility = view.visibility,
+                )
+            }
+        }
+    }
+
+    private fun rememberGeometryRects(entry: GeometryEntry) {
+        synchronized(restoreLock) {
+            originalGeometryRects.removeAll { snapshot ->
+                snapshot.targetNormal.get() == null ||
+                    snapshot.targetExpand.get() == null ||
+                    snapshot.targetZoomOut.get() == null
+            }
+            val remembered =
+                originalGeometryRects.any { snapshot ->
+                    snapshot.targetNormal.get() === entry.normal &&
+                        snapshot.targetExpand.get() === entry.expand &&
+                        snapshot.targetZoomOut.get() === entry.zoomOut
+                }
+            if (!remembered) {
+                originalGeometryRects += GeometryRects(
+                    targetNormal = WeakReference(entry.normal),
+                    targetExpand = WeakReference(entry.expand),
+                    targetZoomOut = WeakReference(entry.zoomOut),
+                    normal = RectF(entry.normal),
+                    expand = RectF(entry.expand),
+                    zoomOut = RectF(entry.zoomOut),
+                )
+            }
+        }
+    }
+
+    private fun pruneReleasedTargets() {
+        synchronized(restoreLock) {
+            hiddenEntryViews.removeAll { entry -> entry.target.get() == null }
+            originalGeometryRects.removeAll { snapshot ->
+                snapshot.targetNormal.get() == null ||
+                    snapshot.targetExpand.get() == null ||
+                    snapshot.targetZoomOut.get() == null
+            }
+        }
     }
 
     private fun remapSplitAxis(geometry: Any, axis: Int): Int {
