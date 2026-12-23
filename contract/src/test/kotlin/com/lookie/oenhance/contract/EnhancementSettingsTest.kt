@@ -34,8 +34,14 @@ class EnhancementSettingsTest {
                     EnhancementSettings(removeRecentSplitScreenEnabled = true),
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO to
                     EnhancementSettings(showRecentMemoryInfoEnabled = true),
+                EnhancementFeature.RECENT_APP_ICON_DETAILS to
+                    EnhancementSettings(recentAppIconDetailsEnabled = true),
                 EnhancementFeature.ALLOW_SCREEN_CAPTURE to
                     EnhancementSettings(allowScreenCaptureEnabled = true),
+                EnhancementFeature.FORCE_DARK_ALL_APPS to
+                    EnhancementSettings(forceDarkAllAppsEnabled = true),
+                EnhancementFeature.DARK_SPLASH to
+                    EnhancementSettings(darkSplashEnabled = true),
                 EnhancementFeature.XIAOBU_MATERIAL to
                     EnhancementSettings(xiaobuMaterialEnabled = true),
             )
@@ -130,11 +136,18 @@ class EnhancementSettingsTest {
     fun `recent tasks switches are enabled by their own flags`() {
         val split = EnhancementSettings(removeRecentSplitScreenEnabled = true)
         val memory = EnhancementSettings(showRecentMemoryInfoEnabled = true)
+        val appDetails = EnhancementSettings(recentAppIconDetailsEnabled = true)
 
         assertTrue(split.isFeatureEnabled(EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN))
         assertFalse(split.isFeatureEnabled(EnhancementFeature.SHOW_RECENT_MEMORY_INFO))
         assertTrue(memory.isFeatureEnabled(EnhancementFeature.SHOW_RECENT_MEMORY_INFO))
         assertFalse(memory.isFeatureEnabled(EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN))
+        assertTrue(
+            appDetails.isFeatureEnabled(EnhancementFeature.RECENT_APP_ICON_DETAILS),
+        )
+        assertFalse(
+            appDetails.isFeatureEnabled(EnhancementFeature.SHOW_RECENT_MEMORY_INFO),
+        )
     }
 
     @Test
@@ -243,5 +256,6 @@ class EnhancementSettingsTest {
         assertEquals(-1, settings.xiaobuStyleOpacityPercent)
         assertEquals(-1, settings.xiaobuStyleBlurRadiusPx)
         assertFalse(settings.statusBarSecondsEnabled)
+        assertFalse(settings.darkSplashEnabled)
     }
 }

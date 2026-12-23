@@ -12,22 +12,20 @@ enum class EnhancementFeature {
     ALLOW_ALL_APPS_SPLIT_SCREEN,
     REMOVE_RECENT_SPLIT_SCREEN,
     SHOW_RECENT_MEMORY_INFO,
+    RECENT_APP_ICON_DETAILS,
     CORE_PATCH,
     ALLOW_SCREEN_CAPTURE,
+    FORCE_DARK_ALL_APPS,
     XIAOBU_MATERIAL,
     DARK_SPLASH,
     ICON_STYLE,
 }
 
 enum class FeatureCategory {
-    STATUS_BAR,
-    INSTALLER,
+    STATUS_BAR_AND_DISPLAY,
+    INSTALLER_AND_SECURITY,
     MULTITASKING,
-    REMINDERS,
-    GESTURES,
-    CAPTURE,
-    INPUT_METHOD,
-    APPEARANCE,
+    SYSTEM_BEHAVIOR,
 }
 
 enum class CorePatchOption(
@@ -66,6 +64,30 @@ enum class FeatureAvailability {
     DISABLED,
 }
 
+enum class FeatureDestination {
+    STATUS_BAR_TIME_DISPLAY,
+    THIRD_PARTY_DARK_MODE,
+    RECENT_TASK_MANAGEMENT,
+    CORE_PATCH_PAGE,
+    XIAOBU_MATERIAL_PAGE,
+}
+
+enum class LsposedScope(
+    val identifier: String,
+) {
+    SYSTEM_FRAMEWORK(SYSTEM_FRAMEWORK_SCOPE),
+    SYSTEM_UI(SYSTEM_UI_PACKAGE),
+    LAUNCHER(LAUNCHER_PACKAGE),
+    SETTINGS(SETTINGS_PACKAGE),
+    PACKAGE_INSTALLER(PACKAGE_INSTALLER_PACKAGE),
+    SUBSYSTEM(SUBSYSTEM_PACKAGE),
+    NETWORK_SERVICE(NETWORK_SERVICE_PACKAGE),
+    SCREENSHOT(OPLUS_SCREENSHOT_PACKAGE),
+    APP_PLATFORM(OPLUS_APP_PLATFORM_PACKAGE),
+    SCREEN_RECORDER(OPLUS_SCREEN_RECORDER_PACKAGE),
+    XIAOBU_KEYBOARD(XIAOBU_KEYBOARD_PACKAGE),
+}
+
 enum class ThemeMode {
     SYSTEM,
     LIGHT,
@@ -90,6 +112,9 @@ data class FeatureDefinition(
     val feature: EnhancementFeature,
     val category: FeatureCategory,
     val availability: FeatureAvailability = FeatureAvailability.PLANNED,
+    val hasInlineSwitch: Boolean = true,
+    val destination: FeatureDestination? = null,
+    val requiredScopes: Set<LsposedScope> = emptySet(),
 )
 
 data class EnhancementSettings(
@@ -104,7 +129,10 @@ data class EnhancementSettings(
     val allowAllAppsSplitScreenEnabled: Boolean = false,
     val removeRecentSplitScreenEnabled: Boolean = false,
     val showRecentMemoryInfoEnabled: Boolean = false,
+    val recentAppIconDetailsEnabled: Boolean = false,
     val allowScreenCaptureEnabled: Boolean = false,
+    val forceDarkAllAppsEnabled: Boolean = false,
+    val darkSplashEnabled: Boolean = false,
     val corePatchOptions: Set<CorePatchOption> = emptySet(),
     val xiaobuMaterialEnabled: Boolean = false,
     val xiaobuSmartCornersEnabled: Boolean = true,
@@ -139,7 +167,11 @@ data class EnhancementSettings(
                 removeRecentSplitScreenEnabled
             EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
                 showRecentMemoryInfoEnabled
+            EnhancementFeature.RECENT_APP_ICON_DETAILS ->
+                recentAppIconDetailsEnabled
             EnhancementFeature.ALLOW_SCREEN_CAPTURE -> allowScreenCaptureEnabled
+            EnhancementFeature.FORCE_DARK_ALL_APPS -> forceDarkAllAppsEnabled
+            EnhancementFeature.DARK_SPLASH -> darkSplashEnabled
             EnhancementFeature.XIAOBU_MATERIAL -> xiaobuMaterialEnabled
             else -> false
         }
@@ -174,8 +206,13 @@ data class EnhancementSettings(
                 copy(removeRecentSplitScreenEnabled = enabled)
             EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
                 copy(showRecentMemoryInfoEnabled = enabled)
+            EnhancementFeature.RECENT_APP_ICON_DETAILS ->
+                copy(recentAppIconDetailsEnabled = enabled)
             EnhancementFeature.ALLOW_SCREEN_CAPTURE ->
                 copy(allowScreenCaptureEnabled = enabled)
+            EnhancementFeature.FORCE_DARK_ALL_APPS ->
+                copy(forceDarkAllAppsEnabled = enabled)
+            EnhancementFeature.DARK_SPLASH -> copy(darkSplashEnabled = enabled)
             EnhancementFeature.XIAOBU_MATERIAL ->
                 copy(xiaobuMaterialEnabled = enabled)
             EnhancementFeature.CORE_PATCH -> this

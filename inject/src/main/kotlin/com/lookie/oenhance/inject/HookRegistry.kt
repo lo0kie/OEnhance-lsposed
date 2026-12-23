@@ -118,6 +118,12 @@ internal object HookRegistry {
             ) { SystemServerSplitScreenSupportHook() }
         registrations +=
             system(
+                feature = "force_dark_all_apps",
+                adapter = "system-dark-mode-all-apps-api33",
+                activationFeature = EnhancementFeature.FORCE_DARK_ALL_APPS,
+            ) { SystemServerForceDarkAllAppsHook() }
+        registrations +=
+            system(
                 feature = "remove_hearing_safety_reminder",
                 adapter = "system-hearing-safety-api33",
                 activationFeature = EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
@@ -156,6 +162,13 @@ internal object HookRegistry {
         registrations +=
             app(
                 packageName = LAUNCHER_PACKAGE,
+                feature = "recent_app_icon_details",
+                adapter = "launcher-recent-app-details-api33",
+                activationFeature = EnhancementFeature.RECENT_APP_ICON_DETAILS,
+            ) { LauncherRecentAppDetailsHook() }
+        registrations +=
+            app(
+                packageName = LAUNCHER_PACKAGE,
                 feature = "multi_window_launcher",
                 adapter = "launcher-multi-trigger-api33",
                 activationFeature = EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
@@ -167,6 +180,13 @@ internal object HookRegistry {
                 adapter = "settings-clock-seconds-api33",
                 activationFeature = EnhancementFeature.STATUS_BAR_SECONDS,
             ) { SettingsClockSecondsHook() }
+        registrations +=
+            app(
+                packageName = SETTINGS_PACKAGE,
+                feature = "force_dark_all_apps",
+                adapter = "settings-dark-mode-all-apps-api33",
+                activationFeature = EnhancementFeature.FORCE_DARK_ALL_APPS,
+            ) { SettingsForceDarkAllAppsHook() }
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
@@ -188,6 +208,13 @@ internal object HookRegistry {
                 adapter = "system-ui-hearing-safety-api33",
                 activationFeature = EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
             ) { SystemUiHearingSafetyHook() }
+        registrations +=
+            app(
+                packageName = SYSTEM_UI_PACKAGE,
+                feature = "dark_splash",
+                adapter = "system-ui-dark-splash-api33",
+                activationFeature = EnhancementFeature.DARK_SPLASH,
+            ) { SystemUiDarkSplashHook() }
         registrations +=
             app(
                 packageName = PACKAGE_INSTALLER_PACKAGE,

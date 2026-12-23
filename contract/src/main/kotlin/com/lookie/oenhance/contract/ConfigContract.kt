@@ -19,7 +19,10 @@ const val KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED =
     "allow_all_apps_split_screen_enabled"
 const val KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED = "remove_recent_split_screen_enabled"
 const val KEY_SHOW_RECENT_MEMORY_INFO_ENABLED = "show_recent_memory_info_enabled"
+const val KEY_RECENT_APP_ICON_DETAILS_ENABLED = "recent_app_icon_details_enabled"
 const val KEY_ALLOW_SCREEN_CAPTURE_ENABLED = "allow_screen_capture_enabled"
+const val KEY_FORCE_DARK_ALL_APPS_ENABLED = "force_dark_all_apps_enabled"
+const val KEY_DARK_SPLASH_ENABLED = "dark_splash_enabled"
 const val KEY_XIAOBU_MATERIAL_ENABLED = "xiaobu_material_enabled"
 const val KEY_XIAOBU_SMART_CORNERS_ENABLED = "xiaobu_smart_corners_enabled"
 const val KEY_XIAOBU_CUSTOM_STYLE_ENABLED = "xiaobu_custom_style_enabled"
@@ -31,7 +34,7 @@ const val KEY_THEME_MODE = "theme_mode"
 const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 16
+const val CURRENT_SCHEMA_VERSION = 18
 
 const val UI_SCALE_MIN_PERCENT = 70
 const val UI_SCALE_MAX_PERCENT = 150

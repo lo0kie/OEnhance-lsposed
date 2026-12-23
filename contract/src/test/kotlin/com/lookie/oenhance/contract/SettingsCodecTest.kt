@@ -32,7 +32,9 @@ class SettingsCodecTest {
         val original =
             EnhancementSettings(
                 statusBarSecondsEnabled = true,
+                recentAppIconDetailsEnabled = true,
                 allowScreenCaptureEnabled = true,
+                darkSplashEnabled = true,
                 corePatchOptions =
                     setOf(
                         CorePatchOption.ALLOW_SIGNATURE_MISMATCH,

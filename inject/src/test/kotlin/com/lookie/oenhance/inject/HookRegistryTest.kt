@@ -1,7 +1,9 @@
 package com.lookie.oenhance.inject
 
+import com.highcapable.yukihookapi.annotation.xposed.YukiHookLibXposedEntry
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
+import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
@@ -10,10 +12,26 @@ import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
 import com.lookie.oenhance.contract.XIAOBU_KEYBOARD_PACKAGE
 import com.lookie.oenhance.inject.host.ComponentVersion
 import com.lookie.oenhance.inject.host.HostProfile
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HookRegistryTest {
+    @Test
+    fun `static module scopes cover every declared feature scope`() {
+        val entry =
+            requireNotNull(
+                YukiHookEntry::class.java.getAnnotation(
+                    YukiHookLibXposedEntry::class.java,
+                ),
+            )
+
+        assertEquals(
+            LsposedScope.entries.map { scope -> scope.identifier }.toSet(),
+            entry.scope.toSet(),
+        )
+    }
+
     @Test
     fun `system server selects api37 capture adapter and core patch installers`() {
         val plan = HookRegistry.plan(profile("android", "system", 37))
@@ -82,12 +100,49 @@ class HookRegistryTest {
             launcher.registrations.single {
                 it.specification.featureId == "launcher_recent_tasks"
             }
+        val recentAppDetails =
+            launcher.registrations.single {
+                it.specification.featureId == "recent_app_icon_details"
+            }
 
         assertTrue(scopeRestart.specification.alwaysActive)
         assertTrue(
             recentMemory.specification.activationFeature ==
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
         )
+        assertTrue(
+            recentAppDetails.specification.activationFeature ==
+                EnhancementFeature.RECENT_APP_ICON_DETAILS,
+        )
+    }
+
+    @Test
+    fun `settings dark mode list follows the all apps dark feature`() {
+        val settings = HookRegistry.plan(profile(SETTINGS_PACKAGE, "app", 37))
+        val darkModeList =
+            settings.registrations.single {
+                it.specification.adapterId == "settings-dark-mode-all-apps-api33"
+            }
+
+        assertTrue(
+            darkModeList.specification.activationFeature ==
+                EnhancementFeature.FORCE_DARK_ALL_APPS,
+        )
+    }
+
+    @Test
+    fun `system ui dark splash uses its own switch and process scope`() {
+        val systemUi = HookRegistry.plan(profile(SYSTEM_UI_PACKAGE, "app", 37))
+        val darkSplash =
+            systemUi.registrations.single {
+                it.specification.adapterId == "system-ui-dark-splash-api33"
+            }
+
+        assertTrue(
+            darkSplash.specification.activationFeature ==
+                EnhancementFeature.DARK_SPLASH,
+        )
+        assertTrue(darkSplash.processScope == HookProcessScope.App(SYSTEM_UI_PACKAGE))
     }
 
     private fun profile(

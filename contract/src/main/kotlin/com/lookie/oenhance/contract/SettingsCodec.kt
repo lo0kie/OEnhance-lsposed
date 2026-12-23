@@ -85,8 +85,17 @@ object SettingsCodec {
                     KEY_SHOW_RECENT_MEMORY_INFO_ENABLED,
                     false,
                 ),
+            recentAppIconDetailsEnabled =
+                source.getBoolean(
+                    KEY_RECENT_APP_ICON_DETAILS_ENABLED,
+                    false,
+                ),
             allowScreenCaptureEnabled =
                 source.getBoolean(KEY_ALLOW_SCREEN_CAPTURE_ENABLED, false),
+            forceDarkAllAppsEnabled =
+                source.getBoolean(KEY_FORCE_DARK_ALL_APPS_ENABLED, false),
+            darkSplashEnabled =
+                source.getBoolean(KEY_DARK_SPLASH_ENABLED, false),
             corePatchOptions =
                 CorePatchOption.entries
                     .filter { option ->
@@ -147,8 +156,14 @@ object SettingsCodec {
                     normalized.removeRecentSplitScreenEnabled,
                 KEY_SHOW_RECENT_MEMORY_INFO_ENABLED to
                     normalized.showRecentMemoryInfoEnabled,
+                KEY_RECENT_APP_ICON_DETAILS_ENABLED to
+                    normalized.recentAppIconDetailsEnabled,
                 KEY_ALLOW_SCREEN_CAPTURE_ENABLED to
                     normalized.allowScreenCaptureEnabled,
+                KEY_FORCE_DARK_ALL_APPS_ENABLED to
+                    normalized.forceDarkAllAppsEnabled,
+                KEY_DARK_SPLASH_ENABLED to
+                    normalized.darkSplashEnabled,
                 KEY_XIAOBU_MATERIAL_ENABLED to normalized.xiaobuMaterialEnabled,
                 KEY_XIAOBU_SMART_CORNERS_ENABLED to
                     normalized.xiaobuSmartCornersEnabled,

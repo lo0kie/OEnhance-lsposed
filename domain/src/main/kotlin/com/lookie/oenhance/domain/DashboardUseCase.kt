@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.map
 class DashboardUseCase(
     private val settingsRepository: SettingsRepository,
     private val platformInspector: PlatformInspector,
+    private val moduleScopeSource: ModuleScopeSource,
     private val featureCatalog: FeatureCatalog = FeatureCatalog(),
 ) {
     private val platform by lazy { platformInspector.inspect() }
@@ -29,21 +30,31 @@ class DashboardUseCase(
     fun current(): DashboardSnapshot =
         snapshot(settingsRepository.settings.value)
 
-    fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean) {
-        settingsRepository.setFeatureEnabled(feature, enabled)
-    }
+    fun setFeatureEnabled(
+        feature: EnhancementFeature,
+        enabled: Boolean,
+    ): FeatureMutationResult =
+        applyFeatureEnable(feature, enabled) {
+            settingsRepository.setFeatureEnabled(feature, enabled)
+        }
 
-    fun setCorePatchOption(option: CorePatchOption, enabled: Boolean) {
-        settingsRepository.setCorePatchOption(option, enabled)
-    }
+    fun setCorePatchOption(
+        option: CorePatchOption,
+        enabled: Boolean,
+    ): FeatureMutationResult =
+        applyFeatureEnable(EnhancementFeature.CORE_PATCH, enabled) {
+            settingsRepository.setCorePatchOption(option, enabled)
+        }
 
-    fun setXiaobuSmartCornersEnabled(enabled: Boolean) {
-        settingsRepository.setXiaobuSmartCornersEnabled(enabled)
-    }
+    fun setXiaobuSmartCornersEnabled(enabled: Boolean): FeatureMutationResult =
+        applyFeatureEnable(EnhancementFeature.XIAOBU_MATERIAL, enabled) {
+            settingsRepository.setXiaobuSmartCornersEnabled(enabled)
+        }
 
-    fun setXiaobuCustomStyleEnabled(enabled: Boolean) {
-        settingsRepository.setXiaobuCustomStyleEnabled(enabled)
-    }
+    fun setXiaobuCustomStyleEnabled(enabled: Boolean): FeatureMutationResult =
+        applyFeatureEnable(EnhancementFeature.XIAOBU_MATERIAL, enabled) {
+            settingsRepository.setXiaobuCustomStyleEnabled(enabled)
+        }
 
     fun setXiaobuStyleOpacityPercent(percent: Int) {
         settingsRepository.setXiaobuStyleOpacityPercent(percent)
@@ -75,6 +86,49 @@ class DashboardUseCase(
 
     fun reset() {
         settingsRepository.reset()
+    }
+
+    private inline fun applyFeatureEnable(
+        feature: EnhancementFeature,
+        enabled: Boolean,
+        applyChange: () -> Unit,
+    ): FeatureMutationResult {
+        if (enabled) {
+            val requiredScopes =
+                features
+                    .first { definition -> definition.feature == feature }
+                    .requiredScopes
+            if (requiredScopes.isNotEmpty()) {
+                val snapshot =
+                    runCatching { moduleScopeSource.read() }
+                        .getOrElse { error ->
+                            OEnhanceLog.w(
+                                "读取 YukiHook 模块作用域失败：${feature.name}",
+                                error,
+                            )
+                            return FeatureMutationResult.ScopeQueryUnavailable
+                        }
+                if (!snapshot.available) {
+                    OEnhanceLog.w(
+                        "拒绝启用 ${feature.name}：YukiHook 无法读取当前模块作用域",
+                    )
+                    return FeatureMutationResult.ScopeQueryUnavailable
+                }
+                val missingScopes =
+                    requiredScopes.filterNot { scope ->
+                        scope in snapshot.selectedScopes
+                    }.toSet()
+                if (missingScopes.isNotEmpty()) {
+                    OEnhanceLog.w(
+                        "拒绝启用 ${feature.name}：缺少作用域 " +
+                            missingScopes.joinToString { it.identifier },
+                    )
+                    return FeatureMutationResult.MissingScopes(missingScopes)
+                }
+            }
+        }
+        applyChange()
+        return FeatureMutationResult.Applied
     }
 
     private fun snapshot(settings: com.lookie.oenhance.contract.EnhancementSettings): DashboardSnapshot =

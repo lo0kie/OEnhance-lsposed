@@ -7,6 +7,7 @@ import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureAvailability
 import com.lookie.oenhance.contract.FeatureCategory
+import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.PlatformInfo
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.contract.normalizeFontSizePercent
@@ -22,6 +23,13 @@ import org.junit.Test
 
 class DashboardUseCaseTest {
     private val repository = FakeSettingsRepository()
+    private val allScopes =
+        ModuleScopeSource {
+            ModuleScopeSnapshot(
+                available = true,
+                selectedScopes = LsposedScope.entries.toSet(),
+            )
+        }
     private val platform =
         PlatformInfo(
             manufacturer = "OnePlus",
@@ -51,8 +59,10 @@ class DashboardUseCaseTest {
                 EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
                 EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
+                EnhancementFeature.RECENT_APP_ICON_DETAILS,
                 EnhancementFeature.CORE_PATCH,
                 EnhancementFeature.ALLOW_SCREEN_CAPTURE,
+                EnhancementFeature.FORCE_DARK_ALL_APPS,
                 EnhancementFeature.XIAOBU_MATERIAL,
                 EnhancementFeature.DARK_SPLASH,
                 EnhancementFeature.ICON_STYLE,
@@ -89,9 +99,13 @@ class DashboardUseCaseTest {
             requireNotNull(definitions[EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN])
         val showRecentMemoryInfo =
             requireNotNull(definitions[EnhancementFeature.SHOW_RECENT_MEMORY_INFO])
+        val recentAppIconDetails =
+            requireNotNull(definitions[EnhancementFeature.RECENT_APP_ICON_DETAILS])
         val corePatch = requireNotNull(definitions[EnhancementFeature.CORE_PATCH])
         val allowScreenCapture =
             requireNotNull(definitions[EnhancementFeature.ALLOW_SCREEN_CAPTURE])
+        val forceDarkAllApps =
+            requireNotNull(definitions[EnhancementFeature.FORCE_DARK_ALL_APPS])
         val xiaobuMaterial =
             requireNotNull(definitions[EnhancementFeature.XIAOBU_MATERIAL])
         assertEquals(FeatureAvailability.READY, clockSeconds.availability)
@@ -108,19 +122,36 @@ class DashboardUseCaseTest {
         assertEquals(FeatureAvailability.READY, allowAllAppsSplitScreen.availability)
         assertEquals(FeatureAvailability.READY, removeRecentSplitScreen.availability)
         assertEquals(FeatureAvailability.READY, showRecentMemoryInfo.availability)
+        assertEquals(FeatureAvailability.READY, recentAppIconDetails.availability)
         assertEquals(FeatureAvailability.READY, corePatch.availability)
         assertEquals(FeatureAvailability.READY, allowScreenCapture.availability)
+        assertEquals(FeatureAvailability.READY, forceDarkAllApps.availability)
         assertEquals(FeatureAvailability.READY, xiaobuMaterial.availability)
-        assertEquals(FeatureCategory.STATUS_BAR, clockSeconds.category)
-        assertEquals(FeatureCategory.INSTALLER, installerScan.category)
         assertEquals(
-            FeatureCategory.INSTALLER,
+            FeatureCategory.STATUS_BAR_AND_DISPLAY,
+            clockSeconds.category,
+        )
+        assertEquals(
+            FeatureCategory.INSTALLER_AND_SECURITY,
+            installerScan.category,
+        )
+        assertEquals(
+            FeatureCategory.INSTALLER_AND_SECURITY,
             removeInstallerDowngradeRestriction.category,
         )
-        assertEquals(FeatureCategory.STATUS_BAR, networkSpeedRefresh.category)
-        assertEquals(FeatureCategory.REMINDERS, removeHearingSafetyReminder.category)
-        assertEquals(FeatureCategory.REMINDERS, removeVpnWarning.category)
-        assertEquals(FeatureCategory.GESTURES, disableThreeFingerAiMemory.category)
+        assertEquals(
+            FeatureCategory.STATUS_BAR_AND_DISPLAY,
+            networkSpeedRefresh.category,
+        )
+        assertEquals(
+            FeatureCategory.SYSTEM_BEHAVIOR,
+            removeHearingSafetyReminder.category,
+        )
+        assertEquals(FeatureCategory.SYSTEM_BEHAVIOR, removeVpnWarning.category)
+        assertEquals(
+            FeatureCategory.SYSTEM_BEHAVIOR,
+            disableThreeFingerAiMemory.category,
+        )
         assertEquals(
             FeatureCategory.MULTITASKING,
             allowAllAppsFloatingWindow.category,
@@ -128,14 +159,25 @@ class DashboardUseCaseTest {
         assertEquals(FeatureCategory.MULTITASKING, allowAllAppsSplitScreen.category)
         assertEquals(FeatureCategory.MULTITASKING, removeRecentSplitScreen.category)
         assertEquals(FeatureCategory.MULTITASKING, showRecentMemoryInfo.category)
-        assertEquals(FeatureCategory.INSTALLER, corePatch.category)
-        assertEquals(FeatureCategory.CAPTURE, allowScreenCapture.category)
-        assertEquals(FeatureCategory.INPUT_METHOD, xiaobuMaterial.category)
+        assertEquals(FeatureCategory.MULTITASKING, recentAppIconDetails.category)
+        assertEquals(
+            FeatureCategory.INSTALLER_AND_SECURITY,
+            corePatch.category,
+        )
+        assertEquals(
+            FeatureCategory.INSTALLER_AND_SECURITY,
+            allowScreenCapture.category,
+        )
+        assertEquals(
+            FeatureCategory.STATUS_BAR_AND_DISPLAY,
+            forceDarkAllApps.category,
+        )
+        assertEquals(FeatureCategory.SYSTEM_BEHAVIOR, xiaobuMaterial.category)
     }
 
     @Test
     fun `feature toggles update settings and effective state`() {
-        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform }, allScopes)
 
         useCase.setFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS, true)
         assertTrue(useCase.current().settings.statusBarSecondsEnabled)
@@ -149,8 +191,98 @@ class DashboardUseCaseTest {
     }
 
     @Test
+    fun `missing scopes block enabling without changing settings`() {
+        val useCase =
+            DashboardUseCase(
+                repository,
+                PlatformInspector { platform },
+                ModuleScopeSource {
+                    ModuleScopeSnapshot(
+                        available = true,
+                        selectedScopes = setOf(LsposedScope.SYSTEM_UI),
+                    )
+                },
+            )
+
+        val result =
+            useCase.setFeatureEnabled(
+                EnhancementFeature.STATUS_BAR_SECONDS,
+                true,
+            )
+
+        assertEquals(
+            FeatureMutationResult.MissingScopes(setOf(LsposedScope.SETTINGS)),
+            result,
+        )
+        assertFalse(useCase.current().settings.statusBarSecondsEnabled)
+    }
+
+    @Test
+    fun `unavailable scope query blocks enabling but never blocks disabling`() {
+        val useCase =
+            DashboardUseCase(
+                repository,
+                PlatformInspector { platform },
+                ModuleScopeSource { ModuleScopeSnapshot.unavailable },
+            )
+        assertEquals(
+            FeatureMutationResult.ScopeQueryUnavailable,
+            useCase.setFeatureEnabled(
+                EnhancementFeature.STATUS_BAR_SECONDS,
+                true,
+            ),
+        )
+        assertFalse(useCase.current().settings.statusBarSecondsEnabled)
+
+        val allowedUseCase =
+            DashboardUseCase(
+                repository,
+                PlatformInspector { platform },
+                allScopes,
+            )
+        assertEquals(
+            FeatureMutationResult.Applied,
+            allowedUseCase.setFeatureEnabled(
+                EnhancementFeature.STATUS_BAR_SECONDS,
+                true,
+            ),
+        )
+        assertEquals(
+            FeatureMutationResult.Applied,
+            useCase.setFeatureEnabled(
+                EnhancementFeature.STATUS_BAR_SECONDS,
+                false,
+            ),
+        )
+        assertFalse(useCase.current().settings.statusBarSecondsEnabled)
+    }
+
+    @Test
+    fun `core patch options use the core patch feature scopes`() {
+        val useCase =
+            DashboardUseCase(
+                repository,
+                PlatformInspector { platform },
+                ModuleScopeSource {
+                    ModuleScopeSnapshot(
+                        available = true,
+                        selectedScopes = setOf(LsposedScope.SETTINGS),
+                    )
+                },
+            )
+
+        assertEquals(
+            FeatureMutationResult.MissingScopes(setOf(LsposedScope.SYSTEM_FRAMEWORK)),
+            useCase.setCorePatchOption(CorePatchOption.ALLOW_DOWNGRADE, true),
+        )
+        assertFalse(
+            useCase.current().settings.isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE),
+        )
+    }
+
+    @Test
     fun `core patch options update independently from capture switch`() {
-        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform }, allScopes)
 
         useCase.setCorePatchOption(CorePatchOption.ALLOW_DOWNGRADE, true)
         useCase.setCorePatchOption(CorePatchOption.BYPASS_MIN_SDK, true)
@@ -165,7 +297,7 @@ class DashboardUseCaseTest {
 
     @Test
     fun `snapshot counts enabled ready features including core patch`() {
-        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform }, allScopes)
 
         assertEquals(
             FeatureCatalog().all().count { definition ->
@@ -183,7 +315,7 @@ class DashboardUseCaseTest {
 
     @Test
     fun `xiaobu style settings normalize and remain independent`() {
-        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform }, allScopes)
 
         useCase.setFeatureEnabled(EnhancementFeature.XIAOBU_MATERIAL, true)
         useCase.setXiaobuSmartCornersEnabled(false)
@@ -202,7 +334,7 @@ class DashboardUseCaseTest {
 
     @Test
     fun `appearance settings update without changing feature switches`() {
-        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform }, allScopes)
 
         useCase.setUiScalePercent(115)
         useCase.setFontSizePercent(120)
@@ -221,7 +353,7 @@ class DashboardUseCaseTest {
 
     @Test
     fun `reset restores appearance defaults`() {
-        val useCase = DashboardUseCase(repository, PlatformInspector { platform })
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform }, allScopes)
         useCase.setThemeMode(ThemeMode.DARK)
         useCase.setAccentColor(AccentColor.PINK)
         useCase.setLanguage(AppLanguageMode.ZH_CN)
@@ -274,8 +406,14 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
                     state.value.copy(showRecentMemoryInfoEnabled = enabled)
 
+                EnhancementFeature.RECENT_APP_ICON_DETAILS ->
+                    state.value.copy(recentAppIconDetailsEnabled = enabled)
+
                 EnhancementFeature.ALLOW_SCREEN_CAPTURE ->
                     state.value.copy(allowScreenCaptureEnabled = enabled)
+
+                EnhancementFeature.FORCE_DARK_ALL_APPS ->
+                    state.value.copy(forceDarkAllAppsEnabled = enabled)
 
                 EnhancementFeature.XIAOBU_MATERIAL ->
                     state.value.copy(xiaobuMaterialEnabled = enabled)
