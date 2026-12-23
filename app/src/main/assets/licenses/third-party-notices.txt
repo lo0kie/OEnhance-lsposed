@@ -1,0 +1,44 @@
+OEnhance third-party notices
+============================
+
+This file records the third-party components included in the OEnhance APK
+whose artifacts are distributed under the Apache License, Version 2.0.
+The full license text is provided in licenses/apache-2.0.txt.
+Copyright and attribution rights remain with the respective authors and
+contributors. The inspected upstream artifacts and source tags do not
+contain a separate NOTICE file.
+
+COUI 2.3.0
+----------
+Direct artifacts:
+  io.github.suqi8.coui.kmp:coui-blur-android:2.3.0
+  io.github.suqi8.coui.kmp:coui-ui-android:2.3.0
+  io.github.suqi8.coui.kmp:coui-preference-android:2.3.0
+  io.github.suqi8.coui.kmp:coui-nav-android:2.3.0
+The transitive COUI core, squircle and shader modules resolve to the same
+2.3.0 license family.
+Source: https://github.com/suqi8/coui
+License: Apache License 2.0
+
+YukiHook API 1.5.2
+------------------
+Artifacts include the YukiHook runtime and core components resolved by
+the build.
+Source: https://github.com/HighCapable/YukiHook
+License: Apache License 2.0
+
+Compose Tabler Icons 3.52.0
+---------------------------
+Artifact: io.github.lyxnx.compose.ui:tabler-icons-android:3.52.0
+Artifact source: https://github.com/Lyxnx/mosaic
+Artifact license: Apache License 2.0, as declared by its Maven POM
+
+The icon designs originate from Tabler Icons:
+Source: https://github.com/tabler/tabler-icons
+License: MIT
+The MIT text is also distributed in the APK as tabler-license.txt.
+
+Other Apache-2.0 components
+---------------------------
+AndroidX, Jetpack Compose, Kotlin and other declared dependencies retain
+the license and attribution files supplied by their published artifacts.

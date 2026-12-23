@@ -1,0 +1,35 @@
+# 上游参考与来源说明
+
+OEnhance 的原创代码按仓库根目录的 MIT 许可证分发。下面记录功能开发时用于核对宿主行为、开关语义和目标接口的项目。本仓库与这些项目的作者或维护者没有隶属或背书关系。
+
+这些项目用于确认公开可观察的行为、类与方法入口、调用关系和兼容性边界。对应功能按 OEnhance 的 YukiHook、远程设置和日志架构另行实现；本仓库没有把上游源码、资源或提交历史并入自己的源码树，也没有将上游项目声称为 OEnhance 的一部分。
+
+## Core Patch N
+
+- 上游：<https://github.com/LSPosed/CorePatch>
+- 对照提交：[`1c5d820185331bef5996b4c9b2c889856273e452`](https://github.com/LSPosed/CorePatch/commit/1c5d820185331bef5996b4c9b2c889856273e452)（Core Patch N 1.1）
+- 上游自有源码许可：该提交的 `README.md` 声明 GPL-2.0，但仓库当时未提供 LICENSE 文件，README 也未写明 `only` 或 `or-later`；本说明不替上游补充版本范围。
+- 参考范围：安装限制、APK 签名验证、旧签名沿用、共享用户签名兼容、隐藏 API、安装验证代理与开发者验证等能力的开关语义，以及 package manager 服务中的目标入口和触发顺序。
+- 本仓库实现：`CorePatchSystemServerHook`、`CorePatchSharedUserHook` 及其契约、设置页和文案。代码使用本项目的 YukiHook 生命周期、偏好设置读取、实时开关、失败回退和日志设施实现，不包含上游源码文件。
+
+## screenshot
+
+- 上游：<https://github.com/muort521/screenshot>
+- 对照提交：[`c23626c141f1c81f88999fe322c3b1f4989b61f5`](https://github.com/muort521/screenshot/commit/c23626c141f1c81f88999fe322c3b1f4989b61f5)（3.1.6）
+- 上游自有源码许可：检查该提交时，仓库未提供许可证文件或明确的许可声明。仓库内 `gradlew` 文件头中的 Apache-2.0 声明属于 Gradle Wrapper 样板，不代表项目自有源码的许可。
+- 参考范围：受保护窗口、安全图层、硬件缓冲区、截屏参数和最近任务缩略图链路中需要解除的截图与录屏限制。
+- 本仓库实现：`ScreenCaptureHooks.kt` 中的 `ScreenCaptureSystemServerHook`、`ScreenCaptureClientHook`，以及截屏录屏应用端 Hook。相应入口依据 Android 与 ColorOS 接口事实独立实现，目标点与上游观察一致；本仓库没有复制上游源码或资源。
+
+## XiaobuIME-Material
+
+- 上游：<https://github.com/TendernessGreed/XiaobuIME-Material>
+- 对照提交：[`49480a232e9e12f92bba111081c34d07eba788f4`](https://github.com/TendernessGreed/XiaobuIME-Material/commit/49480a232e9e12f92bba111081c34d07eba788f4)
+- 上游自有源码许可：GPL-3.0-only
+- 参考范围：小布输入法通透材质的宿主接口、材质参数入口、圆角和样式覆盖行为。
+- 本仓库实现：`XiaobuMaterialHook`、`XiaobuMaterialPolicy` 及设置页。代码按本项目的模块入口、远程设置、缓存和原生回退方式实现，没有复制上游 Kotlin、Java 或资源文件。
+
+## 第三方依赖
+
+COUI 2.3.0、YukiHook API 1.5.2 与 `tabler-icons-android:3.52.0` 等第三方制品遵循 Apache-2.0。APK 在 `assets/licenses/apache-2.0.txt` 随包提供许可证全文，并在 `assets/licenses/third-party-notices.txt` 记录组件、来源和 NOTICE 信息。
+
+Tabler 的许可需要区分两层：上游 [Tabler Icons](https://github.com/tabler/tabler-icons) 图标设计使用 MIT，APK 根目录保留其 `tabler-license.txt`；本项目实际声明依赖的 Compose 制品 `io.github.lyxnx.compose.ui:tabler-icons-android:3.52.0` 在其 POM 中声明 Apache-2.0，因此同时随包提供 Apache-2.0 全文。AndroidX 等其余依赖仍遵循其发布制品附带的许可文件。

@@ -18,6 +18,9 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 - 禁止三指上滑唤起小布记忆与内容采集，不影响三指截屏等其他三指手势
 - 允许所有应用浮窗：解除 ColorOS 浮窗兼容名单限制，让原本不支持的应用也能以自由浮窗打开
 - 允许所有应用分屏：解除 ColorOS 分屏兼容名单与尺寸限制，让原本不支持的应用也能进入分屏
+- 核心破解 N：通过独立设置页管理降级安装、最低 SDK、签名校验、验证代理、隐藏 API 等十一个开关
+- 反禁用截屏录屏：用一个总开关放行受保护窗口、图层截屏标记与最近任务缩略图
+- 小布输入法通透材质：为全部应用启用原生通透材质，提供智能圆角、不透明度与模糊半径
 - 右上角菜单可手动热重载已注入宿主：逐个进程调用 YukiHook HotReload 并反馈成功数量；旧的系统框架重启逻辑保留为迁移兜底，当前不提供菜单入口
 - 通过 YukiHook preferences 同步设置，切换功能开关后无需重新构建模块
 - 设备、系统和模块信息展示
@@ -29,14 +32,14 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 
 - 目标平台：ColorOS / Android 13 及以上；当前 Hook 入口按 OnePlus 15（PLK110）/ ColorOS 17.0.2.301 适配
 - LSPosed API：101 至 102
-- LSPosed 作用域：`system`（系统框架）、`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`
+- LSPosed 推荐作用域：`system`（系统框架）、`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`
 - 指令集：`arm64-v8a`
 
 ## 安装
 
 1. 从 [Releases](https://github.com/lo0kie/OEnhance-lsposed/releases) 下载并安装 APK
 2. 在 LSPosed 管理器中启用 `OEnhance`
-3. 作用域勾选 `系统框架`、`系统界面`、`设置`、`软件包安装程序`、`子系统服务框架` 和 `网络服务`
+3. 勾选推荐作用域；截屏录屏与输入法材质分别需要 `com.oplus.screenshot` 等系统截屏组件及 `com.oplus.keyboard`
 4. 首次启用时需让各宿主自然重新加载一次模块；之后支持自动热重载，也可在右上角菜单手动触发
 5. 从 LSPosed 管理器打开模块设置页，开启需要的功能开关
 
@@ -83,4 +86,8 @@ app → contract / domain / data / platform / inject / designsystem / ui
 
 ## 许可
 
-[MIT](LICENSE)。界面组件库为 [COUI](https://github.com/suqi8/coui)，图标为 [Tabler Icons](https://github.com/tabler/tabler-icons)。
+OEnhance 原创代码使用 [MIT](LICENSE)。界面组件库为 [COUI](https://github.com/suqi8/coui)（2.3.0，Apache-2.0），Hook 框架为 [YukiHook](https://github.com/HighCapable/YukiHook)（API 1.5.2，Apache-2.0）。
+
+Tabler 的许可需要区分图标设计与本项目实际使用的 Compose 制品：上游 [Tabler Icons](https://github.com/tabler/tabler-icons) 图标设计使用 MIT；`tabler-icons-android:3.52.0` 的 POM 声明 Apache-2.0。两者对应文本均随 APK 分发。COUI、YukiHook 与 Tabler Compose 制品的 Apache-2.0 全文及第三方 NOTICE 位于 APK 的 `assets/licenses/`。
+
+部分功能的宿主接口与行为参考了公开的开源项目，包括 Core Patch N、screenshot 和 XiaobuIME-Material。本仓库没有并入这些项目的源码、资源或提交历史；参考项目、对照提交、各自许可及实现边界详见 [上游参考与来源说明](docs/upstream-references.md)。
