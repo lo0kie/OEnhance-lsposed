@@ -62,6 +62,41 @@ class HookCompatibilityTest {
         )
     }
 
+    @Test
+    fun `missing component metadata is deferred until package manager is ready`() {
+        val compatibility =
+            HookCompatibility(
+                components =
+                    listOf(
+                        ComponentVersionRange("com.oplus.screenshot"),
+                    ),
+            )
+        val unresolved =
+            hostProfile(
+                androidApi = 37,
+                romMajor = 17,
+                componentVersion = 170011008,
+            ).copy(
+                components = emptyMap(),
+                componentResolutionAvailable = false,
+            )
+
+        val assessment = compatibility.assess(unresolved)
+
+        assertFalse(assessment.supported)
+        assertTrue(assessment.shouldDefer)
+        assertTrue(assessment.reasons.isEmpty())
+        assertTrue(assessment.deferredReasons.isNotEmpty())
+        assertTrue(
+            compatibility
+                .assess(
+                    unresolved.copy(componentResolutionAvailable = true),
+                )
+                .reasons
+                .isNotEmpty(),
+        )
+    }
+
     private fun hostProfile(
         androidApi: Int,
         romMajor: Int,

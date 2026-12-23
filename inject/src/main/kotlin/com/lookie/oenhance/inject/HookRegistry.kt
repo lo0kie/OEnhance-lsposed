@@ -30,7 +30,13 @@ internal data class HookRejection(
 
 internal data class HookInstallPlan(
     val registrations: List<HookRegistration>,
+    val deferred: List<DeferredHookRegistration>,
     val rejected: List<HookRejection>,
+)
+
+internal data class DeferredHookRegistration(
+    val registration: HookRegistration,
+    val reasons: List<String>,
 )
 
 internal class HookRegistration(
@@ -67,12 +73,19 @@ internal object HookRegistry {
     fun plan(profile: HostProfile): HookInstallPlan {
         val registrations = registrations(profile)
         val accepted = mutableListOf<HookRegistration>()
+        val deferred = mutableListOf<DeferredHookRegistration>()
         val rejected = mutableListOf<HookRejection>()
         registrations.forEach { registration ->
             val assessment =
                 registration.specification.compatibility.assess(profile)
             if (assessment.supported) {
                 accepted += registration
+            } else if (assessment.shouldDefer) {
+                deferred +=
+                    DeferredHookRegistration(
+                        registration = registration,
+                        reasons = assessment.deferredReasons,
+                    )
             } else {
                 rejected +=
                     HookRejection(
@@ -93,7 +106,11 @@ internal object HookRegistry {
                         ),
                 )
         }
-        return HookInstallPlan(accepted, rejected)
+        return HookInstallPlan(
+            registrations = accepted,
+            deferred = deferred,
+            rejected = rejected,
+        )
     }
 
     private fun registrations(profile: HostProfile): List<HookRegistration> {

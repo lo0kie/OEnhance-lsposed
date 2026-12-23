@@ -15,6 +15,7 @@ import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
 import com.highcapable.yukihookapi.hook.xposed.reload.lifecycle.registerModuleLifecycle
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
+import com.lookie.oenhance.contract.LogResponse
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.LogWire
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
@@ -81,6 +82,12 @@ object YukiHookEntry : YukiHookXposedModule {
         }
         OEnhanceLog.i("YukiHook 模块已初始化")
         encase {
+            val hostSystemContext = runCatching { systemContext }.getOrNull()
+            val hostAppInfo =
+                runCatching { appInfo }
+                    .getOrNull()
+                    ?.takeIf { info -> info.packageName.isNotBlank() }
+            val hostUserId = runCatching { userId }.getOrNull()
             if (
                 packageName == SYSTEM_FRAMEWORK_PACKAGE ||
                     processName == SYSTEM_FRAMEWORK_SCOPE ||
@@ -94,9 +101,24 @@ object YukiHookEntry : YukiHookXposedModule {
                 HostProfile.detect(
                     packageName = packageName,
                     processName = processName,
+                    systemContext = hostSystemContext,
+                    appInfo = hostAppInfo,
+                    userId = hostUserId,
                 )
             OEnhanceLog.i("宿主档案：${profile.summary()}")
             val plan = HookRegistry.plan(profile)
+            fun install(
+                registration: HookRegistration,
+                hostProfile: HostProfile,
+            ) {
+                val hooker = registration.instantiate(hostProfile)
+                when (val scope = registration.processScope) {
+                    HookProcessScope.System -> loadSystem(hooker)
+                    is HookProcessScope.App ->
+                        loadApp(scope.packageName, hooker)
+                    HookProcessScope.AnyScopedApp -> loadHooker(hooker)
+                }
+            }
             plan.rejected.forEach { rejection ->
                 OEnhanceLog.w(
                     "安装报告：feature=${rejection.featureId}, " +
@@ -106,12 +128,49 @@ object YukiHookEntry : YukiHookXposedModule {
                 )
             }
             plan.registrations.forEach { registration ->
-                val hooker = registration.instantiate(profile)
-                when (val scope = registration.processScope) {
-                    HookProcessScope.System -> loadSystem(hooker)
-                    is HookProcessScope.App ->
-                        loadApp(scope.packageName, hooker)
-                    HookProcessScope.AnyScopedApp -> loadHooker(hooker)
+                install(registration, profile)
+            }
+            if (plan.deferred.isNotEmpty()) {
+                plan.deferred.forEach { deferred ->
+                    OEnhanceLog.i(
+                        "等待宿主 Application 后判定适配器：" +
+                            "${deferred.registration.specification.adapterId}, " +
+                            "reasons=${deferred.reasons.joinToString("; ")}",
+                    )
+                }
+                withApplicationReady { application ->
+                    val readyProfile =
+                        HostProfile.detect(
+                            packageName = packageName,
+                            processName = processName,
+                            systemContext = application,
+                            appInfo = hostAppInfo,
+                            userId = hostUserId,
+                        )
+                    plan.deferred.forEach { deferred ->
+                        val registration = deferred.registration
+                        val assessment =
+                            registration.specification.compatibility.assess(
+                                readyProfile,
+                            )
+                        when {
+                            assessment.supported -> install(registration, readyProfile)
+                            assessment.shouldDefer -> {
+                                OEnhanceLog.w(
+                                    "宿主 Application 已就绪，但仍无法读取组件版本：" +
+                                        registration.specification.adapterId,
+                                )
+                            }
+                            else -> {
+                                OEnhanceLog.w(
+                                    "安装报告：feature=${registration.specification.featureId}, " +
+                                        "adapter=${registration.specification.adapterId}, " +
+                                        "outcome=UNSUPPORTED, " +
+                                        "reasons=${assessment.reasons.joinToString("; ")}",
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -191,10 +250,28 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
                 ?: error("${javaClass.simpleName} 在未启用状态下安装 Hook")
         reportCollector?.targetDiscovered(executable.name)
         HookRuntime.deoptimize(executable)
-        val creator = (executable as java.lang.reflect.Member).hook()
-        resources.add { creator.removeSelf() }
+        val failureContext =
+            buildString {
+                append(javaClass.simpleName)
+                append(':')
+                append(adapterSpec?.featureId ?: "unknown")
+                append(" -> ")
+                append(executable.declaringClass.name)
+                append('#').append(executable.name)
+                append('(')
+                append(executable.parameterTypes.joinToString { type -> type.name })
+                append(')')
+            }
         return HookParamHooker(
-            creator = creator,
+            install = { configure ->
+                (executable as java.lang.reflect.Member)
+                    .hook {
+                        configure()
+                    }.also { handle ->
+                        resources.add { handle.remove() }
+                    }
+            },
+            failureContext = failureContext,
             onInstalled = {
                 reportCollector?.hookInstalled(executable.name)
             },
@@ -228,6 +305,12 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
                 ?: HostProfile.detect(
                     packageName = packageName,
                     processName = processName,
+                    systemContext = runCatching { systemContext }.getOrNull(),
+                    appInfo =
+                        runCatching { appInfo }
+                            .getOrNull()
+                            ?.takeIf { info -> info.packageName.isNotBlank() },
+                    userId = runCatching { userId }.getOrNull(),
                 )
         val collector = HookInstallReportCollector(specification)
         reportCollector = collector
@@ -325,12 +408,24 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
     }
 
     private fun installLogResponder() {
-        dataChannel.wait<String>(LogWire.ACTION_COLLECT) { requestId ->
-            if (requestId.isBlank()) return@wait
-            val safeProcess = processName.replace(Regex("[^A-Za-z0-9_.-]"), "_")
-            val fileName = LogWire.remoteFileName(requestId, safeProcess)
-            dataChannel.put(ChannelData(LOG_RESPONSE_KEY, LogWire.encodeLines(OEnhanceLog.lines())))
-            OEnhanceLog.i("日志收集响应已写入：$fileName")
+        dataChannel.wait<String>(LogWire.ACTION_COLLECT) { encoded ->
+            val request = LogWire.decodeRequest(encoded) ?: return@wait
+            val response =
+                LogResponse(
+                    requestId = request.requestId,
+                    hostPackage = packageName,
+                    processName = processName,
+                    lines = OEnhanceLog.lines(),
+                )
+            dataChannel.put(
+                ChannelData(
+                    LOG_RESPONSE_KEY,
+                    LogWire.encodeResponse(response),
+                ),
+            )
+            OEnhanceLog.i(
+                "日志收集响应已写入：request=${request.requestId}, process=$processName",
+            )
         }
         OEnhanceLog.i("日志收集响应已注册：$processName")
     }
@@ -341,11 +436,22 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
 }
 
 internal class HookParamHooker(
-    private val creator: YukiHookCreator.ClassicMemberHooker,
+    private val install:
+        (
+            YukiHookCreator.ClassicMemberHooker.() -> Unit,
+        ) -> YukiHookCreator.ClassicMemberHooker.Handle,
+    private val failureContext: String,
     private val onInstalled: () -> Unit = {},
 ) {
     fun intercept(callback: (param: HookParam) -> Any?): Unit {
-        creator.intercept(callback)
+        install {
+            intercept(callback)
+        }
+            .onCallbackFailure { _, error ->
+                HookFailureReporter.onCallbackFailure(failureContext, error)
+            }.onInvocationFailure { error ->
+                HookFailureReporter.onInvocationFailure(failureContext, error)
+            }
         onInstalled()
     }
 }

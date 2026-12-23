@@ -1,6 +1,7 @@
 package com.lookie.oenhance.inject.host
 
-import android.content.pm.PackageManager
+import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Build
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.MODULE_PACKAGE
@@ -28,6 +29,9 @@ internal data class HostProfile(
     val buildDisplay: String,
     val buildIncremental: String,
     val components: Map<String, ComponentVersion>,
+    val userId: Int? = null,
+    val uid: Int? = null,
+    val componentResolutionAvailable: Boolean = true,
 ) {
     val isSystemServer: Boolean
         get() =
@@ -49,6 +53,8 @@ internal data class HostProfile(
             append(", rom=").append(oplusRomVersion ?: "unknown")
             append(", model=").append(model)
             append(", build=").append(buildIncremental)
+            append(", user=").append(userId ?: "unknown")
+            append(", uid=").append(uid ?: "unknown")
             val knownComponents =
                 components.values.filter { component ->
                     component.versionCode != null ||
@@ -62,6 +68,8 @@ internal data class HostProfile(
                             "(${component.versionCode ?: "?"})"
                     },
                 )
+            } else if (!componentResolutionAvailable) {
+                append(", components=unavailable")
             }
         }
 
@@ -80,12 +88,16 @@ internal data class HostProfile(
         fun detect(
             packageName: String,
             processName: String,
+            systemContext: Context? = null,
+            appInfo: ApplicationInfo? = null,
+            userId: Int? = null,
         ): HostProfile {
             val romVersion =
                 SystemPropertyReader.read("ro.build.version.oplusrom.display")
                     ?: SystemPropertyReader.read("ro.build.version.oplusrom")
                             ?.removePrefix("V")
                     ?: SystemPropertyReader.read("ro.build.version.ota")
+            val componentResolution = resolveComponents(systemContext)
             return HostProfile(
                 packageName = packageName,
                 processName = processName,
@@ -98,13 +110,18 @@ internal data class HostProfile(
                         ?.let(::firstVersionNumber),
                 buildDisplay = Build.DISPLAY.orEmpty(),
                 buildIncremental = Build.VERSION.INCREMENTAL.orEmpty(),
-                components = resolveComponents(),
+                components = componentResolution.versions,
+                userId = userId,
+                uid = appInfo?.uid,
+                componentResolutionAvailable = componentResolution.available,
             )
         }
 
-        private fun resolveComponents(): Map<String, ComponentVersion> {
+        private fun resolveComponents(systemContext: Context?): ComponentResolution {
             val packageManager =
-                runCatching {
+                runCatching { systemContext?.packageManager }
+                    .getOrNull()
+                    ?: runCatching {
                         val activityThread =
                             Class.forName("android.app.ActivityThread")
                         val application =
@@ -113,6 +130,7 @@ internal data class HostProfile(
                                 .invoke(null)
                         val context =
                             application
+                                as? Context
                                 ?: activityThread
                                     .getMethod("currentActivityThread")
                                     .invoke(null)
@@ -120,26 +138,36 @@ internal data class HostProfile(
                                         currentThread.javaClass
                                             .getMethod("getSystemContext")
                                             .invoke(currentThread)
+                                            as? Context
                                     }
-                        context?.javaClass
-                            ?.getMethod("getPackageManager")
-                            ?.invoke(context) as? PackageManager
+                        context?.packageManager
                     }
                     .getOrNull()
-                    ?: return emptyMap()
-            return componentPackages.associateWith { packageName ->
-                val info =
-                    runCatching {
-                            packageManager.getPackageInfo(packageName, 0)
+            val versions =
+                componentPackages.associateWith { packageName ->
+                    val info =
+                        packageManager?.let { manager ->
+                            runCatching {
+                                    manager.getPackageInfo(packageName, 0)
+                                }
+                                .getOrNull()
                         }
-                        .getOrNull()
-                ComponentVersion(
-                    packageName = packageName,
-                    versionCode = info?.longVersionCode,
-                    versionName = info?.versionName,
-                )
-            }
+                    ComponentVersion(
+                        packageName = packageName,
+                        versionCode = info?.longVersionCode,
+                        versionName = info?.versionName,
+                    )
+                }
+            return ComponentResolution(
+                available = packageManager != null,
+                versions = versions,
+            )
         }
+
+        private data class ComponentResolution(
+            val available: Boolean,
+            val versions: Map<String, ComponentVersion>,
+        )
 
         private fun firstVersionNumber(value: String): Int? =
             Regex("\\d+")

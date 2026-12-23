@@ -33,6 +33,28 @@ class HookRegistryTest {
     }
 
     @Test
+    fun `component gated adapters wait for application package manager`() {
+        val plan =
+            HookRegistry.plan(
+                profile(
+                    packageName = XIAOBU_KEYBOARD_PACKAGE,
+                    processName = "app",
+                    androidApi = 37,
+                ).copy(
+                    components = emptyMap(),
+                    componentResolutionAvailable = false,
+                ),
+            )
+
+        assertTrue(
+            plan.deferred.any { deferred ->
+                deferred.registration.specification.adapterId ==
+                    "xiaobu-material-coloros17"
+            },
+        )
+    }
+
+    @Test
     fun `system server selects api37 capture adapter and core patch installers`() {
         val plan = HookRegistry.plan(profile("android", "system", 37))
         val adapters = plan.registrations.map { it.specification.adapterId }
