@@ -3,12 +3,18 @@ package com.lookie.oenhance.inject
 import android.content.Intent
 import android.os.Bundle
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class VpnNetworkWarningHook : OEnhanceHooker() {
     private val feature = com.lookie.oenhance.contract.EnhancementFeature.REMOVE_VPN_NETWORK_WARNING
 
     override fun onHookHost() {
+        if (BuildConfig.DEBUG && packageName == SUBSYSTEM_PACKAGE) {
+            VpnWarningSelfTest.schedule({ hostApplication }) { cleanup ->
+                addCleanup(cleanup)
+            }
+        }
         val suppressed = AtomicBoolean(false)
         if (installServiceHook(suppressed)) {
             OEnhanceLog.i("VPN 网络警告 Hook 安装完成：入口=VpnMonitorService")
@@ -94,5 +100,9 @@ internal class VpnNetworkWarningHook : OEnhanceHooker() {
         if (suppressed.compareAndSet(false, true)) {
             OEnhanceLog.i("已拦截 VPN 网络不可用警告弹窗：entry=$entry")
         }
+    }
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("VPN 网络不可用警告已恢复系统原生提示")
     }
 }

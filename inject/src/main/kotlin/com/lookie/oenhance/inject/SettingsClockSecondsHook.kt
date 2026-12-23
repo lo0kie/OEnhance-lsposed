@@ -6,6 +6,7 @@ import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.Strings
+
 internal class SettingsClockSecondsHook : OEnhanceHooker() {
     private val feature = com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS
 
@@ -132,6 +133,10 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
             if (handled) true else param.callOriginal()
         }
         OEnhanceLog.i("设置时间显示 Hook 安装完成")
+    }
+
+    override fun restoreNativeState() {
+        restoreClockSecondsNativeState(hostApplication)
     }
 
     private fun appendPersistentItem(result: Any?) {

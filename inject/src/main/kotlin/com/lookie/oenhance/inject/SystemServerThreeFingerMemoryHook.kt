@@ -93,4 +93,8 @@ internal class SystemServerThreeFingerMemoryHook : OEnhanceHooker() {
                 ColorOsTargets.HANDLE_THREE_SWIPE_UP,
         )
     }
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("三指上滑小布记忆已恢复系统原生手势")
+    }
 }

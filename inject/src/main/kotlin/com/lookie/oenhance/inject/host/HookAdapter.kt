@@ -1,5 +1,7 @@
 package com.lookie.oenhance.inject.host
 
+import com.lookie.oenhance.contract.EnhancementFeature
+
 internal data class ComponentVersionRange(
     val packageName: String,
     val versionCode: LongRange = 0L..Long.MAX_VALUE,
@@ -60,4 +62,6 @@ internal data class HookAdapterSpec(
     val featureId: String,
     val adapterId: String,
     val compatibility: HookCompatibility = HookCompatibility(),
+    val activationFeature: EnhancementFeature? = null,
+    val alwaysActive: Boolean = false,
 )

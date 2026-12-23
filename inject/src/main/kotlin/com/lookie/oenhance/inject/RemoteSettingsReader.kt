@@ -51,40 +51,42 @@ internal class RemoteSettingsReader(
                         now - entry.loadedAt < LEGACY_CACHE_TTL_MILLIS
                 )
         }?.let { return it.settings }
-        return synchronized(lock) {
-            val current = cached
-            val synchronizedNow = SystemClock.elapsedRealtime()
-            if (
-                current != null &&
-                    current.wireVersion == wireVersion &&
-                    (
+        val result =
+            synchronized(lock) {
+                val current = cached
+                val synchronizedNow = SystemClock.elapsedRealtime()
+                if (
+                    current != null &&
+                        current.wireVersion == wireVersion &&
                         (
-                            wireVersion >=
-                                SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION &&
-                                current.settings.revision == revision
-                            ) ||
                             (
-                                wireVersion <
+                                wireVersion >=
                                     SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION &&
-                                    synchronizedNow - current.loadedAt <
-                                    LEGACY_CACHE_TTL_MILLIS
-                                )
-                        )
-            ) {
-                return@synchronized current.settings
+                                    current.settings.revision == revision
+                                ) ||
+                                (
+                                    wireVersion <
+                                        SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION &&
+                                        synchronizedNow - current.loadedAt <
+                                        LEGACY_CACHE_TTL_MILLIS
+                                    )
+                            )
+                ) {
+                    return@synchronized current.settings
+                }
+                val loaded =
+                    SettingsCodec.decode(
+                        YukiHookPreferencesValueSource(preferences),
+                    )
+                cached =
+                    CachedSnapshot(
+                        wireVersion = wireVersion,
+                        loadedAt = synchronizedNow,
+                        settings = loaded,
+                    )
+                loaded
             }
-            val loaded =
-                SettingsCodec.decode(
-                    YukiHookPreferencesValueSource(preferences),
-                )
-            cached =
-                CachedSnapshot(
-                    wireVersion = wireVersion,
-                    loadedAt = synchronizedNow,
-                    settings = loaded,
-                )
-            loaded
-        }
+        return result
     }
 
     fun isAvailable(): Boolean = preferences.isAvailable

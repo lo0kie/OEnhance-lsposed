@@ -1,5 +1,6 @@
 package com.lookie.oenhance.inject.feature.capture
 
+import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OPLUS_APP_PLATFORM_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_SCREEN_RECORDER_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_SCREENSHOT_PACKAGE
@@ -45,6 +46,7 @@ internal object CaptureProfiles {
             adapterId =
                 "capture-system-api${profile.platform.androidApi}",
             compatibility = profile.compatibility,
+            activationFeature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
         )
 
     fun clientSpec(
@@ -68,6 +70,7 @@ internal object CaptureProfiles {
                 profile.compatibility.copy(
                     components = listOfNotNull(component),
                 ),
+            activationFeature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
         )
     }
 }

@@ -220,6 +220,10 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
         packageName == ColorOsTargets.INTENT_RESOLVER_PACKAGE ||
             packageName == ColorOsTargets.GOOGLE_INTENT_RESOLVER_PACKAGE
 
+    override fun restoreNativeState() {
+        OEnhanceLog.i("悬浮小窗已恢复系统原生应用限制")
+    }
+
     private companion object {
         const val SYSTEM_PACKAGE = "android"
         val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")

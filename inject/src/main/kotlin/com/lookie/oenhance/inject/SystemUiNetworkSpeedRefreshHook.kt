@@ -42,4 +42,8 @@ internal class SystemUiNetworkSpeedRefreshHook : OEnhanceHooker() {
         }
         OEnhanceLog.i("状态栏网速刷新 Hook 安装完成")
     }
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("状态栏网速刷新已恢复系统原生间隔")
+    }
 }

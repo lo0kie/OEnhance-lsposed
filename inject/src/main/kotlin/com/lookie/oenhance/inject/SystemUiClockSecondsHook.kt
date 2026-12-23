@@ -1,13 +1,7 @@
 package com.lookie.oenhance.inject
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
-import android.provider.Settings
 import com.lookie.oenhance.contract.OEnhanceLog
-import java.util.concurrent.atomic.AtomicBoolean
-
-private const val RESET_DEBOUNCE_MS = 1500L
 
 internal class SystemUiClockSecondsHook : OEnhanceHooker() {
     private val feature = com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS
@@ -34,23 +28,8 @@ internal class SystemUiClockSecondsHook : OEnhanceHooker() {
             OEnhanceLog.w("未找到 SystemUI 时间模式切换入口")
             return
         }
-        val mainHandler = Handler(Looper.getMainLooper())
-        HotReloadResources.register {
-            mainHandler.removeCallbacksAndMessages(null)
-        }
-        val resetPending = AtomicBoolean(false)
-        val scheduleReset =
-            Runnable {
-                resetPending.set(false)
-                if (!reader.isEffective(feature)) {
-                    resetPersistentModeIfNeeded(hostLoader)
-                }
-            }
         hookMethod(onUserOrModeChanged).intercept { param ->
             val enabled = reader.isEffective(feature)
-            if (!enabled && resetPending.compareAndSet(false, true)) {
-                mainHandler.postDelayed(scheduleReset, RESET_DEBOUNCE_MS)
-            }
             val userId = param.args.getOrNull(0) as? Int
             val mode = param.args.getOrNull(1) as? Int
             OEnhanceLog.d { "SystemUI 时间模式变化：userId=$userId, mode=$mode" }
@@ -158,30 +137,8 @@ internal class SystemUiClockSecondsHook : OEnhanceHooker() {
         OEnhanceLog.i("SystemUI 时间显示 Hook 安装完成")
     }
 
-    private fun resetPersistentModeIfNeeded(loader: ClassLoader) {
-        runCatching {
-                val application = currentApplication(loader) ?: return@runCatching
-                val resolver = application.contentResolver
-                val mode =
-                    Settings.Secure.getInt(
-                        resolver,
-                        ColorOsTargets.CLOCK_SECONDS_MODE,
-                        ColorOsTargets.CLOCK_MODE_OFF,
-                    )
-                if (mode != ColorOsTargets.CLOCK_MODE_PERSISTENT) {
-                    OEnhanceLog.d { "无需恢复：当前不是持续显示秒模式" }
-                    return@runCatching
-                }
-                Settings.Secure.putInt(
-                    resolver,
-                    ColorOsTargets.CLOCK_SECONDS_MODE,
-                    ColorOsTargets.CLOCK_MODE_OFF,
-                )
-                Settings.Secure.putLong(resolver, ColorOsTargets.CLOCK_SECONDS_DEADLINE, 0L)
-                Settings.Secure.putInt(resolver, ColorOsTargets.CLOCK_SECONDS_LEGACY, 0)
-                OEnhanceLog.i("功能已关闭，恢复状态栏时间原生显示")
-            }
-            .onFailure { OEnhanceLog.w("恢复状态栏时间原生显示失败", it) }
+    override fun restoreNativeState() {
+        restoreClockSecondsNativeState(currentApplication(hostLoader))
     }
 
     private fun currentApplication(loader: ClassLoader): Context? =

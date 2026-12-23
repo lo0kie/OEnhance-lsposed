@@ -94,4 +94,8 @@ internal class InstallerScanHook : OEnhanceHooker() {
         }
         return panel
     }
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("安装器扫描已恢复系统原生限制")
+    }
 }

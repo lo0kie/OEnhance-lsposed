@@ -1264,6 +1264,10 @@ internal class CorePatchSystemServerHook : OEnhanceHooker() {
         return constructor.newInstance(signingDetails, null)
     }
 
+    override fun restoreNativeState() {
+        OEnhanceLog.i("核心破解系统框架 Hook 已恢复原生校验行为")
+    }
+
     private companion object {
         const val PACKAGE_MANAGER_SERVICE_UTILS =
             "com.android.server.pm.PackageManagerServiceUtils"

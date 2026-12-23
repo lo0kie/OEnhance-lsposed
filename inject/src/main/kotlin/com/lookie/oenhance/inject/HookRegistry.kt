@@ -1,5 +1,6 @@
 package com.lookie.oenhance.inject
 
+import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
@@ -101,26 +102,31 @@ internal object HookRegistry {
             system(
                 feature = "disable_three_finger_ai_memory",
                 adapter = "three-finger-memory-api33",
+                activationFeature = EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
             ) { SystemServerThreeFingerMemoryHook() }
         registrations +=
             system(
                 feature = "allow_all_apps_floating_window",
                 adapter = "flexible-window-api33",
+                activationFeature = EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
             ) { SystemServerFlexibleWindowSupportHook() }
         registrations +=
             system(
                 feature = "allow_all_apps_split_screen",
                 adapter = "split-screen-api33",
+                activationFeature = EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
             ) { SystemServerSplitScreenSupportHook() }
         registrations +=
             system(
                 feature = "remove_hearing_safety_reminder",
                 adapter = "system-hearing-safety-api33",
+                activationFeature = EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
             ) { SystemServerHearingSafetyHook() }
         registrations +=
             system(
                 feature = "scope_restart",
                 adapter = "system-scope-restart-api33",
+                alwaysActive = true,
             ) { SystemServerScopeRestartHook() }
         registrations +=
             system(
@@ -145,60 +151,71 @@ internal object HookRegistry {
                 packageName = LAUNCHER_PACKAGE,
                 feature = "launcher_recent_tasks",
                 adapter = "launcher-recent-tasks-api33",
+                activationFeature = EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
             ) { LauncherRecentTasksHook() }
         registrations +=
             app(
                 packageName = LAUNCHER_PACKAGE,
                 feature = "multi_window_launcher",
                 adapter = "launcher-multi-trigger-api33",
+                activationFeature = EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
             ) { LauncherMultiTriggerPanelHook() }
         registrations +=
             app(
                 packageName = SETTINGS_PACKAGE,
                 feature = "status_bar_seconds",
                 adapter = "settings-clock-seconds-api33",
+                activationFeature = EnhancementFeature.STATUS_BAR_SECONDS,
             ) { SettingsClockSecondsHook() }
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
                 feature = "status_bar_seconds",
                 adapter = "system-ui-clock-seconds-api33",
+                activationFeature = EnhancementFeature.STATUS_BAR_SECONDS,
             ) { SystemUiClockSecondsHook() }
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
                 feature = "network_speed_refresh_1s",
                 adapter = "system-ui-network-speed-api33",
+                activationFeature = EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
             ) { SystemUiNetworkSpeedRefreshHook() }
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
                 feature = "remove_hearing_safety_reminder",
                 adapter = "system-ui-hearing-safety-api33",
+                activationFeature = EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
             ) { SystemUiHearingSafetyHook() }
         registrations +=
             app(
                 packageName = PACKAGE_INSTALLER_PACKAGE,
                 feature = "skip_installer_scan",
                 adapter = "installer-scan-api33",
+                activationFeature = EnhancementFeature.SKIP_INSTALLER_SCAN,
             ) { InstallerScanHook() }
         registrations +=
             app(
                 packageName = PACKAGE_INSTALLER_PACKAGE,
                 feature = "remove_installer_downgrade_restriction",
                 adapter = "installer-downgrade-api33",
+                activationFeature =
+                    EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
             ) { InstallerDowngradeHook() }
         registrations +=
             app(
                 packageName = SUBSYSTEM_PACKAGE,
                 feature = "remove_vpn_network_warning",
                 adapter = "vpn-subsystem-api33",
+                activationFeature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
             ) { VpnNetworkWarningHook() }
         registrations +=
             app(
                 packageName = NETWORK_SERVICE_PACKAGE,
                 feature = "remove_vpn_network_warning",
                 adapter = "vpn-dialog-api33",
+                activationFeature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
             ) { VpnWarningDialogHook() }
         registrations +=
             app(
@@ -206,6 +223,7 @@ internal object HookRegistry {
                 feature = "xiaobu_material",
                 adapter = XiaobuHostProfiles.current.adapterId,
                 compatibility = XiaobuHostProfiles.current.compatibility,
+                activationFeature = EnhancementFeature.XIAOBU_MATERIAL,
             ) { XiaobuMaterialHook() }
         CaptureProfiles.select(profile)?.let { capture ->
             registrations +=
@@ -229,6 +247,8 @@ internal object HookRegistry {
     private fun system(
         feature: String,
         adapter: String,
+        activationFeature: EnhancementFeature? = null,
+        alwaysActive: Boolean = false,
         factory: (HostProfile) -> OEnhanceHooker,
     ): HookRegistration =
         system(
@@ -236,6 +256,8 @@ internal object HookRegistry {
                 HookAdapterSpec(
                     featureId = feature,
                     adapterId = adapter,
+                    activationFeature = activationFeature,
+                    alwaysActive = alwaysActive,
                 ),
             factory = factory,
         )
@@ -255,6 +277,7 @@ internal object HookRegistry {
         feature: String,
         adapter: String,
         compatibility: HookCompatibility = HookCompatibility(),
+        activationFeature: EnhancementFeature,
         factory: (HostProfile) -> OEnhanceHooker,
     ): HookRegistration =
         HookRegistration(
@@ -263,6 +286,7 @@ internal object HookRegistry {
                     featureId = feature,
                     adapterId = adapter,
                     compatibility = compatibility,
+                    activationFeature = activationFeature,
                 ),
             processScope = HookProcessScope.App(packageName),
             factory = factory,

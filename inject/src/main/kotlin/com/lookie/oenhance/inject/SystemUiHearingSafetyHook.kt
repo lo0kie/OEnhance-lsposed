@@ -86,4 +86,8 @@ internal class SystemUiHearingSafetyHook : OEnhanceHooker() {
             }
             false
         }
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("SystemUI 听力安全提醒已恢复系统原生行为")
+    }
 }

@@ -573,6 +573,10 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
             .onFailure { OEnhanceLog.w("未找到${label}类：$className", it) }
             .getOrNull()
 
+    override fun restoreNativeState() {
+        OEnhanceLog.i("分屏支持范围已恢复系统原生限制")
+    }
+
     private companion object {
         const val SYSTEM_PACKAGE = "android"
         val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")

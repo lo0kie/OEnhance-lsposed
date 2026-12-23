@@ -27,7 +27,7 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
     private var forceStopPackage: Method? = null
 
     override fun onHookHost() {
-        HotReloadResources.register { worker.shutdownNow() }
+        own(worker) { executor -> executor.shutdownNow() }
         val loader = hostLoader
         val activityManagerClass =
             runCatching { loader.loadClass(ACTIVITY_MANAGER_SERVICE) }
@@ -456,6 +456,10 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
             .split(PROC_STAT_SEPARATOR)
             .getOrNull(PROC_STAT_START_TIME_INDEX)
             ?.toLongOrNull()
+    }
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("作用域应用重启控制已停止")
     }
 
     private data class CachedUid(

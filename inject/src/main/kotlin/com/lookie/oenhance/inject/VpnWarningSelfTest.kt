@@ -17,9 +17,12 @@ internal object VpnWarningSelfTest {
     private var registeredContext: Context? = null
     private var registeredReceiver: BroadcastReceiver? = null
 
-    fun schedule(applicationProvider: () -> Context?) {
+    fun schedule(
+        applicationProvider: () -> Context?,
+        registerCleanup: (() -> Unit) -> Unit,
+    ) {
         val handler = Handler(Looper.getMainLooper())
-        HotReloadResources.register {
+        registerCleanup {
             handler.removeCallbacksAndMessages(null)
             unregister()
         }

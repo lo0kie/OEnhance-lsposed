@@ -5,6 +5,8 @@ import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -13,6 +15,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import java.util.concurrent.ConcurrentHashMap
+import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
@@ -23,6 +26,9 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
 
     @Volatile
     private var featureEnabled = false
+
+    @Volatile
+    private var restoringNative = false
 
     private var splitOption: Any? = null
     private var floatOption: Any? = null
@@ -38,7 +44,13 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
     private var expandRectField: Field? = null
     private var zoomOutRectField: Field? = null
     private var controllerRectUpdate: Method? = null
-    private var panelRef: WeakReference<View>? = null
+    private var panelRefresh: Method? = null
+    @Volatile private var panelRef: WeakReference<View>? = null
+    @Volatile private var panelObjectRef: WeakReference<Any>? = null
+
+    private val restoreLock = Any()
+    private val hiddenEntryViews = IdentityHashMap<View, Int>()
+    private val originalGeometryRects = IdentityHashMap<Any, GeometryRects>()
 
     private val entryAccessors = ConcurrentHashMap<Class<*>, EntryAccessors>()
     private val backgroundRectsFields = ConcurrentHashMap<Class<*>, Field>()
@@ -64,7 +76,17 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
         val zoomOut: RectF,
     )
 
+    private data class GeometryRects(
+        val targetNormal: RectF,
+        val targetExpand: RectF,
+        val targetZoomOut: RectF,
+        val normal: RectF,
+        val expand: RectF,
+        val zoomOut: RectF,
+    )
+
     override fun onHookHost() {
+        restoringNative = false
         val panelType =
             runCatching { hostLoader.loadClass(ColorOsTargets.LAUNCHER_MULTI_TRIGGER_PANEL) }
                 .onFailure { OEnhanceLog.w("未找到上滑多任务面板类", it) }
@@ -145,10 +167,12 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
                     parameterCount = 0,
                 ) { method -> method.returnType == Void.TYPE }
             if (refresh != null) {
+                panelRefresh = refresh
                 hookMethod(refresh).intercept { param ->
                     val result = param.callOriginal()
                     val panel = param.instanceOrNull<Any>()
                     val panelView = param.instanceOrNull<View>()
+                    if (panel != null) panelObjectRef = WeakReference(panel)
                     if (panelView != null) panelRef = WeakReference(panelView)
                     if (updateEnabled() && panel != null) {
                         val controllerInstance =
@@ -224,6 +248,66 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
         }
     }
 
+    override fun restoreNativeState() {
+        featureEnabled = false
+        restoringNative = true
+        geometryHookClasses.clear()
+        hiddenLogged.set(false)
+        selectionBlockedLogged.set(false)
+
+        val panelViewRef = panelRef
+        val panelRef = panelObjectRef
+        val refresh = panelRefresh
+        val hiddenViews: List<Pair<View, Int>>
+        val geometryRects: List<GeometryRects>
+        synchronized(restoreLock) {
+            hiddenViews =
+                hiddenEntryViews.entries.map { (view, visibility) ->
+                    view to visibility
+                }
+            hiddenEntryViews.clear()
+            geometryRects = originalGeometryRects.values.toList()
+            originalGeometryRects.clear()
+        }
+        val restore =
+            Runnable {
+                val panel = panelRef?.get()
+                if (panel != null && refresh != null) {
+                    try {
+                        refresh.invoke(panel)
+                    } catch (error: Throwable) {
+                        logFailure("刷新上滑多任务面板原生状态失败", error)
+                    }
+                }
+                hiddenViews.forEach { (view, visibility) ->
+                    try {
+                        view.visibility = visibility
+                    } catch (_: Throwable) {
+                        return@forEach
+                    }
+                }
+                geometryRects.forEach { snapshot ->
+                    try {
+                        snapshot.targetNormal.set(snapshot.normal)
+                        snapshot.targetExpand.set(snapshot.expand)
+                        snapshot.targetZoomOut.set(snapshot.zoomOut)
+                    } catch (_: Throwable) {
+                        return@forEach
+                    }
+                }
+                panelViewRef?.get()?.let { panelView ->
+                    panelView.requestLayout()
+                    panelView.invalidate()
+                }
+            }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            restore.run()
+        } else {
+            Handler(Looper.getMainLooper()).post(restore)
+        }
+        OEnhanceLog.i("上滑多任务面板已恢复原生分屏入口与布局")
+    }
+
     private fun installControllerHooks(controller: Field, installed: MutableList<String>) {
         val selection = selectionType ?: return
         val controllerType = controller.type
@@ -281,6 +365,10 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
     }
 
     private fun updateEnabled(): Boolean {
+        if (restoringNative) {
+            featureEnabled = false
+            return false
+        }
         val enabled = reader.isEffective(feature)
         featureEnabled = enabled
         return enabled
@@ -382,6 +470,9 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
             for (viewField in accessors.views) {
                 val view = viewField.get(entry) as? View ?: continue
                 if (view.visibility != View.GONE) {
+                synchronized(restoreLock) {
+                    hiddenEntryViews.putIfAbsent(view, view.visibility)
+                }
                     view.visibility = View.GONE
                     hiddenViews += 1
                 }
@@ -502,6 +593,19 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
             }
             val newExpand = RectF(entry.expand)
             val newZoomOut = RectF(entry.zoomOut)
+            synchronized(restoreLock) {
+                originalGeometryRects.putIfAbsent(
+                    entry.normal,
+                    GeometryRects(
+                        targetNormal = entry.normal,
+                        targetExpand = entry.expand,
+                        targetZoomOut = entry.zoomOut,
+                        normal = RectF(entry.normal),
+                        expand = RectF(entry.expand),
+                        zoomOut = RectF(entry.zoomOut),
+                    ),
+                )
+            }
             if (horizontal) {
                 val offset = newNormal.centerX() - oldNormal.centerX()
                 newExpand.offset(offset, 0f)

@@ -91,4 +91,8 @@ internal class InstallerDowngradeHook : OEnhanceHooker() {
             }
             false
         }
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("安装器降级安装已恢复系统原生限制")
+    }
 }

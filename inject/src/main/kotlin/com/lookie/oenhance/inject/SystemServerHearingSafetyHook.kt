@@ -288,4 +288,8 @@ internal class SystemServerHearingSafetyHook : OEnhanceHooker() {
         runCatching { loader.loadClass(className) }
             .onFailure { OEnhanceLog.w("未找到${label}类：$className", it) }
             .getOrNull()
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("系统框架听力安全提醒已恢复系统原生行为")
+    }
 }

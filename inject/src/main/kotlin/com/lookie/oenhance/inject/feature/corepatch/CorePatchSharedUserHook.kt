@@ -320,6 +320,10 @@ internal class CorePatchSharedUserHook : OEnhanceHooker() {
         name: String,
     ): List<Method> =
         type.declaredMethods.filter { method -> method.name == name }
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("核心破解共享用户 Hook 已恢复原生签名行为")
+    }
 }
 
 private class SharedUserSignatureReconciler private constructor(

@@ -13,6 +13,8 @@ import com.highcapable.yukihookapi.hook.param.HookParam
 import com.highcapable.yukihookapi.hook.xposed.YukiHookXposedModule
 import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
 import com.highcapable.yukihookapi.hook.xposed.reload.lifecycle.registerModuleLifecycle
+import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.LogWire
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
@@ -28,9 +30,11 @@ import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
 import com.lookie.oenhance.contract.XIAOBU_KEYBOARD_PACKAGE
+import com.lookie.oenhance.contract.SettingsCodec
 import com.lookie.oenhance.inject.host.HookAdapterSpec
 import com.lookie.oenhance.inject.host.HookInstallReportCollector
 import com.lookie.oenhance.inject.host.HostProfile
+import java.util.concurrent.atomic.AtomicBoolean
 
 @YukiHookLibXposedEntry(
     entryClassName = "OEnhanceYukiHookEntry",
@@ -58,7 +62,7 @@ object YukiHookEntry : YukiHookXposedModule {
             debug = BuildConfig.DEBUG
         }
         registerModuleLifecycle {
-            onDispose { HotReloadResources.disposeAll() }
+            onDispose { FeatureLifecycleRegistry.disposeAll() }
         }
     }
 
@@ -119,13 +123,59 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
     private var adapterSpec: HookAdapterSpec? = null
     private var hostProfile: HostProfile? = null
     private var reportCollector: HookInstallReportCollector? = null
+    private val lifecycleRegistered = AtomicBoolean(false)
+    private val featureDisposed = AtomicBoolean(false)
+    private var runtimeHandle: FeatureRuntimeMonitor.Handle? = null
+    private var activationController: FeatureActivationController? = null
+
+    @Volatile private var activeResources: FeatureResourceScope? = null
+
+    private val runtimePreferences by lazy(LazyThreadSafetyMode.NONE) {
+        preferences(REMOTE_PREFERENCES_GROUP)
+    }
 
     protected val reader: RemoteSettingsReader by lazy(LazyThreadSafetyMode.NONE) {
-        RemoteSettingsReader(preferences(REMOTE_PREFERENCES_GROUP))
+        RemoteSettingsReader(runtimePreferences)
     }
 
     protected val hostLoader: ClassLoader
         get() = hostClassLoader ?: error("宿主 ClassLoader 不可用")
+
+    protected fun <T> own(
+        value: T,
+        dispose: (T) -> Unit,
+    ): T {
+        val resources = activeResources
+        if (resources != null) return resources.own(value, dispose)
+        try {
+            dispose(value)
+        } catch (error: Throwable) {
+            OEnhanceLog.w("释放未启用功能的资源失败：${javaClass.simpleName}", error)
+        }
+        return value
+    }
+
+    protected fun addCleanup(cleanup: () -> Unit) {
+        val resources = activeResources
+        if (resources != null) {
+            resources.add(cleanup)
+        } else {
+            try {
+                cleanup()
+            } catch (error: Throwable) {
+                OEnhanceLog.w("执行未启用功能的清理失败：${javaClass.simpleName}", error)
+            }
+        }
+    }
+
+    protected open fun onSettingsChanged(
+        previous: EnhancementSettings?,
+        current: EnhancementSettings,
+    ) {}
+
+    protected abstract fun restoreNativeState()
+
+    protected open fun onDispose() {}
 
     protected fun hookMethod(method: java.lang.reflect.Method): HookParamHooker =
         hookExecutable(method)
@@ -137,10 +187,15 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
     private fun hookExecutable(
         executable: java.lang.reflect.Executable,
     ): HookParamHooker {
+        val resources =
+            activeResources
+                ?: error("${javaClass.simpleName} 在未启用状态下安装 Hook")
         reportCollector?.targetDiscovered(executable.name)
         HookRuntime.deoptimize(executable)
+        val creator = (executable as java.lang.reflect.Member).hook()
+        resources.add { creator.removeSelf() }
         return HookParamHooker(
-            creator = (executable as java.lang.reflect.Member).hook(),
+            creator = creator,
             onInstalled = {
                 reportCollector?.hookInstalled(executable.name)
             },
@@ -177,23 +232,32 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
                 )
         val collector = HookInstallReportCollector(specification)
         reportCollector = collector
+        if (lifecycleRegistered.compareAndSet(false, true)) {
+            FeatureLifecycleRegistry.register(
+                label = "${javaClass.simpleName}:${specification.featureId}",
+                onDispose = ::disposeFeatureLifecycle,
+            )
+        }
         OEnhanceLog.i(
             "Hook 已装载：${javaClass.simpleName}, " +
                 "feature=${specification.featureId}, " +
                 "adapter=${specification.adapterId}, " +
                 "package=$packageName, process=$processName",
         )
-        try {
-            onHookHost()
-        } catch (error: Throwable) {
-            collector.failure("install", error)
-            OEnhanceLog.e(
-                "「安装 ${javaClass.simpleName}」失败（已忽略，保持宿主原生行为）：" +
-                    error.javaClass.simpleName,
-                error,
+        prepareActivationRuntime(specification)
+        runtimeHandle =
+            FeatureRuntimeMonitor.register(
+                revisionSource = ::pollSettingsRevision,
+                refresh = ::refreshFeatureSettings,
+            )
+        if (activeResources != null) {
+            OEnhanceLog.i(collector.finish().summary(profile))
+        } else {
+            OEnhanceLog.i(
+                "功能当前关闭，等待设置启用后再安装 Hook：${javaClass.simpleName}:" +
+                    specification.featureId,
             )
         }
-        OEnhanceLog.i(collector.finish().summary(profile))
         val isSystemServer =
             processName == SYSTEM_FRAMEWORK_SCOPE || packageName == SYSTEM_FRAMEWORK_PACKAGE
         if (isSystemServer) {
@@ -202,12 +266,79 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
             runCatching { installLogResponder() }
                 .onFailure { OEnhanceLog.w("日志收集通道注册失败", it) }
         }
-        if (BuildConfig.DEBUG && packageName == SUBSYSTEM_PACKAGE) {
-            VpnWarningSelfTest.schedule { hostApplication }
-        }
     }
 
     protected abstract fun onHookHost()
+
+    private fun prepareActivationRuntime(specification: HookAdapterSpec) {
+        activationController =
+            FeatureActivationController(
+                label = "${javaClass.simpleName}:${specification.featureId}",
+                shouldActivate = ::shouldActivate,
+                install = { resources ->
+                    activeResources = resources
+                    try {
+                        onHookHost()
+                    } catch (error: Throwable) {
+                        reportCollector?.failure("install", error)
+                        OEnhanceLog.e(
+                            "「安装 ${javaClass.simpleName}」失败（已忽略，保持宿主原生行为）：" +
+                                error.javaClass.simpleName,
+                            error,
+                        )
+                    }
+                },
+                restore = {
+                    activeResources = null
+                    restoreNativeState()
+                },
+                onSettingsChanged = { previous, current ->
+                    onSettingsChanged(previous, current)
+                },
+            )
+    }
+
+    private fun shouldActivate(settings: EnhancementSettings): Boolean {
+        val specification = adapterSpec ?: return false
+        if (specification.alwaysActive) return true
+        val feature = specification.activationFeature ?: return false
+        return when (feature) {
+            EnhancementFeature.CORE_PATCH -> settings.corePatchOptions.isNotEmpty()
+            else -> settings.isFeatureEnabled(feature)
+        }
+    }
+
+    private fun pollSettingsRevision(): Long? {
+        if (!runtimePreferences.isAvailable) return null
+        return runtimePreferences.getLong(
+            SettingsCodec.KEY_SETTINGS_REVISION,
+            0,
+        )
+    }
+
+    private fun refreshFeatureSettings() {
+        if (featureDisposed.get()) return
+        val settings =
+            runCatching { reader.snapshot() }
+                .onFailure { error ->
+                    OEnhanceLog.w("读取功能配置失败：${javaClass.simpleName}", error)
+                }
+                .getOrNull()
+                ?: return
+        activationController?.update(settings)
+    }
+
+    private fun disposeFeatureLifecycle() {
+        if (!featureDisposed.compareAndSet(false, true)) return
+        runtimeHandle?.dispose()
+        runtimeHandle = null
+        runCatching { activationController?.dispose() }.onFailure { error ->
+            OEnhanceLog.w("功能生命周期注销失败：${javaClass.simpleName}", error)
+        }
+        runCatching { onDispose() }.onFailure { error ->
+            OEnhanceLog.w("功能释放钩子失败：${javaClass.simpleName}", error)
+        }
+    }
 
     private fun installLogResponder() {
         dataChannel.wait<String>(LogWire.ACTION_COLLECT) { requestId ->

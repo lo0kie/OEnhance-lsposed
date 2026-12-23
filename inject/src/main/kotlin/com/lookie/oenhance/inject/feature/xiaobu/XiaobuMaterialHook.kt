@@ -2,6 +2,8 @@ package com.lookie.oenhance.inject.feature.xiaobu
 
 import android.content.pm.ApplicationInfo
 import android.inputmethodservice.InputMethodService
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
 import android.view.ViewGroup
@@ -41,12 +43,77 @@ internal class XiaobuMaterialHook(
     private val activeCornerRadius = ThreadLocal<Int?>()
 
     override fun onHookHost() {
+        liveValueHookInstalled.set(false)
+        materialApplied.set(false)
+        styleApplied.set(false)
+        cornerApplied.set(false)
+        failures.set(false)
+        lastSceneKey = null
+        lastSceneRadius = -1
+        activeStyle.remove()
+        activeCornerRadius.remove()
+        config.invalidate()
         val loader = hostLoader
         installInputMethodLifecycleHook()
         installAdmissionHooks(loader)
         installMaterialConditionHooks(loader)
         installStyleHooks(loader)
         installCornerHooks(loader)
+        installLiveValueHookIfPossible()
+    }
+
+    override fun restoreNativeState() {
+        config.invalidate()
+        lastSceneKey = null
+        lastSceneRadius = -1
+        activeStyle.remove()
+        activeCornerRadius.remove()
+        materialApplied.set(false)
+        styleApplied.set(false)
+        cornerApplied.set(false)
+        val service = ime.get()
+        if (service != null) {
+            refreshInputMethod(service)
+        }
+        OEnhanceLog.i("小布输入法已恢复系统原生材质、样式与圆角")
+    }
+
+    override fun onSettingsChanged(
+        previous: com.lookie.oenhance.contract.EnhancementSettings?,
+        current: com.lookie.oenhance.contract.EnhancementSettings,
+    ) {
+        if (previous == null || !current.xiaobuMaterialEnabled) return
+        val changed =
+            previous.xiaobuSmartCornersEnabled != current.xiaobuSmartCornersEnabled ||
+                previous.xiaobuCustomStyleEnabled != current.xiaobuCustomStyleEnabled ||
+                previous.xiaobuStyleOpacityPercent != current.xiaobuStyleOpacityPercent ||
+                previous.xiaobuStyleBlurRadiusPx != current.xiaobuStyleBlurRadiusPx
+        if (!changed) return
+        config.invalidate()
+        lastSceneKey = null
+        lastSceneRadius = -1
+        ime.get()?.let(::refreshInputMethod)
+    }
+
+    private fun refreshInputMethod(service: InputMethodService) {
+        val refresh =
+            Runnable {
+                runCatching {
+                        service.onConfigurationChanged(service.resources.configuration)
+                        service.window?.window?.decorView?.let { decor ->
+                            decor.requestLayout()
+                            decor.invalidate()
+                        }
+                    }
+                    .onFailure { error ->
+                        logFailure("刷新小布输入法原生样式", error)
+                    }
+            }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            refresh.run()
+        } else {
+            Handler(Looper.getMainLooper()).post(refresh)
+        }
     }
 
     private fun installInputMethodLifecycleHook() {
@@ -661,6 +728,12 @@ private class CachedXiaobuConfig(
             cached = runCatching(load).getOrDefault(XiaobuMaterialSnapshot())
             checkedAt = current
             return cached
+        }
+    }
+
+    fun invalidate() {
+        synchronized(this) {
+            checkedAt = 0L
         }
     }
 }

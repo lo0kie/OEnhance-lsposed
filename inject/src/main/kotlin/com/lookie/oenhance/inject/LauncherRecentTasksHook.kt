@@ -51,8 +51,34 @@ private object SecureSettingsBridge {
 }
 
 internal class LauncherRecentTasksHook : OEnhanceHooker() {
+    private var syncMemoryInfo: (() -> Unit)? = null
+    private var restoreMemoryInfo: (() -> Unit)? = null
+
     override fun onHookHost() {
+        syncMemoryInfo = null
+        restoreMemoryInfo = {
+            applyMemoryInfoStateByContext(
+                context = hostApplication,
+                enabled = false,
+            )
+        }
         hookMemoryInfo()
+    }
+
+    override fun restoreNativeState() {
+        restoreMemoryInfo?.invoke()
+        syncMemoryInfo = null
+        restoreMemoryInfo = null
+        OEnhanceLog.i("最近任务内存信息已恢复系统原生状态")
+    }
+
+    override fun onSettingsChanged(
+        previous: com.lookie.oenhance.contract.EnhancementSettings?,
+        current: com.lookie.oenhance.contract.EnhancementSettings,
+    ) {
+        if (previous == null && current.showRecentMemoryInfoEnabled) {
+            syncMemoryInfo?.invoke()
+        }
     }
 
     private fun hookMemoryInfo() {
@@ -107,26 +133,39 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
             return
         }
         val applied = AtomicBoolean(false)
-        if (managerInstance != null) {
-            applyMemoryInfoState(
-                managerInstance = managerInstance,
-                allowField = allowField,
-                settingsField = settingsField,
-                detailField = detailField,
-            )
-        } else {
-            applyMemoryInfoStateByContext(
-                context = hostApplication,
-                allowField = allowField,
-                updateMethod = updateMethod,
-            )
+        val applyState: (Boolean) -> Unit = { enabled ->
+            if (managerInstance != null) {
+                applyMemoryInfoState(
+                    managerInstance = managerInstance,
+                    allowField = allowField,
+                    settingsField = settingsField,
+                    detailField = detailField,
+                    enabled = enabled,
+                )
+            } else {
+                applyMemoryInfoStateByContext(
+                    context = hostApplication,
+                    enabled = enabled,
+                )
+            }
         }
+        syncMemoryInfo = {
+            applyState(reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO))
+        }
+        restoreMemoryInfo = { applyState(false) }
         hookMethod(updateMethod).intercept { param ->
             val result = param.callOriginal()
             val instance = param.instanceOrNull<Any>() ?: return@intercept result
-            applyMemoryInfoState(instance, allowField, settingsField, detailField)
+            val enabled = reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)
+            applyMemoryInfoState(
+                instance,
+                allowField,
+                settingsField,
+                detailField,
+                enabled,
+            )
             if (instance === managerInstance &&
-                reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO) &&
+                enabled &&
                 applied.compareAndSet(false, true)
             ) {
                 OEnhanceLog.i(
@@ -142,8 +181,8 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
         allowField: Field,
         settingsField: Field,
         detailField: Field,
+        enabled: Boolean,
     ) {
-        val enabled = reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)
         val context = runCatching { settingsField.get(managerInstance) as? Context }.getOrNull()
             ?: return
         val resolver = context.contentResolver
@@ -202,12 +241,10 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
 
     private fun applyMemoryInfoStateByContext(
         context: Context?,
-        allowField: Field,
-        updateMethod: java.lang.reflect.Method,
+        enabled: Boolean,
     ) {
         if (context == null) return
         val resolver = context.contentResolver
-        val enabled = reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)
         runCatching {
             if (enabled) {
                 SecureSettingsBridge.putIntForUser(
@@ -227,8 +264,7 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
             OEnhanceLog.w("同步系统内存信息开关失败", error)
         }
         OEnhanceLog.i(
-            "已同步系统最近任务内存信息：enabled=$enabled, allowField=${allowField.name}, " +
-                "update=${updateMethod.name}",
+            "已同步系统最近任务内存信息：enabled=$enabled",
         )
     }
 

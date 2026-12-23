@@ -50,4 +50,8 @@ internal class VpnWarningDialogHook : OEnhanceHooker() {
         }
         OEnhanceLog.i("VPN 网络警告 Hook 安装完成：入口=VpnMonitorDialogActivity")
     }
+
+    override fun restoreNativeState() {
+        OEnhanceLog.i("网络服务 VPN 警告弹窗已恢复系统原生提示")
+    }
 }

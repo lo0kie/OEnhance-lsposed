@@ -27,6 +27,7 @@ internal class ScreenCaptureSystemServerHook(
     private val failures = AtomicBoolean(false)
 
     override fun onHookHost() {
+        gate.invalidate()
         val loader = hostLoader
         deoptimizeSecurityCallers(loader)
         installWindowStateHook(loader)
@@ -37,6 +38,20 @@ internal class ScreenCaptureSystemServerHook(
         installSkipScreenshotHook(loader)
         installVirtualDisplayHooks(loader)
         installLegacyPermissionHook(loader)
+    }
+
+    override fun restoreNativeState() {
+        gate.invalidate()
+        OEnhanceLog.i("系统框架已注销截屏录屏 Hook 并恢复原生限制")
+    }
+
+    override fun onSettingsChanged(
+        previous: com.lookie.oenhance.contract.EnhancementSettings?,
+        current: com.lookie.oenhance.contract.EnhancementSettings,
+    ) {
+        if (previous?.allowScreenCaptureEnabled != current.allowScreenCaptureEnabled) {
+            gate.invalidate()
+        }
     }
 
     private fun deoptimizeSecurityCallers(loader: ClassLoader) {
@@ -629,6 +644,7 @@ internal class ScreenCaptureClientHook(
     private val failures = AtomicBoolean(false)
 
     override fun onHookHost() {
+        gate.invalidate()
         val loader = hostLoader
         when (packageName) {
             OPLUS_SCREENSHOT_PACKAGE -> {
@@ -654,6 +670,20 @@ internal class ScreenCaptureClientHook(
             }
 
             else -> installGenericApplicationHooks(loader)
+        }
+    }
+
+    override fun restoreNativeState() {
+        gate.invalidate()
+        OEnhanceLog.i("当前应用已注销截屏录屏 Hook 并恢复原生限制")
+    }
+
+    override fun onSettingsChanged(
+        previous: com.lookie.oenhance.contract.EnhancementSettings?,
+        current: com.lookie.oenhance.contract.EnhancementSettings,
+    ) {
+        if (previous?.allowScreenCaptureEnabled != current.allowScreenCaptureEnabled) {
+            gate.invalidate()
         }
     }
 
@@ -982,6 +1012,12 @@ private class CachedBooleanSetting(
             cached = runCatching(load).getOrDefault(false)
             checkedAt = current
             return cached
+        }
+    }
+
+    fun invalidate() {
+        synchronized(this) {
+            checkedAt = 0L
         }
     }
 }
