@@ -33,8 +33,7 @@ class FeatureCatalogTest {
             FeatureDestination.THIRD_PARTY_DARK_MODE,
             definitions.getValue(EnhancementFeature.FORCE_DARK_ALL_APPS).destination,
         )
-        assertEquals(
-            FeatureDestination.RECENT_TASK_MANAGEMENT,
+        assertNull(
             definitions.getValue(EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN).destination,
         )
         assertEquals(

@@ -74,7 +74,6 @@ class FeatureCatalog {
                 feature = EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
                 category = FeatureCategory.MULTITASKING,
                 availability = FeatureAvailability.READY,
-                destination = FeatureDestination.RECENT_TASK_MANAGEMENT,
                 requiredScopes = setOf(LsposedScope.LAUNCHER),
             ),
             FeatureDefinition(
