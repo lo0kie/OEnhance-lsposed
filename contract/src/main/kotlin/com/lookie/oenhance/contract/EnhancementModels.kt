@@ -301,10 +301,28 @@ fun normalizeFontSizePercent(value: Int): Int =
     )
 
 fun normalizeXiaobuStyleOpacityPercent(value: Int): Int =
-    if (value in 0..100) value else XIAOBU_STYLE_VALUE_FOLLOW_NATIVE
+    if (value in XIAOBU_STYLE_OPACITY_MIN_PERCENT..XIAOBU_STYLE_OPACITY_MAX_PERCENT) {
+        normalizePercent(
+            value = value,
+            min = XIAOBU_STYLE_OPACITY_MIN_PERCENT,
+            max = XIAOBU_STYLE_OPACITY_MAX_PERCENT,
+            step = XIAOBU_STYLE_OPACITY_STEP_PERCENT,
+        )
+    } else {
+        XIAOBU_STYLE_VALUE_FOLLOW_NATIVE
+    }
 
 fun normalizeXiaobuStyleBlurRadiusPx(value: Int): Int =
-    if (value in 0..300) value else XIAOBU_STYLE_VALUE_FOLLOW_NATIVE
+    if (value in XIAOBU_STYLE_BLUR_MIN_PX..XIAOBU_STYLE_BLUR_MAX_PX) {
+        normalizePercent(
+            value = value,
+            min = XIAOBU_STYLE_BLUR_MIN_PX,
+            max = XIAOBU_STYLE_BLUR_MAX_PX,
+            step = XIAOBU_STYLE_BLUR_STEP_PX,
+        )
+    } else {
+        XIAOBU_STYLE_VALUE_FOLLOW_NATIVE
+    }
 
 private fun normalizePercent(
     value: Int,

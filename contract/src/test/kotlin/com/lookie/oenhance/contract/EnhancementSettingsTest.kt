@@ -228,15 +228,18 @@ class EnhancementSettingsTest {
     }
 
     @Test
-    fun `xiaobu style values only accept supported ranges`() {
-
+    fun `xiaobu style values snap to their configured steps`() {
         assertEquals(-1, normalizeXiaobuStyleOpacityPercent(-1))
         assertEquals(0, normalizeXiaobuStyleOpacityPercent(0))
+        assertEquals(5, normalizeXiaobuStyleOpacityPercent(7))
+        assertEquals(10, normalizeXiaobuStyleOpacityPercent(8))
         assertEquals(100, normalizeXiaobuStyleOpacityPercent(100))
         assertEquals(-1, normalizeXiaobuStyleOpacityPercent(101))
 
         assertEquals(-1, normalizeXiaobuStyleBlurRadiusPx(-2))
         assertEquals(0, normalizeXiaobuStyleBlurRadiusPx(0))
+        assertEquals(140, normalizeXiaobuStyleBlurRadiusPx(144))
+        assertEquals(150, normalizeXiaobuStyleBlurRadiusPx(145))
         assertEquals(300, normalizeXiaobuStyleBlurRadiusPx(300))
         assertEquals(-1, normalizeXiaobuStyleBlurRadiusPx(301))
     }

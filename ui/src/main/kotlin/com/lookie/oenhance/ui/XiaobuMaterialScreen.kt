@@ -24,8 +24,10 @@ import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.XIAOBU_STYLE_BLUR_MAX_PX
 import com.lookie.oenhance.contract.XIAOBU_STYLE_BLUR_MIN_PX
+import com.lookie.oenhance.contract.XIAOBU_STYLE_BLUR_STEP_PX
 import com.lookie.oenhance.contract.XIAOBU_STYLE_OPACITY_MAX_PERCENT
 import com.lookie.oenhance.contract.XIAOBU_STYLE_OPACITY_MIN_PERCENT
+import com.lookie.oenhance.contract.XIAOBU_STYLE_OPACITY_STEP_PERCENT
 import com.lookie.oenhance.contract.XIAOBU_STYLE_VALUE_FOLLOW_NATIVE
 import com.lookie.oenhance.designsystem.AppGlyph
 import com.lookie.oenhance.designsystem.imageVector
@@ -178,6 +180,7 @@ fun XiaobuMaterialScreen(
                         fallbackValue = DEFAULT_NATIVE_OPACITY_PERCENT,
                         min = XIAOBU_STYLE_OPACITY_MIN_PERCENT,
                         max = XIAOBU_STYLE_OPACITY_MAX_PERCENT,
+                        step = XIAOBU_STYLE_OPACITY_STEP_PERCENT,
                         title = I18n.get(Strings.XIAOBU_OPACITY_TITLE),
                         summary = I18n.get(Strings.XIAOBU_OPACITY_SUMMARY),
                         valueText = { value ->
@@ -196,6 +199,7 @@ fun XiaobuMaterialScreen(
                         fallbackValue = DEFAULT_NATIVE_BLUR_RADIUS_PX,
                         min = XIAOBU_STYLE_BLUR_MIN_PX,
                         max = XIAOBU_STYLE_BLUR_MAX_PX,
+                        step = XIAOBU_STYLE_BLUR_STEP_PX,
                         title = I18n.get(Strings.XIAOBU_BLUR_TITLE),
                         summary = I18n.get(Strings.XIAOBU_BLUR_SUMMARY),
                         valueText = { value ->
@@ -237,6 +241,7 @@ private fun OptionalStyleSlider(
     fallbackValue: Int,
     min: Int,
     max: Int,
+    step: Int,
     title: String,
     summary: String,
     valueText: (Int) -> String,
@@ -244,32 +249,54 @@ private fun OptionalStyleSlider(
     onValueChange: (Int) -> Unit,
 ) {
     val visualValue =
-        if (storedValue == XIAOBU_STYLE_VALUE_FOLLOW_NATIVE) {
-            fallbackValue
-        } else {
-            storedValue
-        }
+        snapStyleValue(
+            value =
+                if (storedValue == XIAOBU_STYLE_VALUE_FOLLOW_NATIVE) {
+                    fallbackValue
+                } else {
+                    storedValue
+                },
+            min = min,
+            max = max,
+            step = step,
+        )
     var draggedValue by remember(storedValue) {
         mutableFloatStateOf(visualValue.toFloat())
     }
     SliderPreference(
         value = draggedValue,
         onValueChange = { raw ->
-            draggedValue = raw.roundToInt().coerceIn(min, max).toFloat()
+            draggedValue =
+                snapStyleValue(raw.roundToInt(), min, max, step).toFloat()
         },
         onValueChangeFinished = {
-            onValueChange(draggedValue.roundToInt().coerceIn(min, max))
+            onValueChange(
+                snapStyleValue(draggedValue.roundToInt(), min, max, step),
+            )
         },
         title = title,
         summary = summary,
         valueText =
-            valueText(draggedValue.roundToInt().coerceIn(min, max)),
+            valueText(
+                snapStyleValue(draggedValue.roundToInt(), min, max, step),
+            ),
         valueRange = min.toFloat()..max.toFloat(),
-        steps = (max - min - 1).coerceAtLeast(0),
+        steps = ((max - min) / step - 1).coerceAtLeast(0),
         keyPoints = listOf(fallbackValue.toFloat()),
         magnetThreshold = 0f,
         enabled = enabled,
     )
+}
+
+private fun snapStyleValue(
+    value: Int,
+    min: Int,
+    max: Int,
+    step: Int,
+): Int {
+    val clamped = value.coerceIn(min, max)
+    val offset = clamped - min
+    return (min + ((offset + step / 2) / step) * step).coerceIn(min, max)
 }
 
 private const val DEFAULT_NATIVE_OPACITY_PERCENT = 80
