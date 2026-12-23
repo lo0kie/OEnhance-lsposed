@@ -20,6 +20,8 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 internal enum class LogExportStage {
     COLLECTING,
@@ -51,6 +53,8 @@ internal class LogExportController(
     private val channelPending = mutableSetOf<String>()
     private var activeRequestId: String? = null
     private var lastResponseTimeNanos = 0L
+    private val collectionLock = ReentrantLock()
+    private val collectionChanged = collectionLock.newCondition()
 
     init {
         channelNamespaces.forEach { (hostPackage, namespace) ->
@@ -58,13 +62,14 @@ internal class LogExportController(
                 wait(ChannelData(LOG_RESPONSE_KEY, "")) { lines ->
                     val safeProcess = hostPackage.replace(Regex("[^A-Za-z0-9_.-]"), "_")
                     val progress =
-                        synchronized(this@LogExportController) {
+                        collectionLock.withLock {
                             if (activeRequestId == null) {
                                 null
                             } else {
                                 channelResponses[safeProcess] = LogWire.decodeLines(lines)
                                 if (channelPending.remove(hostPackage)) {
                                     lastResponseTimeNanos = System.nanoTime()
+                                    collectionChanged.signalAll()
                                 }
                                 LogExportProgress(
                                     completed = LOG_HOST_PACKAGES.size - channelPending.size,
@@ -150,7 +155,7 @@ internal class LogExportController(
     private fun collectRemote(): Map<String, List<String>> {
         val requestId = UUID.randomUUID().toString()
         return runCatching {
-            synchronized(this) {
+            collectionLock.withLock {
                 channelResponses.clear()
                 channelPending.clear()
                 channelPending.addAll(LOG_HOST_PACKAGES)
@@ -164,38 +169,41 @@ internal class LogExportController(
             }
             val startedAt = System.nanoTime()
             val hardDeadline = startedAt + TimeUnit.SECONDS.toNanos(COLLECT_WAIT_SECONDS)
-            while (true) {
-                val (pendingCount, lastResponseAt) =
-                    synchronized(this) {
-                        channelPending.size to lastResponseTimeNanos
+            collectionLock.withLock {
+                while (channelPending.isNotEmpty()) {
+                    val now = System.nanoTime()
+                    val deadline =
+                        if (lastResponseTimeNanos == 0L) {
+                            minOf(
+                                hardDeadline,
+                                startedAt +
+                                    TimeUnit.MILLISECONDS.toNanos(
+                                        COLLECT_FIRST_RESPONSE_TIMEOUT_MS,
+                                    ),
+                            )
+                        } else {
+                            minOf(
+                                hardDeadline,
+                                lastResponseTimeNanos +
+                                    TimeUnit.MILLISECONDS.toNanos(COLLECT_QUIET_WINDOW_MS),
+                            )
+                        }
+                    val remainingNanos = deadline - now
+                    if (remainingNanos <= 0L) break
+                    try {
+                        collectionChanged.awaitNanos(remainingNanos)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        break
                     }
-                if (pendingCount == 0) break
-                val now = System.nanoTime()
-                val deadline =
-                    if (lastResponseAt == 0L) {
-                        minOf(
-                            hardDeadline,
-                            startedAt +
-                                TimeUnit.MILLISECONDS.toNanos(COLLECT_FIRST_RESPONSE_TIMEOUT_MS),
-                        )
-                    } else {
-                        minOf(
-                            hardDeadline,
-                            lastResponseAt +
-                                TimeUnit.MILLISECONDS.toNanos(COLLECT_QUIET_WINDOW_MS),
-                        )
-                    }
-                if (now >= deadline) break
-                Thread.sleep(COLLECT_POLL_MS)
-            }
-            synchronized(this) {
+                }
                 activeRequestId = null
                 channelPending.clear()
                 channelResponses.toMap()
             }
         }.onFailure { OEnhanceLog.w("收集注入侧日志失败，仅导出设置进程日志", it) }
             .getOrDefault(emptyMap())
-            .also { synchronized(this) { activeRequestId = null } }
+            .also { collectionLock.withLock { activeRequestId = null } }
     }
 
     private fun writeToUri(uri: Uri, body: String) {
@@ -245,7 +253,6 @@ internal class LogExportController(
         const val COLLECT_WAIT_SECONDS = 4L
         const val COLLECT_FIRST_RESPONSE_TIMEOUT_MS = 1_000L
         const val COLLECT_QUIET_WINDOW_MS = 500L
-        const val COLLECT_POLL_MS = 50L
         val HEADER_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         val FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
     }
