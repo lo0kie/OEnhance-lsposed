@@ -28,6 +28,7 @@ import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
+import com.lookie.oenhance.contract.XIAOBU_KEYBOARD_PACKAGE
 
 @YukiHookLibXposedEntry(
     entryClassName = "OEnhanceYukiHookEntry",
@@ -44,6 +45,7 @@ import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
         OPLUS_SCREENSHOT_PACKAGE,
         OPLUS_APP_PLATFORM_PACKAGE,
         OPLUS_SCREEN_RECORDER_PACKAGE,
+        XIAOBU_KEYBOARD_PACKAGE,
     ],
     staticScope = true,
     hotReload = YukiHookLibXposedEntry.HotReload.AUTO,
@@ -101,6 +103,7 @@ object YukiHookEntry : YukiHookXposedModule {
             loadApp(PACKAGE_INSTALLER_PACKAGE, InstallerDowngradeHook())
             loadApp(SUBSYSTEM_PACKAGE, VpnNetworkWarningHook())
             loadApp(NETWORK_SERVICE_PACKAGE, VpnWarningDialogHook())
+            loadApp(XIAOBU_KEYBOARD_PACKAGE, XiaobuMaterialHook())
             val isSystemServer =
                 packageName == SYSTEM_FRAMEWORK_PACKAGE ||
                     processName == SYSTEM_FRAMEWORK_SCOPE ||
