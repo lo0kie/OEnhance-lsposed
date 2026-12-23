@@ -163,7 +163,11 @@ fun CorePatchScreen(
                                         },
                                         title = option.title(),
                                         summary = option.summary(),
-                                        enabled = controlsEnabled,
+                                        enabled =
+                                            controlsEnabled &&
+                                                option.requiredOptions.all { required ->
+                                                    state.settings.isCorePatchEnabled(required)
+                                                },
                                     )
                                 }
                             }

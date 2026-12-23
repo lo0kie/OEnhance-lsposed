@@ -168,6 +168,42 @@ class EnhancementSettingsTest {
     }
 
     @Test
+    fun `core patch dependency is enforced in both directions`() {
+        val blocked =
+            EnhancementSettings()
+                .withCorePatchOption(
+                    CorePatchOption.BYPASS_SHARED_USER,
+                    true,
+                )
+        assertFalse(
+            blocked.isCorePatchEnabled(CorePatchOption.BYPASS_SHARED_USER),
+        )
+
+        val enabled =
+            EnhancementSettings()
+                .withCorePatchOption(
+                    CorePatchOption.ALLOW_SIGNATURE_MISMATCH,
+                    true,
+                )
+                .withCorePatchOption(
+                    CorePatchOption.BYPASS_SHARED_USER,
+                    true,
+                )
+        assertTrue(
+            enabled.isCorePatchEnabled(CorePatchOption.BYPASS_SHARED_USER),
+        )
+
+        val disabled =
+            enabled.withCorePatchOption(
+                CorePatchOption.ALLOW_SIGNATURE_MISMATCH,
+                false,
+            )
+        assertFalse(
+            disabled.isCorePatchEnabled(CorePatchOption.BYPASS_SHARED_USER),
+        )
+    }
+
+    @Test
     fun `appearance percentages snap to their configured ranges`() {
         assertEquals(70, normalizeUiScalePercent(10))
         assertEquals(75, normalizeUiScalePercent(73))

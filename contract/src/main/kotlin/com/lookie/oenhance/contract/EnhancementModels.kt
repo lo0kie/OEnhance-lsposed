@@ -48,6 +48,16 @@ enum class CorePatchOption(
     DISABLE_DEVELOPER_VERIFICATION(
         "core_patch_disable_developer_verification",
     ),
+    ;
+
+    val requiredOptions: Set<CorePatchOption>
+        get() =
+            when (this) {
+                USE_PREVIOUS_SIGNATURES,
+                BYPASS_SHARED_USER,
+                -> setOf(ALLOW_SIGNATURE_MISMATCH)
+                else -> emptySet()
+            }
 }
 
 enum class FeatureAvailability {
@@ -106,6 +116,7 @@ data class EnhancementSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentColor: AccentColor = AccentColor.SYSTEM,
     val language: AppLanguageMode = AppLanguageMode.SYSTEM,
+    val revision: Long = 0,
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
 ) {
     fun isFeatureEnabled(feature: EnhancementFeature): Boolean =
@@ -135,6 +146,82 @@ data class EnhancementSettings(
 
     fun isCorePatchEnabled(option: CorePatchOption): Boolean =
         option in corePatchOptions
+
+    fun withFeatureEnabled(
+        feature: EnhancementFeature,
+        enabled: Boolean,
+    ): EnhancementSettings =
+        when (feature) {
+            EnhancementFeature.STATUS_BAR_SECONDS ->
+                copy(statusBarSecondsEnabled = enabled)
+            EnhancementFeature.SKIP_INSTALLER_SCAN ->
+                copy(skipInstallerScanEnabled = enabled)
+            EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
+                copy(removeInstallerDowngradeRestrictionEnabled = enabled)
+            EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
+                copy(networkSpeedRefresh1sEnabled = enabled)
+            EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
+                copy(removeHearingSafetyReminderEnabled = enabled)
+            EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
+                copy(removeVpnNetworkWarningEnabled = enabled)
+            EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
+                copy(disableThreeFingerAiMemoryEnabled = enabled)
+            EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                copy(allowAllAppsFloatingWindowEnabled = enabled)
+            EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                copy(allowAllAppsSplitScreenEnabled = enabled)
+            EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
+                copy(removeRecentSplitScreenEnabled = enabled)
+            EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
+                copy(showRecentMemoryInfoEnabled = enabled)
+            EnhancementFeature.ALLOW_SCREEN_CAPTURE ->
+                copy(allowScreenCaptureEnabled = enabled)
+            EnhancementFeature.XIAOBU_MATERIAL ->
+                copy(xiaobuMaterialEnabled = enabled)
+            EnhancementFeature.CORE_PATCH -> this
+            else -> this
+        }
+
+    fun withCorePatchOption(
+        option: CorePatchOption,
+        enabled: Boolean,
+    ): EnhancementSettings {
+        if (
+            enabled &&
+                option.requiredOptions.any { required -> required !in corePatchOptions }
+        ) {
+            return this
+        }
+        val updated = corePatchOptions.toMutableSet()
+        if (enabled) {
+            updated.add(option)
+        } else {
+            updated.remove(option)
+            CorePatchOption.entries
+                .filter { candidate -> option in candidate.requiredOptions }
+                .forEach(updated::remove)
+        }
+        return copy(corePatchOptions = updated).normalized()
+    }
+
+    fun normalized(): EnhancementSettings {
+        val normalizedOptions = corePatchOptions.toMutableSet()
+        CorePatchOption.entries.forEach { option ->
+            if (option.requiredOptions.any { required -> required !in normalizedOptions }) {
+                normalizedOptions.remove(option)
+            }
+        }
+        return copy(
+            corePatchOptions = normalizedOptions,
+            xiaobuStyleOpacityPercent =
+                normalizeXiaobuStyleOpacityPercent(xiaobuStyleOpacityPercent),
+            xiaobuStyleBlurRadiusPx =
+                normalizeXiaobuStyleBlurRadiusPx(xiaobuStyleBlurRadiusPx),
+            uiScalePercent = normalizeUiScalePercent(uiScalePercent),
+            fontSizePercent = normalizeFontSizePercent(fontSizePercent),
+            schemaVersion = CURRENT_SCHEMA_VERSION,
+        )
+    }
 }
 
 data class PlatformInfo(

@@ -1,165 +1,150 @@
 package com.lookie.oenhance.inject
 
+import android.os.SystemClock
 import com.highcapable.yukihookapi.hook.xposed.preference.YukiHookPreferences
-import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
-import com.lookie.oenhance.contract.KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED
-import com.lookie.oenhance.contract.KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED
-import com.lookie.oenhance.contract.KEY_ALLOW_SCREEN_CAPTURE_ENABLED
-import com.lookie.oenhance.contract.KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED
-import com.lookie.oenhance.contract.KEY_NETWORK_SPEED_REFRESH_1S_ENABLED
-import com.lookie.oenhance.contract.KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED
-import com.lookie.oenhance.contract.KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED
-import com.lookie.oenhance.contract.KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED
-import com.lookie.oenhance.contract.KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED
-import com.lookie.oenhance.contract.KEY_SHOW_RECENT_MEMORY_INFO_ENABLED
-import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
-import com.lookie.oenhance.contract.KEY_SKIP_INSTALLER_SCAN_ENABLED
-import com.lookie.oenhance.contract.KEY_STATUS_BAR_SECONDS_ENABLED
-import com.lookie.oenhance.contract.KEY_XIAOBU_CUSTOM_STYLE_ENABLED
-import com.lookie.oenhance.contract.KEY_XIAOBU_MATERIAL_ENABLED
-import com.lookie.oenhance.contract.KEY_XIAOBU_SMART_CORNERS_ENABLED
-import com.lookie.oenhance.contract.KEY_XIAOBU_STYLE_BLUR_RADIUS_PX
-import com.lookie.oenhance.contract.KEY_XIAOBU_STYLE_OPACITY_PERCENT
 import com.lookie.oenhance.contract.OEnhanceLog
-import com.lookie.oenhance.contract.normalizeXiaobuStyleBlurRadiusPx
-import com.lookie.oenhance.contract.normalizeXiaobuStyleOpacityPercent
+import com.lookie.oenhance.contract.SettingsCodec
+import com.lookie.oenhance.contract.SettingsValueSource
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal class RemoteSettingsReader(
     private val preferences: YukiHookPreferences,
 ) {
-    fun isAvailable(): Boolean = preferences.isAvailable
+    private val unsupportedWireLogged = AtomicBoolean(false)
+    private val lock = Any()
+
+    @Volatile private var cached: CachedSnapshot? = null
 
     fun snapshot(): EnhancementSettings {
-        if (!preferences.isAvailable) {
-            OEnhanceLog.w("YukiHook 偏好设置不可用，使用默认设置")
+        if (!preferences.isAvailable) return EnhancementSettings()
+        val wireVersion =
+            preferences.getInt(
+                SettingsCodec.KEY_WIRE_SCHEMA_VERSION,
+                0,
+            )
+        if (!SettingsCodec.isSupportedWireVersion(wireVersion)) {
+            if (unsupportedWireLogged.compareAndSet(false, true)) {
+                OEnhanceLog.w(
+                    "远程配置协议过新，保持安全默认值：wire=$wireVersion, " +
+                        "supported=${SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION}",
+                )
+            }
             return EnhancementSettings()
         }
-        return EnhancementSettings(
-            statusBarSecondsEnabled =
-                preferences.getBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, false),
-            skipInstallerScanEnabled =
-                preferences.getBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, false),
-            removeInstallerDowngradeRestrictionEnabled =
-                preferences.getBoolean(
-                    KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED,
-                    false,
-                ),
-            networkSpeedRefresh1sEnabled =
-                preferences.getBoolean(KEY_NETWORK_SPEED_REFRESH_1S_ENABLED, false),
-            removeHearingSafetyReminderEnabled =
-                preferences.getBoolean(
-                    KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED,
-                    false,
-                ),
-            removeVpnNetworkWarningEnabled =
-                preferences.getBoolean(KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED, false),
-            disableThreeFingerAiMemoryEnabled =
-                preferences.getBoolean(KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED, false),
-            allowAllAppsFloatingWindowEnabled =
-                preferences.getBoolean(
-                    KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED,
-                    false,
-                ),
-            allowAllAppsSplitScreenEnabled =
-                preferences.getBoolean(
-                    KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED,
-                    false,
-                ),
-            removeRecentSplitScreenEnabled =
-                preferences.getBoolean(KEY_REMOVE_RECENT_SPLIT_SCREEN_ENABLED, false),
-            showRecentMemoryInfoEnabled =
-                preferences.getBoolean(KEY_SHOW_RECENT_MEMORY_INFO_ENABLED, false),
-            allowScreenCaptureEnabled =
-                preferences.getBoolean(KEY_ALLOW_SCREEN_CAPTURE_ENABLED, false),
-            corePatchOptions =
-                CorePatchOption.entries
-                    .filter { option ->
-                        preferences.getBoolean(option.preferenceKey, false)
-                    }
-                    .toSet(),
-            xiaobuMaterialEnabled =
-                preferences.getBoolean(KEY_XIAOBU_MATERIAL_ENABLED, false),
-            xiaobuSmartCornersEnabled =
-                preferences.getBoolean(
-                    KEY_XIAOBU_SMART_CORNERS_ENABLED,
-                    true,
-                ),
-            xiaobuCustomStyleEnabled =
-                preferences.getBoolean(
-                    KEY_XIAOBU_CUSTOM_STYLE_ENABLED,
-                    true,
-                ),
-            xiaobuStyleOpacityPercent =
-                normalizeXiaobuStyleOpacityPercent(
-                    preferences.getInt(
-                        KEY_XIAOBU_STYLE_OPACITY_PERCENT,
-                        -1,
-                    ),
-                ),
-            xiaobuStyleBlurRadiusPx =
-                normalizeXiaobuStyleBlurRadiusPx(
-                    preferences.getInt(KEY_XIAOBU_STYLE_BLUR_RADIUS_PX, -1),
-                ),
-            schemaVersion = preferences.getInt(KEY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION),
-        )
+        val revision =
+            preferences.getLong(
+                SettingsCodec.KEY_SETTINGS_REVISION,
+                0,
+            )
+        val now = SystemClock.elapsedRealtime()
+        cached?.takeIf { entry ->
+            entry.wireVersion == wireVersion &&
+                (
+                    (
+                        wireVersion >=
+                            SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION &&
+                            entry.settings.revision == revision
+                        ) ||
+                        now - entry.loadedAt < LEGACY_CACHE_TTL_MILLIS
+                )
+        }?.let { return it.settings }
+        return synchronized(lock) {
+            val current = cached
+            val synchronizedNow = SystemClock.elapsedRealtime()
+            if (
+                current != null &&
+                    current.wireVersion == wireVersion &&
+                    (
+                        (
+                            wireVersion >=
+                                SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION &&
+                                current.settings.revision == revision
+                            ) ||
+                            (
+                                wireVersion <
+                                    SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION &&
+                                    synchronizedNow - current.loadedAt <
+                                    LEGACY_CACHE_TTL_MILLIS
+                                )
+                        )
+            ) {
+                return@synchronized current.settings
+            }
+            val loaded =
+                SettingsCodec.decode(
+                    YukiHookPreferencesValueSource(preferences),
+                )
+            cached =
+                CachedSnapshot(
+                    wireVersion = wireVersion,
+                    loadedAt = synchronizedNow,
+                    settings = loaded,
+                )
+            loaded
+        }
     }
+
+    fun isAvailable(): Boolean = preferences.isAvailable
 
     fun isEffective(feature: EnhancementFeature): Boolean =
         snapshot().isFeatureEnabled(feature)
 
     fun isAllowScreenCaptureEnabled(): Boolean =
-        if (preferences.isAvailable) {
-            preferences.getBoolean(KEY_ALLOW_SCREEN_CAPTURE_ENABLED, false)
-        } else {
-            false
-        }
+        snapshot().allowScreenCaptureEnabled
 
     fun isCorePatchEnabled(option: CorePatchOption): Boolean =
-        if (preferences.isAvailable) {
-            preferences.getBoolean(option.preferenceKey, false)
-        } else {
-            false
-        }
+        snapshot().isCorePatchEnabled(option)
 
-    fun xiaobuMaterialSnapshot(): XiaobuMaterialSnapshot =
-        if (!preferences.isAvailable) {
-            XiaobuMaterialSnapshot()
-        } else {
-            XiaobuMaterialSnapshot(
-                enabled =
-                    preferences.getBoolean(
-                        KEY_XIAOBU_MATERIAL_ENABLED,
-                        false,
-                    ),
-                smartCornersEnabled =
-                    preferences.getBoolean(
-                        KEY_XIAOBU_SMART_CORNERS_ENABLED,
-                        true,
-                    ),
-                customStyleEnabled =
-                    preferences.getBoolean(
-                        KEY_XIAOBU_CUSTOM_STYLE_ENABLED,
-                        true,
-                    ),
-                styleOpacityPercent =
-                    normalizeXiaobuStyleOpacityPercent(
-                        preferences.getInt(
-                            KEY_XIAOBU_STYLE_OPACITY_PERCENT,
-                            -1,
-                        ),
-                    ),
-                styleBlurRadiusPx =
-                    normalizeXiaobuStyleBlurRadiusPx(
-                        preferences.getInt(
-                            KEY_XIAOBU_STYLE_BLUR_RADIUS_PX,
-                            -1,
-                        ),
-                    ),
-            )
-        }
+    fun xiaobuMaterialSnapshot(): XiaobuMaterialSnapshot {
+        val settings = snapshot()
+        return XiaobuMaterialSnapshot(
+            enabled = settings.xiaobuMaterialEnabled,
+            smartCornersEnabled = settings.xiaobuSmartCornersEnabled,
+            customStyleEnabled = settings.xiaobuCustomStyleEnabled,
+            styleOpacityPercent = settings.xiaobuStyleOpacityPercent,
+            styleBlurRadiusPx = settings.xiaobuStyleBlurRadiusPx,
+        )
+    }
+
+    private data class CachedSnapshot(
+        val wireVersion: Int,
+        val loadedAt: Long,
+        val settings: EnhancementSettings,
+    )
+
+    private companion object {
+        const val LEGACY_CACHE_TTL_MILLIS = 250L
+    }
+}
+
+private class YukiHookPreferencesValueSource(
+    private val preferences: YukiHookPreferences,
+) : SettingsValueSource {
+    override fun getBoolean(
+        key: String,
+        defaultValue: Boolean,
+    ): Boolean = preferences.getBoolean(key, defaultValue)
+
+    override fun getInt(
+        key: String,
+        defaultValue: Int,
+    ): Int = preferences.getInt(key, defaultValue)
+
+    override fun getLong(
+        key: String,
+        defaultValue: Long,
+    ): Long = preferences.getLong(key, defaultValue)
+
+    override fun getString(
+        key: String,
+        defaultValue: String?,
+    ): String? {
+        val stored = preferences.getString(key, defaultValue.orEmpty())
+        return if (defaultValue == null && stored.isEmpty()) null else stored
+    }
 }
 
 internal data class XiaobuMaterialSnapshot(
