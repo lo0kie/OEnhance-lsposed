@@ -13,10 +13,13 @@ import io.github.lyxnx.compose.ui.tablericons.TablerIcons
 import io.github.lyxnx.compose.ui.tablericons.filled.Home as FilledHome
 import io.github.lyxnx.compose.ui.tablericons.filled.LayoutGrid as FilledLayoutGrid
 import io.github.lyxnx.compose.ui.tablericons.filled.Settings as FilledSettings
+import io.github.lyxnx.compose.ui.tablericons.filled.Square as FilledSquare
 import io.github.lyxnx.compose.ui.tablericons.outline.AlertTriangleOff
 import io.github.lyxnx.compose.ui.tablericons.outline.AppWindow
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
 import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
+import io.github.lyxnx.compose.ui.tablericons.outline.CircleCheck
+import io.github.lyxnx.compose.ui.tablericons.outline.CircleDashedCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.Clock
 import io.github.lyxnx.compose.ui.tablericons.outline.Cpu
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
@@ -29,8 +32,10 @@ import io.github.lyxnx.compose.ui.tablericons.outline.LayoutBoardSplit
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutGrid
 import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
+import io.github.lyxnx.compose.ui.tablericons.outline.InfoSquare
 import io.github.lyxnx.compose.ui.tablericons.outline.Keyboard
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
+import io.github.lyxnx.compose.ui.tablericons.outline.Moon
 import io.github.lyxnx.compose.ui.tablericons.outline.Packages
 import io.github.lyxnx.compose.ui.tablericons.outline.Palette
 import io.github.lyxnx.compose.ui.tablericons.outline.PackageImport
@@ -67,17 +72,21 @@ enum class AppGlyph {
     INSTALLER_DOWNGRADE_OFF,
     VPN_WARNING_OFF,
     NETWORK_SPEED,
+    FORCE_DARK,
     HEARING_SAFETY_OFF,
     THREE_FINGER_MEMORY,
     FLOATING_WINDOW,
     ALL_APPS_SPLIT_SCREEN,
     RECENT_SPLIT_SCREEN_OFF,
     RECENT_MEMORY_INFO,
+    RECENT_APP_ICON_DETAILS,
     CORE_PATCH,
     SCREEN_CAPTURE,
     XIAOBU_MATERIAL,
     MODULE_STATUS,
     MODULE_STATUS_OFF,
+    FEATURE_ENABLED,
+    FEATURE_PENDING,
     SEARCH_EMPTY,
 }
 
@@ -99,6 +108,19 @@ fun OEnhanceIcon(
         contentDescription = null,
         modifier = modifier.size(size),
         tint = tint,
+    )
+}
+
+@Composable
+fun OEnhanceColorSwatch(
+    color: Color,
+    modifier: Modifier = Modifier.size(22.dp),
+) {
+    Icon(
+        imageVector = TablerIcons.Filled.FilledSquare,
+        contentDescription = null,
+        modifier = modifier,
+        tint = color,
     )
 }
 
@@ -126,16 +148,20 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.INSTALLER_DOWNGRADE_OFF -> TablerIcons.Outline.PackageImport
         AppGlyph.VPN_WARNING_OFF -> TablerIcons.Outline.AlertTriangleOff
         AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
+        AppGlyph.FORCE_DARK -> TablerIcons.Outline.Moon
         AppGlyph.HEARING_SAFETY_OFF -> TablerIcons.Outline.EarOff
         AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
         AppGlyph.FLOATING_WINDOW -> TablerIcons.Outline.PictureInPicture
         AppGlyph.ALL_APPS_SPLIT_SCREEN -> TablerIcons.Outline.LayoutBoardSplit
         AppGlyph.RECENT_SPLIT_SCREEN_OFF -> TablerIcons.Outline.LayoutColumns
         AppGlyph.RECENT_MEMORY_INFO -> TablerIcons.Outline.Cpu
+        AppGlyph.RECENT_APP_ICON_DETAILS -> TablerIcons.Outline.InfoSquare
         AppGlyph.CORE_PATCH -> TablerIcons.Outline.Packages
         AppGlyph.SCREEN_CAPTURE -> TablerIcons.Outline.Screenshot
         AppGlyph.XIAOBU_MATERIAL -> TablerIcons.Outline.Keyboard
         AppGlyph.MODULE_STATUS -> TablerIcons.Outline.ShieldCheck
         AppGlyph.MODULE_STATUS_OFF -> TablerIcons.Outline.ShieldOff
+        AppGlyph.FEATURE_ENABLED -> TablerIcons.Outline.CircleCheck
+        AppGlyph.FEATURE_PENDING -> TablerIcons.Outline.CircleDashedCheck
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
     }
