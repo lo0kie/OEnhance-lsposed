@@ -135,12 +135,21 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
             return
         }
         val forceStop = forceStopPackage ?: return
+        val packages =
+            command
+                .getStringArrayListExtra(ScopeRestartContract.EXTRA_SCOPE_PACKAGES)
+                ?.let(ScopeRestartContract::normalizeRestartPackages)
+                .orEmpty()
+        if (packages.isEmpty()) {
+            OEnhanceLog.w("忽略没有有效目标包的作用域应用重启指令")
+            return
+        }
         if (!requestPending.compareAndSet(false, true)) {
             OEnhanceLog.w("已有作用域应用重启任务在执行，忽略重复指令")
             return
         }
         try {
-            worker.execute { restartScopeApps(manager, forceStop, loader, userId) }
+            worker.execute { restartScopeApps(manager, forceStop, loader, userId, packages) }
         } catch (error: Throwable) {
             requestPending.set(false)
             OEnhanceLog.e("提交作用域应用重启任务失败", error)
@@ -237,16 +246,23 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
         forceStop: Method,
         loader: ClassLoader,
         userId: Int,
+        selectedPackages: List<String>,
     ) {
         try {
+            val targets =
+                ScopeRestartContract.normalizeRestartPackages(selectedPackages)
+            if (targets.isEmpty()) {
+                OEnhanceLog.w("作用域应用重启任务没有通过白名单校验的目标包")
+                return
+            }
             val token = Binder.clearCallingIdentity()
             try {
                 OEnhanceLog.i(
                     "开始以系统框架身份重启作用域应用：user=$userId, " +
-                        "packages=${ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES}",
+                        "packages=${targets.joinToString()}",
                 )
                 var handled = 0
-                for (packageName in ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES) {
+                for (packageName in targets) {
                     if (!ScopeRestartContract.isRestartable(packageName)) {
                         OEnhanceLog.e("拒绝重启白名单之外或受保护的包：$packageName")
                         continue
@@ -295,7 +311,9 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
                         )
                     }
                 }
-                OEnhanceLog.i("作用域应用重启指令处理完成：$handled/${ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES.size}")
+                OEnhanceLog.i(
+                    "作用域应用重启指令处理完成：$handled/${targets.size}",
+                )
             } finally {
                 Binder.restoreCallingIdentity(token)
             }

@@ -23,6 +23,7 @@ class DashboardUseCase(
     private val platform by lazy { platformInspector.inspect() }
     private val features by lazy { featureCatalog.all() }
     private val moduleRuntime = MutableStateFlow(readModuleRuntime())
+    private val moduleScope = MutableStateFlow(readModuleScope())
 
     init {
         OEnhanceLog.i("仪表盘用例初始化：features=${features.size}")
@@ -32,6 +33,7 @@ class DashboardUseCase(
         combine(
             settingsRepository.settings,
             moduleRuntime,
+            moduleScope,
             ::snapshot,
         )
             .also { OEnhanceLog.d { "观察设置变化流" } }
@@ -40,10 +42,15 @@ class DashboardUseCase(
         snapshot(
             settings = settingsRepository.settings.value,
             runtime = moduleRuntime.value,
+            scope = moduleScope.value,
         )
 
     fun refreshModuleRuntime() {
         moduleRuntime.value = readModuleRuntime()
+    }
+
+    fun refreshModuleScope() {
+        moduleScope.value = readModuleScope()
     }
 
     fun setFeatureEnabled(
@@ -154,14 +161,23 @@ class DashboardUseCase(
                 ModuleRuntimeInfo()
             }
 
+    private fun readModuleScope(): ModuleScopeSnapshot =
+        runCatching(moduleScopeSource::read)
+            .getOrElse { error ->
+                OEnhanceLog.w("读取 YukiHook 模块作用域失败", error)
+                ModuleScopeSnapshot.unavailable
+            }
+
     private fun snapshot(
         settings: com.lookie.oenhance.contract.EnhancementSettings,
-        runtime: ModuleRuntimeInfo = moduleRuntime.value,
+        runtime: ModuleRuntimeInfo,
+        scope: ModuleScopeSnapshot,
     ): DashboardSnapshot =
         DashboardSnapshot(
             settings = settings,
             features = features,
             platform = platform,
             moduleRuntime = runtime,
+            scopePackages = scope.selectedPackages,
         )
 }

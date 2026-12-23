@@ -7,10 +7,15 @@
 
     <queries>
         <package android:name="com.android.systemui" />
+        <package android:name="com.android.launcher" />
         <package android:name="com.android.settings" />
         <package android:name="com.android.packageinstaller" />
         <package android:name="com.oplus.subsys" />
         <package android:name="com.oplus.nas" />
+        <package android:name="com.oplus.screenshot" />
+        <package android:name="com.oplus.appplatform" />
+        <package android:name="com.oplus.screenrecorder" />
+        <package android:name="com.oplus.keyboard" />
     </queries>
 
     <application

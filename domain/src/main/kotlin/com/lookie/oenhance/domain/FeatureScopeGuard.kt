@@ -5,9 +5,16 @@ import com.lookie.oenhance.contract.LsposedScope
 data class ModuleScopeSnapshot(
     val available: Boolean,
     val selectedScopes: Set<LsposedScope>,
+    val selectedPackages: Set<String> =
+        selectedScopes.mapTo(linkedSetOf()) { scope -> scope.identifier },
 ) {
     companion object {
-        val unavailable = ModuleScopeSnapshot(available = false, selectedScopes = emptySet())
+        val unavailable =
+            ModuleScopeSnapshot(
+                available = false,
+                selectedScopes = emptySet(),
+                selectedPackages = emptySet(),
+            )
     }
 }
 

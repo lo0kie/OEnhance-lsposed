@@ -42,6 +42,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.PackageImport
 import io.github.lyxnx.compose.ui.tablericons.outline.PictureInPicture
 import io.github.lyxnx.compose.ui.tablericons.outline.Screenshot
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
+import io.github.lyxnx.compose.ui.tablericons.outline.SelectAll
 import io.github.lyxnx.compose.ui.tablericons.outline.Settings
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
@@ -88,6 +89,7 @@ enum class AppGlyph {
     FEATURE_ENABLED,
     FEATURE_PENDING,
     SEARCH_EMPTY,
+    SELECT_ALL,
 }
 
 @Composable
@@ -164,4 +166,5 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.FEATURE_ENABLED -> TablerIcons.Outline.CircleCheck
         AppGlyph.FEATURE_PENDING -> TablerIcons.Outline.CircleDashedCheck
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
+        AppGlyph.SELECT_ALL -> TablerIcons.Outline.SelectAll
     }

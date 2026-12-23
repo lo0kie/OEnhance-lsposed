@@ -174,8 +174,8 @@ class MainActivity : ComponentActivity() {
                     onAccentColorChange = container.dashboardUseCase::setAccentColor,
                     onLanguageChange = container.dashboardUseCase::setLanguage,
                     onReset = container.dashboardUseCase::reset,
-                    onRestartScopeApps = {
-                        showMessage(restartScopeApps())
+                    onRestartScopeApps = { packageNames ->
+                        showMessage(restartScopeApps(packageNames))
                     },
                     onExportLogs = {
                         exportLogs(showMessage)
@@ -185,10 +185,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun restartScopeApps(): String {
+    override fun onResume() {
+        super.onResume()
+        val app = application as OEnhanceApplication
+        if (app.startupCheckReport.passed) {
+            app.container.dashboardUseCase.refreshModuleScope()
+        }
+    }
+
+    private fun restartScopeApps(packageNames: List<String>): String {
         val container = (application as OEnhanceApplication).container
         val message =
-            if (container.scopeRestartController.restart()) {
+            if (container.scopeRestartController.restart(packageNames)) {
                 Strings.UI_RESTART_SCOPE_APPS_SENT
             } else {
                 Strings.UI_RESTART_SCOPE_APPS_FAILED
@@ -248,6 +256,10 @@ class MainActivity : ComponentActivity() {
                 .container
                 .dashboardUseCase
                 .refreshModuleRuntime()
+            (application as OEnhanceApplication)
+                .container
+                .dashboardUseCase
+                .refreshModuleScope()
             pendingInactiveJob?.cancel()
             pendingInactiveJob = null
             if (moduleActiveState.value != true) {

@@ -33,6 +33,7 @@ class YukiHookModuleScopeSource : ModuleScopeSource {
         return ModuleScopeSnapshot(
             available = true,
             selectedScopes = selectedScopes,
+            selectedPackages = packages.toSet(),
         )
     }
 }

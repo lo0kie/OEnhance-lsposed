@@ -341,6 +341,7 @@ data class DashboardSnapshot(
     val features: List<FeatureDefinition>,
     val platform: PlatformInfo,
     val moduleRuntime: ModuleRuntimeInfo = ModuleRuntimeInfo(),
+    val scopePackages: Set<String> = emptySet(),
 ) {
     val availableFeatureCount: Int
         get() =

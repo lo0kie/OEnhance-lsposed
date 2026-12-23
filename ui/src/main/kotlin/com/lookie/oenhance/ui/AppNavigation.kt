@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
@@ -31,6 +32,7 @@ import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.I18n
+import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.domain.FeatureMutationResult
@@ -41,6 +43,7 @@ import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
 import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.nav.core.NavController
 import io.github.suqi8.coui.kmp.nav.core.NavDisplay
 import io.github.suqi8.coui.kmp.nav.core.NavEntryBuilder
@@ -67,7 +70,7 @@ fun AppNavigation(
     onAccentColorChange: (AccentColor) -> Unit,
     onLanguageChange: (AppLanguageMode) -> Unit,
     onReset: () -> Unit,
-    onRestartScopeApps: () -> Unit,
+    onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -270,7 +273,7 @@ private data class AppRootParameters(
     val onAccentColorChange: (AccentColor) -> Unit,
     val onLanguageChange: (AppLanguageMode) -> Unit,
     val onReset: () -> Unit,
-    val onRestartScopeApps: () -> Unit,
+    val onRestartScopeApps: (List<String>) -> Unit,
     val onExportLogs: () -> Unit,
 )
 
@@ -287,14 +290,16 @@ private fun AppRootShell(
     onAccentColorChange: (AccentColor) -> Unit,
     onLanguageChange: (AppLanguageMode) -> Unit,
     onReset: () -> Unit,
-    onRestartScopeApps: () -> Unit,
+    onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
     var showResetConfirmation by rememberSaveable { mutableStateOf(false) }
-    var showRestartScopeConfirmation by rememberSaveable { mutableStateOf(false) }
+    var showRestartScopeDialog by rememberSaveable { mutableStateOf(false) }
+    var restartScopeSelection by remember { mutableStateOf(emptySet<String>()) }
+    val context = LocalContext.current
     val featureSearchState = rememberToolbarSearchState()
     var featureSearchQuery by rememberSaveable { mutableStateOf("") }
     val saveableStateHolder = rememberSaveableStateHolder()
@@ -306,6 +311,14 @@ private fun AppRootShell(
         selectedTab == AppTab.FEATURES && featureSearchState.expanded
     val controlsEnabled = moduleActive == true
     val hasPendingChanges = state.settings != EnhancementSettings()
+    val restartScopePackages = state.scopePackages.sorted()
+    val restartScopeItems =
+        remember(context, restartScopePackages, state.settings.language) {
+            loadScopeRestartApps(
+                context = context,
+                packages = restartScopePackages,
+            )
+        }
     val exitFeatureSearch = {
         featureSearchQuery = ""
         featureSearchState.collapse()
@@ -320,7 +333,8 @@ private fun AppRootShell(
     LaunchedEffect(selectedTab, moduleActive) {
         if (!controlsEnabled || selectedTab != AppTab.FEATURES) {
             showResetConfirmation = false
-            showRestartScopeConfirmation = false
+            showRestartScopeDialog = false
+            restartScopeSelection = emptySet()
         }
     }
 
@@ -347,7 +361,8 @@ private fun AppRootShell(
                         hasPendingChanges = hasPendingChanges,
                         onRequestReset = { showResetConfirmation = true },
                         onRequestRestartScopeApps = {
-                            showRestartScopeConfirmation = true
+                            restartScopeSelection = emptySet()
+                            showRestartScopeDialog = true
                         },
                         onExportLogs = onExportLogs,
                         visible = !featureSearchActive,
@@ -384,16 +399,86 @@ private fun AppRootShell(
                             onReset()
                         },
                     )
-                    ConfirmationDialog(
-                        show = showRestartScopeConfirmation,
-                        title = I18n.get(Strings.UI_RESTART_SCOPE_CONFIRM_TITLE),
-                        summary = I18n.get(Strings.UI_RESTART_SCOPE_CONFIRM_SUMMARY),
-                        confirmText = I18n.get(Strings.UI_RESTART_SCOPE_CONFIRM_ACTION),
-                        destructive = false,
-                        onDismissRequest = { showRestartScopeConfirmation = false },
-                        onConfirm = {
-                            showRestartScopeConfirmation = false
-                            onRestartScopeApps()
+                    ScopeRestartMultiChoiceDialog(
+                        show = showRestartScopeDialog,
+                        items = restartScopeItems,
+                        checked =
+                            restartScopeItems
+                                .map { item ->
+                                    item.packageName in restartScopeSelection
+                                }.ifEmpty {
+                                    listOf(false)
+                                },
+                        onCheckedChange = { index, checked ->
+                            val packageName =
+                                restartScopeItems
+                                    .getOrNull(index)
+                                    ?.packageName
+                                    ?.takeIf { value -> value.isNotEmpty() }
+                            if (packageName != null) {
+                                restartScopeSelection =
+                                    if (checked) {
+                                        restartScopeSelection + packageName
+                                    } else {
+                                        restartScopeSelection - packageName
+                                    }
+                            }
+                        },
+                        onSelectAllChange = { checked ->
+                            restartScopeSelection =
+                                if (checked) {
+                                    restartScopePackages
+                                        .filter(ScopeRestartContract::isRestartable)
+                                        .toSet()
+                                } else {
+                                    emptySet()
+                                }
+                        },
+                        title = I18n.get(Strings.UI_RESTART_SCOPE_SELECT_TITLE),
+                        summary =
+                            I18n.format(
+                                Strings.UI_RESTART_SCOPE_SELECT_COUNT,
+                                "count" to
+                                    restartScopePackages
+                                        .count { packageName ->
+                                            packageName in restartScopeSelection &&
+                                                ScopeRestartContract.isRestartable(packageName)
+                                        }.toString(),
+                            ),
+                        positive =
+                            DialogButtonBarAction(
+                                text = I18n.get(Strings.UI_RESTART_SCOPE_SELECT_ACTION),
+                                enabled =
+                                    restartScopePackages.any { packageName ->
+                                        packageName in restartScopeSelection &&
+                                            ScopeRestartContract.isRestartable(packageName)
+                                    },
+                                recommended = true,
+                                onClick = {
+                                    val packages =
+                                        ScopeRestartContract.normalizeRestartPackages(
+                                            restartScopePackages.filter { packageName ->
+                                                packageName in restartScopeSelection
+                                            },
+                                        )
+                                    showRestartScopeDialog = false
+                                    restartScopeSelection = emptySet()
+                                    if (packages.isNotEmpty()) {
+                                        onRestartScopeApps(packages)
+                                    }
+                                },
+                            ),
+                        negative =
+                            DialogButtonBarAction(
+                                text = I18n.get(Strings.UI_CANCEL),
+                                onClick = {
+                                    showRestartScopeDialog = false
+                                    restartScopeSelection = emptySet()
+                                },
+                            ),
+                        onDismissRequest = {
+                            showRestartScopeDialog = false
+                            restartScopeSelection = emptySet()
                         },
                     )
                     AppLoadingDialog(

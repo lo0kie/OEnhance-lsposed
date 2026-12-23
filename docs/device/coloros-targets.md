@@ -180,17 +180,18 @@ Hook 行为：
 
 ## 重启作用域应用
 
-- 当前菜单状态：右上角菜单「重启作用域应用」直接调用以下基于系统框架的重启实现
+- 当前菜单状态：右上角菜单「重启作用域应用」打开 COUI 多选弹窗，列出 YukiHook 读取到的全部当前作用域包名
 - 控制广播：`io.github.lo0kie.oenhance.RESTART_SCOPE_APPS`，由模块 App 显式发送到 `io.github.lo0kie.oenhance`
 - 系统入口：优先挂 `ActivityManagerService.broadcastIntentWithFeature(...)` 的全部重载；旧版本不存在时才退回 `broadcastIntent(...)`，避免同一条广播被两个入口重复处理
 - 来源校验：在 AMS 回调线程同步读取 `Binder.getCallingUid()`，通过 `package` 服务当前用户下的 `getPackageUid("io.github.lo0kie.oenhance", 0, userId)` 校验调用方就是模块 App；广播还必须带有模块包名。模块 UID 按用户缓存 30 秒，解析失败缓存 5 秒，来源不符日志最多每 30 秒记录一次，避免伪造广播放大包服务与日志开销
-- 固定作用域白名单：`com.android.systemui`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`
-- 保护边界：白名单与 `android`、`system`、模块自身、`org.lsposed.manager`、`org.lsposed.lspd`、`lspd`、`system_server`、`zygote`、`zygote64` 完全隔离；广播不携带目标包名，注入侧在执行前再次核对白名单
+- 选择协议：Intent extra `io.github.lo0kie.oenhance.extra.RESTART_SCOPE_PACKAGES` 携带用户勾选的包名列表；App 发送前过滤并去重，空选择不发送广播
+- 可重启作用域白名单：`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`
+- 保护边界：弹窗仍展示当前作用域内的全部包名，但 `android`、`system`、模块自身、`org.lsposed.manager`、`org.lsposed.lspd`、`lspd`、`system_server`、`zygote`、`zygote64` 以及其他未受支持的包均禁用；注入侧在投递任务前和执行任务前两次按白名单过滤，只处理选中且受支持的包
 - 执行方式：命中后投递到独立工作线程，`Binder.clearCallingIdentity()` 取得 UID 1000 的系统框架身份；逐包调用 Android 17 的 `ActivityManagerService.forceStopPackage(String, int)`，并在 `finally` 中还原调用身份
 - 用户范围：只处理发起广播的模块 App 所处 Android 用户；目标包、模块 UID 与后续进程补杀都使用同一 `userId`
 - 常驻进程补杀：调用 `forceStopPackage` 前先记录目标旧进程的 PID 与 `/proc/<pid>/stat` 的 starttime；停止后只补杀这些旧身份，且每次杀前重新核对进程名为包名或以 `"包名:"` 开头、`/proc/<pid>/status` 的 UID 等于当前用户下该目标包的 UID、starttime 未变化。跳过 `Process.myPid()`，最多三轮尝试，不追杀伤后新拉起的 PID，也避免 PID 复用误伤
 - 生效条件：依赖 `system` 作用域内新 Hook 已由系统框架进程装载；未装载时广播发送本身仍可能成功，但注入侧不会执行任何动作
-- 边界说明：整条链路只停止并重置上述五个应用作用域进程，不调用设备重启、软重启、电源或 LSPD 控制；常驻或按需服务由系统按正常策略重新拉起，前端只提示「已发送重启指令」，实际处理结果记录在模块日志中
+- 边界说明：整条链路只停止并重置用户勾选且通过白名单校验的应用作用域进程，不调用设备重启、软重启、电源或 LSPD 控制；常驻或按需服务由系统按正常策略重新拉起，前端只提示「已发送重启指令」，实际处理结果记录在模块日志中
 
 ## 启动画面强制暗色
 
