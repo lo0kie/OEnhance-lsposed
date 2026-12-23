@@ -1,8 +1,13 @@
 package com.lookie.oenhance.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,18 +74,28 @@ internal fun AppBottomBar(
     onRequestReset: () -> Unit,
     onRequestRestartScopeApps: () -> Unit,
     onExportLogs: () -> Unit,
+    visible: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier,
         contentAlignment = Alignment.BottomCenter,
     ) {
-        FloatingNavigationBarScrim(
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(animationSpec = tween(BAR_FADE_MILLIS)),
+            exit = fadeOut(animationSpec = tween(BAR_FADE_MILLIS)),
             modifier = Modifier.align(Alignment.BottomCenter),
-            color = COUITheme.colorScheme.backgroundWithCard,
-        )
+        ) {
+            FloatingNavigationBarScrim(
+                modifier = Modifier.fillMaxWidth(),
+                color = COUITheme.colorScheme.backgroundWithCard,
+            )
+        }
         FloatingAccessoryNavigationBar(
             modifier = Modifier.align(Alignment.BottomCenter),
+            visible = visible,
+            endAccessoryVisible = visible,
             endAccessory =
                 if (selectedTab == AppTab.FEATURES) {
                     {
@@ -120,6 +135,8 @@ internal fun AppBottomBar(
         }
     }
 }
+
+private const val BAR_FADE_MILLIS = 180
 
 @Composable
 private fun FeatureMoreAccessory(

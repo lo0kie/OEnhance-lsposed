@@ -1,26 +1,29 @@
 package com.lookie.oenhance.ui
 
-import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -31,6 +34,7 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureAvailability
 import com.lookie.oenhance.contract.FeatureCategory
 import com.lookie.oenhance.contract.FeatureDefinition
+import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.designsystem.AppGlyph
@@ -44,7 +48,6 @@ import io.github.suqi8.coui.kmp.basic.EmptyState
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.InputField
-import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.SearchBar
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopAppBar
@@ -55,21 +58,19 @@ import io.github.suqi8.coui.kmp.basic.ToolbarSearchState
 import io.github.suqi8.coui.kmp.basic.toolbarSearchEntry
 import io.github.suqi8.coui.kmp.basic.toolbarSearchItem
 import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
-import io.github.suqi8.coui.kmp.blur.layerBackdrop
-import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
-import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
-import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.Search
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
+import io.github.suqi8.coui.kmp.preference.SwitchWithDividerPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.LocalContentColor
 import io.github.suqi8.coui.kmp.utils.COUILayoutGrid
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun DashboardScreen(
@@ -79,16 +80,45 @@ fun DashboardScreen(
     query: String,
     onQueryChange: (String) -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
-    onOpenCorePatch: () -> Unit,
-    onOpenXiaobuMaterial: () -> Unit,
+    supportedDestinations: Set<FeatureDestination>,
+    onOpenFeatureDestination: (FeatureDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
     val colors = COUITheme.colorScheme
-    val backdrop = rememberPageBackdrop()
-    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
-    val popupBlur = rememberPopupMaterialBlur(backdrop)
-    val scrollBehavior = COUIScrollBehavior()
+    val canScrollHeader = remember(searchState) { { !searchState.expanded } }
+    val scrollBehavior = COUIScrollBehavior(canScroll = canScrollHeader)
+    var headerOffsetBeforeSearch by rememberSaveable { mutableStateOf(0f) }
+    var headerOffsetSaved by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(searchState.expanded) {
+        if (searchState.expanded) {
+            if (!headerOffsetSaved) {
+                headerOffsetBeforeSearch = scrollBehavior.state.heightOffset
+                headerOffsetSaved = true
+            }
+            val collapseLimit =
+                snapshotFlow { scrollBehavior.state.heightOffsetLimit }
+                    .first { limit -> limit > -Float.MAX_VALUE / 2f }
+            if (collapseLimit < 0f) {
+                animate(
+                    initialValue = scrollBehavior.state.heightOffset,
+                    targetValue = collapseLimit,
+                    animationSpec = searchHeaderAnimationSpec(),
+                ) { value, _ ->
+                    scrollBehavior.state.heightOffset = value
+                }
+            }
+        } else if (headerOffsetSaved) {
+            animate(
+                initialValue = scrollBehavior.state.heightOffset,
+                targetValue = headerOffsetBeforeSearch,
+                animationSpec = searchHeaderAnimationSpec(),
+            ) { value, _ ->
+                scrollBehavior.state.heightOffset = value
+            }
+            headerOffsetSaved = false
+        }
+    }
     val controlsEnabled = moduleActive == true
     val onSearchExpandedChange: (Boolean) -> Unit = { expanded ->
         if (controlsEnabled) {
@@ -111,7 +141,7 @@ fun DashboardScreen(
     val featureSections =
         remember(state.features) {
             state.features
-                .filter { definition -> definition.category != FeatureCategory.APPEARANCE }
+                .filter { definition -> definition.availability == FeatureAvailability.READY }
                 .groupBy(FeatureDefinition::category)
                 .toList()
         }
@@ -132,204 +162,185 @@ fun DashboardScreen(
             }
         }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        contentWindowInsets =
-            WindowInsets.safeDrawing.only(
-                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-            ),
-        topBar = {
-            CompositionLocalProvider(
-                LocalMaterialBackdrop provides materialBackdrop,
-                LocalPopupMaterialBlur provides popupBlur,
-            ) {
-                val fadedTitleColor =
-                    colors.labelPrimary.copy(
-                        alpha = colors.labelPrimary.alpha * searchState.toolbarTitleAlpha,
-                    )
-                val fadedSubtitleColor =
-                    colors.labelSecondaryVariant.copy(
-                        alpha =
-                            colors.labelSecondaryVariant.alpha *
-                                searchState.toolbarTitleAlpha,
-                    )
-                Box {
-                    ToolbarSearchAnchor(state = searchState) {
-                        TopAppBar(
-                            title = I18n.get(Strings.UI_FEATURES),
-                            subtitle =
-                                I18n.format(
-                                    Strings.UI_FEATURES_SUBTITLE,
-                                    "enabled" to state.enabledFeatureCount.toString(),
-                                ),
-                            subtitleColor = fadedSubtitleColor,
-                            hideSubtitleOnCollapse = false,
-                            color =
-                                if (backdrop != null) {
-                                    Color.Transparent
-                                } else {
-                                    colors.backgroundWithCard
-                                },
-                            titleColor = fadedTitleColor,
-                            largeTitle = I18n.get(Strings.UI_FEATURES),
-                            largeTitleColor = fadedTitleColor,
-                            actions = {
-                                IconButton(
-                                    onClick = { searchState.expand() },
-                                    modifier =
+    OEnhancePageScaffold(
+        modifier = modifier,
+        topBar = { material ->
+            val backdrop = material.backdrop
+            val fadedTitleColor =
+                colors.labelPrimary.copy(
+                    alpha = colors.labelPrimary.alpha * searchState.toolbarTitleAlpha,
+                )
+            val fadedSubtitleColor =
+                colors.labelSecondaryVariant.copy(
+                    alpha =
+                        colors.labelSecondaryVariant.alpha *
+                            searchState.toolbarTitleAlpha,
+                )
+            Box {
+                ToolbarSearchAnchor(state = searchState) {
+                    TopAppBar(
+                        title = I18n.get(Strings.UI_FEATURES),
+                        subtitle =
+                            I18n.format(
+                                Strings.UI_FEATURES_SUBTITLE,
+                                "enabled" to state.enabledFeatureCount.toString(),
+                            ),
+                        subtitleColor = fadedSubtitleColor,
+                        hideSubtitleOnCollapse = false,
+                        color =
+                            if (backdrop != null) {
+                                Color.Transparent
+                            } else {
+                                colors.backgroundWithCard
+                            },
+                        titleColor = fadedTitleColor,
+                        largeTitle = I18n.get(Strings.UI_FEATURES),
+                        largeTitleColor = fadedTitleColor,
+                        actions = {
+                            IconButton(
+                                onClick = { searchState.expand() },
+                                modifier =
+                                    if (controlsEnabled) {
+                                        Modifier.toolbarSearchEntry(searchState)
+                                    } else {
+                                        Modifier.toolbarSearchItem(searchState)
+                                    },
+                                enabled = controlsEnabled,
+                                material = controlsEnabled,
+                            ) {
+                                Icon(
+                                    imageVector = COUIIcons.Basic.Search,
+                                    contentDescription = I18n.get(Strings.UI_SEARCH_HINT),
+                                    tint =
                                         if (controlsEnabled) {
-                                            Modifier.toolbarSearchEntry(searchState)
+                                            LocalContentColor.current
                                         } else {
-                                            Modifier.toolbarSearchItem(searchState)
+                                            colors.disabledNeutral
                                         },
-                                    enabled = controlsEnabled,
-                                    material = controlsEnabled,
-                                ) {
-                                    Icon(
-                                        imageVector = COUIIcons.Basic.Search,
-                                        contentDescription = I18n.get(Strings.UI_SEARCH_HINT),
-                                        tint =
-                                            if (controlsEnabled) {
-                                                LocalContentColor.current
-                                            } else {
-                                                colors.disabledNeutral
-                                            },
+                                )
+                            }
+                        },
+                        scrollBehavior = scrollBehavior,
+                        glow =
+                            if (backdrop != null) {
+                                {
+                                    TopAppBarGlow(
+                                        backdrop = backdrop,
+                                        scrollOffsetPx = {
+                                            scrollBehavior.state.glowScrollOffsetPx
+                                        },
+                                        isDark = colors.isDark,
+                                        baseColor = colors.backgroundWithCard,
+                                        enabled = true,
                                     )
                                 }
+                            } else {
+                                null
                             },
-                            scrollBehavior = scrollBehavior,
-                            glow =
-                                if (backdrop != null) {
-                                    {
-                                        TopAppBarGlow(
-                                            backdrop = backdrop,
-                                            scrollOffsetPx = {
-                                                scrollBehavior.state.glowScrollOffsetPx
-                                            },
-                                            isDark = colors.isDark,
-                                            baseColor = colors.backgroundWithCard,
-                                            enabled = true,
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                        )
-                    }
-                    if (controlsEnabled) {
-                        ToolbarFloatingSearchBar(
-                            state = searchState,
-                            modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
-                        ) {
-                            SearchBar(
-                                inputField = {
-                                    InputField(
-                                        query = query,
-                                        onQueryChange = onQueryChange,
-                                        onSearch = {},
-                                        expanded = searchState.expanded,
-                                        onExpandedChange = onSearchExpandedChange,
-                                        label = I18n.get(Strings.UI_SEARCH_HINT),
-                                    )
-                                },
-                                onExpandedChange = onSearchExpandedChange,
-                                modifier = Modifier.fillMaxWidth(),
-                                expanded = searchState.expanded,
-                                outsideEndAction = {
-                                    CancelButton(
-                                        onClick = { onSearchExpandedChange(false) },
-                                        text = I18n.get(Strings.UI_SEARCH_CANCEL),
-                                    )
-                                },
-                            ) {}
-                        }
+                    )
+                }
+                if (controlsEnabled) {
+                    ToolbarFloatingSearchBar(
+                        state = searchState,
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
+                    ) {
+                        SearchBar(
+                            inputField = {
+                                InputField(
+                                    query = query,
+                                    onQueryChange = onQueryChange,
+                                    onSearch = {},
+                                    expanded = searchState.expanded,
+                                    onExpandedChange = onSearchExpandedChange,
+                                    label = I18n.get(Strings.UI_SEARCH_HINT),
+                                )
+                            },
+                            onExpandedChange = onSearchExpandedChange,
+                            modifier = Modifier.fillMaxWidth(),
+                            expanded = searchState.expanded,
+                            outsideEndAction = {
+                                CancelButton(
+                                    onClick = { onSearchExpandedChange(false) },
+                                    text = I18n.get(Strings.UI_SEARCH_CANCEL),
+                                )
+                            },
+                        ) {}
                     }
                 }
             }
         },
-    ) { paddingValues ->
-        CompositionLocalProvider(LocalOverscrollFactory provides null) {
-            Box(
+    ) { paddingValues, _ ->
+        if (!searchState.expanded || query.isBlank()) {
+            DashboardContent(
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        .scrollEndHaptic()
+                        .overScrollVertical()
                         .then(
-                            if (backdrop != null) {
-                                Modifier.layerBackdrop(backdrop)
+                            if (searchState.expanded) {
+                                Modifier
                             } else {
-                                Modifier
+                                Modifier.nestedScroll(
+                                    scrollBehavior.nestedScrollConnection,
+                                )
                             },
-                        ),
-            ) {
-                CompositionLocalProvider(
-                    LocalPopupMaterialBlur provides popupBlur,
-                    LocalPanelMaterialBlur provides popupBlur,
-                ) {
-                    if (!searchState.expanded || query.isBlank()) {
-                        DashboardContent(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .scrollEndHaptic()
-                                    .overScrollVertical()
-                                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                                    .verticalScroll(
-                                        state = scrollState,
-                                        flingBehavior = rememberCOUIFlingBehavior(),
-                                    ),
-                            state = state,
-                            sections = featureSections,
-                            moduleActive = moduleActive,
-                            onFeatureEnabledChange = onFeatureEnabledChange,
-                            onOpenCorePatch = onOpenCorePatch,
-                            onOpenXiaobuMaterial = onOpenXiaobuMaterial,
-                            contentPadding = paddingValues,
                         )
-                    }
-                    if (searchState.expanded && query.isNotBlank()) {
-                        if (matchingSections.isEmpty()) {
-                            EmptyState(
-                                title = I18n.get(Strings.UI_SEARCH_EMPTY),
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .padding(paddingValues),
-                                illustration = {
-                                    OEnhanceIcon(
-                                        glyph = AppGlyph.SEARCH_EMPTY,
-                                        size = 64.dp,
-                                        tint = colors.labelSecondaryVariant,
-                                    )
-                                },
-                            )
-                        } else {
-                            DashboardContent(
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .scrollEndHaptic()
-                                        .overScrollVertical()
-                                        .nestedScroll(scrollBehavior.nestedScrollConnection)
-                                        .verticalScroll(
-                                            rememberScrollState(),
-                                            flingBehavior = rememberCOUIFlingBehavior(),
-                                        ),
-                                state = state,
-                                sections = matchingSections,
-                                moduleActive = moduleActive,
-                                onFeatureEnabledChange = onFeatureEnabledChange,
-                                onOpenCorePatch = onOpenCorePatch,
-                                onOpenXiaobuMaterial = onOpenXiaobuMaterial,
-                                contentPadding = paddingValues,
-                                showSearchResultsHeading = true,
-                            )
-                        }
-                    }
-                }
+                        .verticalScroll(
+                            state = scrollState,
+                            flingBehavior = rememberCOUIFlingBehavior(),
+                        ),
+                state = state,
+                sections = featureSections,
+                moduleActive = moduleActive,
+                onFeatureEnabledChange = onFeatureEnabledChange,
+                supportedDestinations = supportedDestinations,
+                onOpenFeatureDestination = onOpenFeatureDestination,
+                contentPadding = paddingValues,
+            )
+        }
+        if (searchState.expanded && query.isNotBlank()) {
+            if (matchingSections.isEmpty()) {
+                EmptyState(
+                    title = I18n.get(Strings.UI_SEARCH_EMPTY),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
+                    illustration = {
+                        OEnhanceIcon(
+                            glyph = AppGlyph.SEARCH_EMPTY,
+                            size = 64.dp,
+                            tint = colors.labelSecondaryVariant,
+                        )
+                    },
+                )
+            } else {
+                DashboardContent(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .scrollEndHaptic()
+                            .overScrollVertical()
+                            .verticalScroll(
+                                rememberScrollState(),
+                                flingBehavior = rememberCOUIFlingBehavior(),
+                            ),
+                    state = state,
+                    sections = matchingSections,
+                    moduleActive = moduleActive,
+                    onFeatureEnabledChange = onFeatureEnabledChange,
+                    supportedDestinations = supportedDestinations,
+                    onOpenFeatureDestination = onOpenFeatureDestination,
+                    contentPadding = paddingValues,
+                    searchResultCount =
+                        matchingSections.sumOf { (_, definitions) ->
+                            definitions.size
+                        },
+                )
             }
         }
     }
-
 }
 
 @Composable
@@ -338,11 +349,11 @@ private fun DashboardContent(
     sections: List<Pair<FeatureCategory, List<FeatureDefinition>>>,
     moduleActive: Boolean?,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
-    onOpenCorePatch: () -> Unit,
-    onOpenXiaobuMaterial: () -> Unit,
+    supportedDestinations: Set<FeatureDestination>,
+    onOpenFeatureDestination: (FeatureDestination) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    showSearchResultsHeading: Boolean = false,
+    searchResultCount: Int? = null,
 ) {
     val controlsEnabled = moduleActive == true
     Column(
@@ -365,8 +376,21 @@ private fun DashboardContent(
                     .padding(horizontal = COUILayoutGrid.CardMarginHorizontal)
                     .padding(bottom = COUILayoutGrid.CardMarginHorizontal),
         )
-        if (showSearchResultsHeading) {
-            PreferenceCategory(title = I18n.get(Strings.UI_SEARCH_RESULTS))
+        if (searchResultCount != null) {
+            TopTips(
+                title = I18n.get(Strings.UI_SEARCH_RESULTS),
+                text =
+                    I18n.format(
+                        Strings.UI_SEARCH_RESULTS_SUMMARY,
+                        "count" to searchResultCount.toString(),
+                    ),
+                visible = true,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = COUILayoutGrid.CardMarginHorizontal)
+                        .padding(bottom = COUILayoutGrid.CardMarginHorizontal),
+            )
         }
 
         sections.forEach { (category, features) ->
@@ -379,8 +403,8 @@ private fun DashboardContent(
                             settings = state.settings,
                             controlsEnabled = controlsEnabled,
                             onFeatureEnabledChange = onFeatureEnabledChange,
-                            onOpenCorePatch = onOpenCorePatch,
-                            onOpenXiaobuMaterial = onOpenXiaobuMaterial,
+                            supportedDestinations = supportedDestinations,
+                            onOpenFeatureDestination = onOpenFeatureDestination,
                         )
                     }
                 }
@@ -390,6 +414,13 @@ private fun DashboardContent(
         Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
     }
 }
+
+private fun searchHeaderAnimationSpec() =
+    spring<Float>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMediumLow,
+        visibilityThreshold = 0.5f,
+    )
 
 @Composable
 private fun SectionCard(content: io.github.suqi8.coui.kmp.basic.CardListGroupScope.() -> Unit) {
@@ -412,12 +443,61 @@ private fun FeatureRow(
     settings: EnhancementSettings,
     controlsEnabled: Boolean,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
-    onOpenCorePatch: () -> Unit,
-    onOpenXiaobuMaterial: () -> Unit,
+    supportedDestinations: Set<FeatureDestination>,
+    onOpenFeatureDestination: (FeatureDestination) -> Unit,
 ) {
     val presentation = definition.feature.presentation()
     if (definition.availability == FeatureAvailability.READY) {
-        if (definition.feature == EnhancementFeature.CORE_PATCH) {
+        val destination =
+            definition.destination?.takeIf { target ->
+                target in supportedDestinations
+            }
+        if (definition.hasInlineSwitch && destination != null) {
+            SwitchWithDividerPreference(
+                checked = settings.isFeatureEnabled(definition.feature),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        onFeatureEnabledChange(definition.feature, enabled)
+                    }
+                },
+                title = presentation.title,
+                summary = presentation.summary,
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        onOpenFeatureDestination(destination)
+                    }
+                },
+            )
+            return
+        }
+        if (definition.hasInlineSwitch) {
+            SwitchPreference(
+                checked = settings.isFeatureEnabled(definition.feature),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        onFeatureEnabledChange(definition.feature, enabled)
+                    }
+                },
+                title = presentation.title,
+                summary = presentation.summary,
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+            )
+            return
+        }
+        if (destination != null) {
             ArrowPreference(
                 title = presentation.title,
                 summary = presentation.summary,
@@ -430,36 +510,13 @@ private fun FeatureRow(
                 enabled = controlsEnabled,
                 onClick = {
                     if (controlsEnabled) {
-                        onOpenCorePatch()
+                        onOpenFeatureDestination(destination)
                     }
                 },
             )
             return
         }
-        if (definition.feature == EnhancementFeature.XIAOBU_MATERIAL) {
-            ArrowPreference(
-                title = presentation.title,
-                summary = presentation.summary,
-                startAction = {
-                    OEnhanceIcon(
-                        glyph = presentation.glyph,
-                        enabled = controlsEnabled,
-                    )
-                },
-                enabled = controlsEnabled,
-                onClick = {
-                    if (controlsEnabled) {
-                        onOpenXiaobuMaterial()
-                    }
-                },
-            )
-            return
-        }
-        SwitchPreference(
-            checked = settings.isFeatureEnabled(definition.feature),
-            onCheckedChange = { enabled ->
-                onFeatureEnabledChange(definition.feature, enabled)
-            },
+        BasicComponent(
             title = presentation.title,
             summary = presentation.summary,
             startAction = {
@@ -468,7 +525,6 @@ private fun FeatureRow(
                     enabled = controlsEnabled,
                 )
             },
-            enabled = controlsEnabled,
         )
         return
     }
@@ -490,14 +546,13 @@ private fun FeatureRow(
 
 private fun FeatureCategory.title(): String =
     when (this) {
-        FeatureCategory.STATUS_BAR -> I18n.get(Strings.CATEGORY_STATUS_BAR)
-        FeatureCategory.INSTALLER -> I18n.get(Strings.CATEGORY_INSTALLER)
+        FeatureCategory.STATUS_BAR_AND_DISPLAY ->
+            I18n.get(Strings.CATEGORY_STATUS_BAR_AND_DISPLAY)
+        FeatureCategory.INSTALLER_AND_SECURITY ->
+            I18n.get(Strings.CATEGORY_INSTALLER_AND_SECURITY)
         FeatureCategory.MULTITASKING -> I18n.get(Strings.CATEGORY_MULTITASKING)
-        FeatureCategory.REMINDERS -> I18n.get(Strings.CATEGORY_REMINDERS)
-        FeatureCategory.GESTURES -> I18n.get(Strings.CATEGORY_GESTURES)
-        FeatureCategory.CAPTURE -> I18n.get(Strings.CATEGORY_CAPTURE)
-        FeatureCategory.INPUT_METHOD -> I18n.get(Strings.CATEGORY_INPUT_METHOD)
-        FeatureCategory.APPEARANCE -> I18n.get(Strings.CATEGORY_APPEARANCE)
+        FeatureCategory.SYSTEM_BEHAVIOR ->
+            I18n.get(Strings.CATEGORY_SYSTEM_BEHAVIOR)
     }
 
 private fun FeatureAvailability.label(): String =
@@ -547,6 +602,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 title = I18n.get(Strings.FEATURE_NETWORK_SPEED_REFRESH_1S_TITLE),
                 summary = I18n.get(Strings.FEATURE_NETWORK_SPEED_REFRESH_1S_SUMMARY),
                 glyph = AppGlyph.NETWORK_SPEED,
+            )
+
+        EnhancementFeature.FORCE_DARK_ALL_APPS ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_FORCE_DARK_ALL_APPS_TITLE),
+                summary = I18n.get(Strings.FEATURE_FORCE_DARK_ALL_APPS_SUMMARY),
+                glyph = AppGlyph.FORCE_DARK,
             )
 
         EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
@@ -602,6 +664,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 title = I18n.get(Strings.FEATURE_SHOW_RECENT_MEMORY_INFO_TITLE),
                 summary = I18n.get(Strings.FEATURE_SHOW_RECENT_MEMORY_INFO_SUMMARY),
                 glyph = AppGlyph.RECENT_MEMORY_INFO,
+            )
+
+        EnhancementFeature.RECENT_APP_ICON_DETAILS ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_RECENT_APP_ICON_DETAILS_TITLE),
+                summary = I18n.get(Strings.FEATURE_RECENT_APP_ICON_DETAILS_SUMMARY),
+                glyph = AppGlyph.RECENT_APP_ICON_DETAILS,
             )
 
         EnhancementFeature.CORE_PATCH ->

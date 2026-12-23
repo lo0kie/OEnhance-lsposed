@@ -21,16 +21,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
+import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.domain.FeatureMutationResult
 import io.github.suqi8.coui.kmp.basic.Scaffold
+import io.github.suqi8.coui.kmp.basic.SnackbarHost
 import io.github.suqi8.coui.kmp.basic.rememberToolbarSearchState
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
@@ -47,10 +52,13 @@ fun AppNavigation(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     loadingText: String?,
-    onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
-    onCorePatchOptionChange: (CorePatchOption, Boolean) -> Unit,
-    onXiaobuSmartCornersChange: (Boolean) -> Unit,
-    onXiaobuCustomStyleChange: (Boolean) -> Unit,
+    snackbarState: AppSnackbarState,
+    supportedExternalDestinations: Set<FeatureDestination>,
+    onOpenExternalDestination: (FeatureDestination) -> Unit,
+    onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
+    onCorePatchOptionChange: (CorePatchOption, Boolean) -> FeatureMutationResult,
+    onXiaobuSmartCornersChange: (Boolean) -> FeatureMutationResult,
+    onXiaobuCustomStyleChange: (Boolean) -> FeatureMutationResult,
     onXiaobuStyleOpacityChange: (Int) -> Unit,
     onXiaobuStyleBlurChange: (Int) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
@@ -63,12 +71,24 @@ fun AppNavigation(
     onExportLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var scopeBlockedResult by remember { mutableStateOf<FeatureMutationResult?>(null) }
+    val reportMutationResult: (FeatureMutationResult) -> Unit = { result ->
+        if (result != FeatureMutationResult.Applied) {
+            scopeBlockedResult = result
+        }
+    }
+    val rootBackdrop = rememberPageBackdrop()
+    val rootMaterialBackdrop = rememberMaterialBackdropProvider(rootBackdrop)
+    val rootPopupBlur = rememberPopupMaterialBlur(rootBackdrop)
     val parameters =
         rememberUpdatedState(
             AppRootParameters(
                 state = state,
                 moduleActive = moduleActive,
                 loadingText = loadingText,
+                snackbarState = snackbarState,
+                supportedExternalDestinations = supportedExternalDestinations,
+                onOpenExternalDestination = onOpenExternalDestination,
                 onFeatureEnabledChange = onFeatureEnabledChange,
                 onCorePatchOptionChange = onCorePatchOptionChange,
                 onXiaobuSmartCornersChange = onXiaobuSmartCornersChange,
@@ -94,7 +114,12 @@ fun AppNavigation(
                         state = current.state,
                         moduleActive = current.moduleActive,
                         loadingText = current.loadingText,
-                        onFeatureEnabledChange = current.onFeatureEnabledChange,
+                        snackbarState = current.snackbarState,
+                        onFeatureEnabledChange = { feature, enabled ->
+                            reportMutationResult(
+                                current.onFeatureEnabledChange(feature, enabled),
+                            )
+                        },
                         onUiScalePercentChange = current.onUiScalePercentChange,
                         onFontSizePercentChange = current.onFontSizePercentChange,
                         onThemeModeChange = current.onThemeModeChange,
@@ -103,11 +128,24 @@ fun AppNavigation(
                         onReset = current.onReset,
                         onRestartScopeApps = current.onRestartScopeApps,
                         onExportLogs = current.onExportLogs,
-                        onOpenCorePatch = {
-                            navController.push(AppRoute.CorePatch)
-                        },
-                        onOpenXiaobuMaterial = {
-                            navController.push(AppRoute.XiaobuMaterial)
+                        supportedDestinations =
+                            current.supportedExternalDestinations +
+                                setOf(
+                                    FeatureDestination.CORE_PATCH_PAGE,
+                                    FeatureDestination.XIAOBU_MATERIAL_PAGE,
+                                ),
+                        onOpenFeatureDestination = { destination ->
+                            when (destination) {
+                                FeatureDestination.CORE_PATCH_PAGE -> {
+                                    navController.push(AppRoute.CorePatch)
+                                }
+                                FeatureDestination.XIAOBU_MATERIAL_PAGE -> {
+                                    navController.push(AppRoute.XiaobuMaterial)
+                                }
+                                else -> {
+                                    current.onOpenExternalDestination(destination)
+                                }
+                            }
                         },
                     )
                 }
@@ -116,7 +154,11 @@ fun AppNavigation(
                     CorePatchScreen(
                         state = current.state,
                         moduleActive = current.moduleActive,
-                        onOptionChange = current.onCorePatchOptionChange,
+                        onOptionChange = { option, enabled ->
+                            reportMutationResult(
+                                current.onCorePatchOptionChange(option, enabled),
+                            )
+                        },
                         onBack = { navController.pop() },
                     )
                 }
@@ -126,15 +168,23 @@ fun AppNavigation(
                         state = current.state,
                         moduleActive = current.moduleActive,
                         onEnabledChange = { enabled ->
-                            current.onFeatureEnabledChange(
-                                EnhancementFeature.XIAOBU_MATERIAL,
-                                enabled,
+                            reportMutationResult(
+                                current.onFeatureEnabledChange(
+                                    EnhancementFeature.XIAOBU_MATERIAL,
+                                    enabled,
+                                ),
                             )
                         },
-                        onSmartCornersChange =
-                            current.onXiaobuSmartCornersChange,
-                        onCustomStyleChange =
-                            current.onXiaobuCustomStyleChange,
+                        onSmartCornersChange = { enabled ->
+                            reportMutationResult(
+                                current.onXiaobuSmartCornersChange(enabled),
+                            )
+                        },
+                        onCustomStyleChange = { enabled ->
+                            reportMutationResult(
+                                current.onXiaobuCustomStyleChange(enabled),
+                            )
+                        },
                         onStyleOpacityChange =
                             current.onXiaobuStyleOpacityChange,
                         onStyleBlurChange = current.onXiaobuStyleBlurChange,
@@ -144,22 +194,54 @@ fun AppNavigation(
             }
         }
 
-    NavDisplay(
-        navController = navController,
+    Scaffold(
         modifier = modifier.fillMaxSize(),
-        onBack = { navController.pop() },
-        content = routes,
-    )
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (rootBackdrop != null) {
+                            Modifier.layerBackdrop(rootBackdrop)
+                        } else {
+                            Modifier
+                        },
+                    ),
+        ) {
+            CompositionLocalProvider(
+                LocalMaterialBackdrop provides rootMaterialBackdrop,
+                LocalPopupMaterialBlur provides rootPopupBlur,
+                LocalPanelMaterialBlur provides rootPopupBlur,
+            ) {
+                NavDisplay(
+                    navController = navController,
+                    modifier = Modifier.fillMaxSize(),
+                    onBack = { navController.pop() },
+                    content = routes,
+                )
+                FeatureScopeBlockedDialog(
+                    result = scopeBlockedResult,
+                    onDismissRequest = { scopeBlockedResult = null },
+                )
+            }
+        }
+    }
 }
 
 private data class AppRootParameters(
     val state: DashboardSnapshot,
     val moduleActive: Boolean?,
     val loadingText: String?,
-    val onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
-    val onCorePatchOptionChange: (CorePatchOption, Boolean) -> Unit,
-    val onXiaobuSmartCornersChange: (Boolean) -> Unit,
-    val onXiaobuCustomStyleChange: (Boolean) -> Unit,
+    val snackbarState: AppSnackbarState,
+    val supportedExternalDestinations: Set<FeatureDestination>,
+    val onOpenExternalDestination: (FeatureDestination) -> Unit,
+    val onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
+    val onCorePatchOptionChange: (CorePatchOption, Boolean) -> FeatureMutationResult,
+    val onXiaobuSmartCornersChange: (Boolean) -> FeatureMutationResult,
+    val onXiaobuCustomStyleChange: (Boolean) -> FeatureMutationResult,
     val onXiaobuStyleOpacityChange: (Int) -> Unit,
     val onXiaobuStyleBlurChange: (Int) -> Unit,
     val onUiScalePercentChange: (Int) -> Unit,
@@ -177,6 +259,7 @@ private fun AppRootShell(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     loadingText: String?,
+    snackbarState: AppSnackbarState,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
@@ -186,8 +269,8 @@ private fun AppRootShell(
     onReset: () -> Unit,
     onRestartScopeApps: () -> Unit,
     onExportLogs: () -> Unit,
-    onOpenCorePatch: () -> Unit,
-    onOpenXiaobuMaterial: () -> Unit,
+    supportedDestinations: Set<FeatureDestination>,
+    onOpenFeatureDestination: (FeatureDestination) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
     var showResetConfirmation by rememberSaveable { mutableStateOf(false) }
@@ -199,11 +282,19 @@ private fun AppRootShell(
     val materialBackdrop = rememberMaterialBackdropProvider(rootBackdrop)
     val popupBlur = rememberPopupMaterialBlur(rootBackdrop)
     val bottomInset = rememberFloatingBottomBarHeight()
+    val featureSearchActive =
+        selectedTab == AppTab.FEATURES && featureSearchState.expanded
     val controlsEnabled = moduleActive == true
     val hasPendingChanges = state.settings != EnhancementSettings()
     val exitFeatureSearch = {
         featureSearchQuery = ""
         featureSearchState.collapse()
+    }
+    val selectTab: (AppTab) -> Unit = { tab ->
+        if (tab != selectedTab) {
+            exitFeatureSearch()
+        }
+        selectedTab = tab
     }
 
     LaunchedEffect(selectedTab, moduleActive) {
@@ -213,11 +304,16 @@ private fun AppRootShell(
         }
     }
 
-    CompositionLocalProvider(LocalAppBottomInset provides bottomInset) {
+    CompositionLocalProvider(
+        LocalAppBottomInset provides if (featureSearchActive) 0.dp else bottomInset,
+    ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = COUITheme.colorScheme.backgroundWithCard,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = {
+                SnackbarHost(state = snackbarState.hostState)
+            },
             bottomBar = {
                 CompositionLocalProvider(
                     LocalMaterialBackdrop provides materialBackdrop,
@@ -226,12 +322,7 @@ private fun AppRootShell(
                 ) {
                     AppBottomBar(
                         selectedTab = selectedTab,
-                        onTabSelected = { tab ->
-                            if (tab != selectedTab) {
-                                exitFeatureSearch()
-                            }
-                            selectedTab = tab
-                        },
+                        onTabSelected = selectTab,
                         moduleActive = moduleActive,
                         hasPendingChanges = hasPendingChanges,
                         onRequestReset = { showResetConfirmation = true },
@@ -239,6 +330,7 @@ private fun AppRootShell(
                             showRestartScopeConfirmation = true
                         },
                         onExportLogs = onExportLogs,
+                        visible = !featureSearchActive,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -320,13 +412,10 @@ private fun AppRootShell(
                                     query = featureSearchQuery,
                                     onQueryChange = { featureSearchQuery = it },
                                     onFeatureEnabledChange = onFeatureEnabledChange,
-                                    onOpenCorePatch = {
+                                    supportedDestinations = supportedDestinations,
+                                    onOpenFeatureDestination = { destination ->
                                         exitFeatureSearch()
-                                        onOpenCorePatch()
-                                    },
-                                    onOpenXiaobuMaterial = {
-                                        exitFeatureSearch()
-                                        onOpenXiaobuMaterial()
+                                        onOpenFeatureDestination(destination)
                                     },
                                 )
                             }
