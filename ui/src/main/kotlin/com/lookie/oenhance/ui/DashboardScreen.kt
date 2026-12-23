@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,13 +78,14 @@ fun DashboardScreen(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     searchState: ToolbarSearchState,
-    query: String,
+    queryState: State<String>,
     onQueryChange: (String) -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val query by queryState
     val scrollState = rememberScrollState()
     val colors = COUITheme.colorScheme
     val canScrollHeader = remember(searchState) { { !searchState.expanded } }
@@ -145,8 +147,26 @@ fun DashboardScreen(
                 .groupBy(FeatureDefinition::category)
                 .toList()
         }
+    val featureSearchTexts =
+        remember(featureSections, I18n.currentLanguage) {
+            buildMap<EnhancementFeature, List<String>> {
+                featureSections.forEach { (_, definitions) ->
+                    definitions.forEach { definition ->
+                        val presentation = definition.feature.presentation()
+                        put(
+                            definition.feature,
+                            listOf(
+                                presentation.title,
+                                presentation.summary,
+                                definition.feature.name,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
     val matchingSections =
-        remember(featureSections, query) {
+        remember(featureSections, featureSearchTexts, query) {
             val needle = query.trim()
             if (needle.isEmpty()) {
                 featureSections
@@ -155,11 +175,17 @@ fun DashboardScreen(
                     .map { (category, definitions) ->
                         category to
                             definitions.filter { definition ->
-                                definition.feature.matches(needle)
+                                featureSearchTexts[definition.feature].orEmpty().any { text ->
+                                    text.contains(needle, ignoreCase = true)
+                                }
                             }
                     }
                     .filter { (_, definitions) -> definitions.isNotEmpty() }
             }
+        }
+    val searchResultCount =
+        remember(matchingSections) {
+            matchingSections.sumOf { (_, definitions) -> definitions.size }
         }
 
     OEnhancePageScaffold(
@@ -333,16 +359,12 @@ fun DashboardScreen(
                     supportedDestinations = supportedDestinations,
                     onOpenFeatureDestination = onOpenFeatureDestination,
                     contentPadding = paddingValues,
-                    searchResultCount =
-                        matchingSections.sumOf { (_, definitions) ->
-                            definitions.size
-                        },
+                    searchResultCount = searchResultCount,
                 )
             }
         }
     }
 }
-
 @Composable
 private fun DashboardContent(
     state: DashboardSnapshot,
@@ -708,9 +730,3 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.ICON_STYLE,
             )
     }
-
-private fun EnhancementFeature.matches(query: String): Boolean {
-    val presentation = presentation()
-    return listOf(presentation.title, presentation.summary, name)
-        .any { it.contains(query, ignoreCase = true) }
-}

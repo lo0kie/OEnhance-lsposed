@@ -301,7 +301,7 @@ private fun AppRootShell(
     var restartScopeSelection by remember { mutableStateOf(emptySet<String>()) }
     val context = LocalContext.current
     val featureSearchState = rememberToolbarSearchState()
-    var featureSearchQuery by rememberSaveable { mutableStateOf("") }
+    val featureSearchQueryState = rememberSaveable { mutableStateOf("") }
     val saveableStateHolder = rememberSaveableStateHolder()
     val rootBackdrop = rememberPageBackdrop()
     val materialBackdrop = rememberMaterialBackdropProvider(rootBackdrop)
@@ -320,7 +320,7 @@ private fun AppRootShell(
             )
         }
     val exitFeatureSearch = {
-        featureSearchQuery = ""
+        featureSearchQueryState.value = ""
         featureSearchState.collapse()
     }
     val selectTab: (AppTab) -> Unit = { tab ->
@@ -514,8 +514,8 @@ private fun AppRootShell(
                                     state = state,
                                     moduleActive = moduleActive,
                                     searchState = featureSearchState,
-                                    query = featureSearchQuery,
-                                    onQueryChange = { featureSearchQuery = it },
+                                    queryState = featureSearchQueryState,
+                                    onQueryChange = { featureSearchQueryState.value = it },
                                     onFeatureEnabledChange = onFeatureEnabledChange,
                                     supportedDestinations = supportedDestinations,
                                     onOpenFeatureDestination = { destination ->
