@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +49,8 @@ import io.github.suqi8.coui.kmp.nav.core.NavController
 import io.github.suqi8.coui.kmp.nav.core.NavDisplay
 import io.github.suqi8.coui.kmp.nav.core.NavEntryBuilder
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AppNavigation(
@@ -310,14 +313,62 @@ private fun AppRootShell(
     val featureSearchActive =
         selectedTab == AppTab.FEATURES && featureSearchState.expanded
     val controlsEnabled = moduleActive == true
-    val hasPendingChanges = state.settings != EnhancementSettings()
-    val restartScopePackages = state.scopePackages.sorted()
-    val restartScopeItems =
-        remember(context, restartScopePackages, state.settings.language) {
-            loadScopeRestartApps(
-                context = context,
-                packages = restartScopePackages,
+    val hasPendingChanges =
+        remember(state.settings) {
+            state.settings != EnhancementSettings()
+        }
+    val restartScopeLoader =
+        remember(context) {
+            ScopeRestartAppLoader(context)
+        }
+    val restartScopePackages =
+        remember(state.scopePackages) {
+            state.scopePackages.sorted()
+        }
+    val restartableScopePackages =
+        remember(restartScopePackages) {
+            restartScopePackages.filter(ScopeRestartContract::isRestartable)
+        }
+    val loadedScopeRestartItems by
+        produceState<List<ScopeRestartAppItem>?>(
+            initialValue = null,
+            restartScopeLoader,
+            showRestartScopeDialog,
+            restartScopePackages,
+            state.settings.language,
+        ) {
+            if (showRestartScopeDialog) {
+                value =
+                    withContext(Dispatchers.IO) {
+                        restartScopeLoader.load(restartScopePackages)
+                    }
+            }
+        }
+    val loadingScopeRestartItems =
+        remember(state.settings.language) {
+            listOf(
+                ScopeRestartAppItem(
+                    packageName = "",
+                    title = I18n.get(Strings.UI_RESTART_SCOPE_LOADING),
+                    summary = null,
+                    icon = null,
+                    enabled = false,
+                ),
             )
+        }
+    val restartScopeItems =
+        loadedScopeRestartItems ?: loadingScopeRestartItems
+    val restartScopeChecked =
+        remember(restartScopeItems, restartScopeSelection) {
+            restartScopeItems.map { item ->
+                item.packageName in restartScopeSelection
+            }
+        }
+    val restartScopeSelectionCount =
+        remember(restartableScopePackages, restartScopeSelection) {
+            restartableScopePackages.count { packageName ->
+                packageName in restartScopeSelection
+            }
         }
     val exitFeatureSearch = {
         featureSearchQueryState.value = ""
@@ -402,13 +453,7 @@ private fun AppRootShell(
                     ScopeRestartMultiChoiceDialog(
                         show = showRestartScopeDialog,
                         items = restartScopeItems,
-                        checked =
-                            restartScopeItems
-                                .map { item ->
-                                    item.packageName in restartScopeSelection
-                                }.ifEmpty {
-                                    listOf(false)
-                                },
+                        checked = restartScopeChecked,
                         onCheckedChange = { index, checked ->
                             val packageName =
                                 restartScopeItems
@@ -427,9 +472,7 @@ private fun AppRootShell(
                         onSelectAllChange = { checked ->
                             restartScopeSelection =
                                 if (checked) {
-                                    restartScopePackages
-                                        .filter(ScopeRestartContract::isRestartable)
-                                        .toSet()
+                                    restartableScopePackages.toSet()
                                 } else {
                                     emptySet()
                                 }
@@ -439,25 +482,18 @@ private fun AppRootShell(
                             I18n.format(
                                 Strings.UI_RESTART_SCOPE_SELECT_COUNT,
                                 "count" to
-                                    restartScopePackages
-                                        .count { packageName ->
-                                            packageName in restartScopeSelection &&
-                                                ScopeRestartContract.isRestartable(packageName)
-                                        }.toString(),
+                                    restartScopeSelectionCount.toString(),
                             ),
                         positive =
                             DialogButtonBarAction(
                                 text = I18n.get(Strings.UI_RESTART_SCOPE_SELECT_ACTION),
                                 enabled =
-                                    restartScopePackages.any { packageName ->
-                                        packageName in restartScopeSelection &&
-                                            ScopeRestartContract.isRestartable(packageName)
-                                    },
+                                    restartScopeSelectionCount > 0,
                                 recommended = true,
                                 onClick = {
                                     val packages =
                                         ScopeRestartContract.normalizeRestartPackages(
-                                            restartScopePackages.filter { packageName ->
+                                            restartableScopePackages.filter { packageName ->
                                                 packageName in restartScopeSelection
                                             },
                                         )

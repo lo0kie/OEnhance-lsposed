@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import com.lookie.oenhance.contract.AppLanguage
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.Strings
@@ -42,6 +43,7 @@ import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.layout.ListDialogDefaults
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import java.util.concurrent.ConcurrentHashMap
 
 @Immutable
 internal data class ScopeRestartAppItem(
@@ -250,72 +252,99 @@ private fun ScopeRestartRow(
     }
 }
 
-internal fun loadScopeRestartApps(
-    context: Context,
-    packages: List<String>,
-): List<ScopeRestartAppItem> {
-    if (packages.isEmpty()) {
-        return listOf(
+internal class ScopeRestartAppLoader(context: Context) {
+    private val applicationContext = context.applicationContext
+    private val packageManager = applicationContext.packageManager
+    private val cache = ConcurrentHashMap<CacheKey, CachedScopeApp>()
+
+    fun load(packages: List<String>): List<ScopeRestartAppItem> {
+        if (packages.isEmpty()) {
+            return listOf(
+                ScopeRestartAppItem(
+                    packageName = "",
+                    title = I18n.get(Strings.UI_RESTART_SCOPE_EMPTY),
+                    summary = null,
+                    icon = null,
+                    enabled = false,
+                ),
+            )
+        }
+        val language = I18n.currentLanguage
+        return packages.map { packageName ->
+            val key = CacheKey(packageName, language)
+            val app =
+                cache.getOrPut(key) {
+                    loadApplication(packageName)
+                }
+            val restartable = ScopeRestartContract.isRestartable(packageName)
+            val title =
+                when (packageName) {
+                    SYSTEM_FRAMEWORK_SCOPE,
+                    SYSTEM_FRAMEWORK_PACKAGE,
+                    -> I18n.get(Strings.UI_RESTART_SCOPE_SYSTEM_FRAMEWORK)
+                    else -> app.label ?: packageName
+                }
+            val summary =
+                when {
+                    packageName in ScopeRestartContract.PROTECTED_PACKAGES ->
+                        I18n.format(
+                            Strings.UI_RESTART_SCOPE_PROTECTED,
+                            "package" to packageName,
+                        )
+                    !restartable ->
+                        I18n.format(
+                            Strings.UI_RESTART_SCOPE_UNSUPPORTED,
+                            "package" to packageName,
+                        )
+                    else -> packageName
+                }
             ScopeRestartAppItem(
-                packageName = "",
-                title = I18n.get(Strings.UI_RESTART_SCOPE_EMPTY),
-                summary = null,
-                icon = null,
-                enabled = false,
-            ),
-        )
+                packageName = packageName,
+                title = title,
+                summary = summary,
+                icon = app.icon,
+                enabled = restartable,
+            )
+        }
     }
-    val packageManager = context.packageManager
-    return packages.map { packageName ->
+
+    private fun loadApplication(packageName: String): CachedScopeApp {
         val applicationInfo =
             runCatching {
                     packageManager.getApplicationInfo(packageName, 0)
                 }
                 .getOrNull()
-        val title =
-            when (packageName) {
-                SYSTEM_FRAMEWORK_SCOPE,
-                SYSTEM_FRAMEWORK_PACKAGE,
-                -> I18n.get(Strings.UI_RESTART_SCOPE_SYSTEM_FRAMEWORK)
-                else ->
+                ?: return CachedScopeApp()
+        val label =
+            runCatching {
                     applicationInfo
-                        ?.loadLabel(packageManager)
-                        ?.toString()
-                        ?.takeIf { label -> label.isNotBlank() }
-                        ?: packageName
-            }
+                        .loadLabel(packageManager)
+                        .toString()
+                        .takeIf { value -> value.isNotBlank() }
+                }
+                .getOrNull()
         val icon =
-            applicationInfo?.let { info ->
-                runCatching {
-                        info
-                            .loadIcon(packageManager)
-                            .toImageBitmap()
-                    }
-                    .getOrNull()
-            }
-        val restartable = ScopeRestartContract.isRestartable(packageName)
-        val summary =
-            when {
-                packageName in ScopeRestartContract.PROTECTED_PACKAGES ->
-                    I18n.format(
-                        Strings.UI_RESTART_SCOPE_PROTECTED,
-                        "package" to packageName,
-                    )
-                !restartable ->
-                    I18n.format(
-                        Strings.UI_RESTART_SCOPE_UNSUPPORTED,
-                        "package" to packageName,
-                    )
-                else -> packageName
-            }
-        ScopeRestartAppItem(
-            packageName = packageName,
-            title = title,
-            summary = summary,
+            runCatching {
+                    applicationInfo
+                        .loadIcon(packageManager)
+                        .toImageBitmap()
+                }
+                .getOrNull()
+        return CachedScopeApp(
+            label = label,
             icon = icon,
-            enabled = restartable,
         )
     }
+
+    private data class CacheKey(
+        val packageName: String,
+        val language: AppLanguage,
+    )
+
+    private data class CachedScopeApp(
+        val label: String? = null,
+        val icon: ImageBitmap? = null,
+    )
 }
 
 private fun Drawable.toImageBitmap(): ImageBitmap {
