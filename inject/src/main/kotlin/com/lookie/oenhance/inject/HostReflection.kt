@@ -63,3 +63,34 @@ internal object HostReflection {
         return method.invoke(instance, *args)
     }
 }
+
+internal object HookRuntime {
+    private val registration: Any? by lazy {
+        runCatching {
+                val bridgeClass =
+                    Class.forName(
+                        "com.highcapable.yukihookapi.runtime.YukiHookBridge",
+                    )
+                val bridge = bridgeClass.getField("INSTANCE").get(null)
+                bridgeClass
+                    .getMethod("getHookRegistration")
+                    .invoke(bridge)
+            }
+            .getOrNull()
+    }
+
+    fun deoptimize(method: java.lang.reflect.Executable): Boolean =
+        runCatching {
+                val target = registration ?: return@runCatching false
+                val deoptimize =
+                    target.javaClass.getMethod(
+                        "deoptimize",
+                        java.lang.reflect.Member::class.java,
+                    )
+                deoptimize.invoke(target, method) as? Boolean ?: false
+            }
+            .onFailure { error ->
+                OEnhanceLog.d { "反优化宿主方法失败：${method.name}: ${error.message}" }
+            }
+            .getOrDefault(false)
+}

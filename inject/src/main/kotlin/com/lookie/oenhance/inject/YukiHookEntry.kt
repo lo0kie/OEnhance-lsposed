@@ -103,9 +103,20 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
         get() = hostClassLoader ?: error("宿主 ClassLoader 不可用")
 
     protected fun hookMethod(method: java.lang.reflect.Method): HookParamHooker =
-        HookParamHooker(
-            (method as java.lang.reflect.Member).hook(),
+        hookExecutable(method)
+
+    protected fun hookConstructor(
+        constructor: java.lang.reflect.Constructor<*>,
+    ): HookParamHooker = hookExecutable(constructor)
+
+    private fun hookExecutable(
+        executable: java.lang.reflect.Executable,
+    ): HookParamHooker {
+        HookRuntime.deoptimize(executable)
+        return HookParamHooker(
+            (executable as java.lang.reflect.Member).hook(),
         )
+    }
 
     override fun onHook() {
         OEnhanceLog.i("Hook 已装载：${javaClass.simpleName}, package=$packageName, process=$processName")
