@@ -13,11 +13,19 @@ class AppContainer(context: Context) {
         SharedPreferencesSettingsRepository(applicationContext, settingsPublisher)
 
     val scopeRestartController = ScopeRestartController(applicationContext)
+    internal val logChannelClient = YukiHookLogChannelClient(applicationContext)
+    val moduleRuntimeSource =
+        YukiHookModuleRuntimeSource(logChannelClient::mismatchedPackages)
 
     val dashboardUseCase =
         DashboardUseCase(
             settingsRepository = settingsRepository,
             platformInspector = AndroidPlatformInspector(applicationContext),
             moduleScopeSource = YukiHookModuleScopeSource(),
+            moduleRuntimeSource = moduleRuntimeSource,
         ).also { OEnhanceLog.i("依赖容器初始化完成") }
+
+    init {
+        logChannelClient.onVersionStateChanged = dashboardUseCase::refreshModuleRuntime
+    }
 }

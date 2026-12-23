@@ -211,6 +211,10 @@ class MainActivity : ComponentActivity() {
         logExportController =
             LogExportController(
                 activity = this,
+                logChannelClient = (application as OEnhanceApplication).container.logChannelClient,
+                runtimeInfo = {
+                    (application as OEnhanceApplication).container.moduleRuntimeSource.read()
+                },
                 onStageChanged = { stage ->
                     logExportStage.value = stage
                     if (stage != LogExportStage.COLLECTING) {
@@ -239,6 +243,11 @@ class MainActivity : ComponentActivity() {
 
     private fun updateModuleState(available: Boolean) {
         if (available) {
+            (application as OEnhanceApplication).container.logChannelClient.refreshVersionChecks()
+            (application as OEnhanceApplication)
+                .container
+                .dashboardUseCase
+                .refreshModuleRuntime()
             pendingInactiveJob?.cancel()
             pendingInactiveJob = null
             if (moduleActiveState.value != true) {
@@ -253,6 +262,10 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 delay(MODULE_SERVICE_CONNECT_GRACE_MILLIS)
                 moduleActiveState.value = false
+                (application as OEnhanceApplication)
+                    .container
+                    .dashboardUseCase
+                    .refreshModuleRuntime()
                 OEnhanceLog.w("YukiHook 模块服务未连接")
             }
     }

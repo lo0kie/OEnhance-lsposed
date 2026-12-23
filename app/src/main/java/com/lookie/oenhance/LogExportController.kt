@@ -6,22 +6,17 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.result.ActivityResultLauncher
-import com.highcapable.yukihookapi.hook.factory.dataChannel
-import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
 import com.lookie.oenhance.contract.I18n
-import com.lookie.oenhance.contract.LogWire
+import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.OEnhanceLog
-import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.Strings
 import java.io.OutputStreamWriter
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.UUID
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
 
 internal enum class LogExportStage {
     COLLECTING,
@@ -35,6 +30,8 @@ internal data class LogExportProgress(
 
 internal class LogExportController(
     private val activity: Activity,
+    private val logChannelClient: YukiHookLogChannelClient,
+    private val runtimeInfo: () -> ModuleRuntimeInfo,
     private val onStageChanged: (LogExportStage?) -> Unit,
     private val onCollectionProgress: (LogExportProgress) -> Unit,
     private val onResult: (Boolean, String) -> Unit,
@@ -45,46 +42,6 @@ internal class LogExportController(
     }
     private var pendingBody: String? = null
     private val exporting = AtomicBoolean(false)
-    private val channelNamespaces =
-        LOG_HOST_PACKAGES.associateWith { hostPackage ->
-            activity.applicationContext.dataChannel(hostPackage)
-        }
-    private val channelResponses = mutableMapOf<String, List<String>>()
-    private val channelPending = mutableSetOf<String>()
-    private var activeRequestId: String? = null
-    private var lastResponseTimeNanos = 0L
-    private val collectionLock = ReentrantLock()
-    private val collectionChanged = collectionLock.newCondition()
-
-    init {
-        channelNamespaces.forEach { (hostPackage, namespace) ->
-            namespace.with {
-                wait(ChannelData(LOG_RESPONSE_KEY, "")) { lines ->
-                    val safeProcess = hostPackage.replace(Regex("[^A-Za-z0-9_.-]"), "_")
-                    val progress =
-                        collectionLock.withLock {
-                            if (activeRequestId == null) {
-                                null
-                            } else {
-                                channelResponses[safeProcess] = LogWire.decodeLines(lines)
-                                if (channelPending.remove(hostPackage)) {
-                                    lastResponseTimeNanos = System.nanoTime()
-                                    collectionChanged.signalAll()
-                                }
-                                LogExportProgress(
-                                    completed = LOG_HOST_PACKAGES.size - channelPending.size,
-                                    total = LOG_HOST_PACKAGES.size,
-                                )
-                            }
-                        }
-                    if (progress != null) {
-                        mainHandler.post { onCollectionProgress(progress) }
-                    }
-                    OEnhanceLog.i("YukiHook 日志响应已收集：$safeProcess")
-                }
-            }
-        }
-    }
 
     fun export(launcher: ActivityResultLauncher<Intent>) {
         if (!exporting.compareAndSet(false, true)) {
@@ -92,12 +49,16 @@ internal class LogExportController(
             return
         }
         OEnhanceLog.i("开始导出日志")
-        onCollectionProgress(LogExportProgress(0, LOG_HOST_PACKAGES.size))
+        val runtime = runtimeInfo()
+        onCollectionProgress(LogExportProgress(0, logChannelClient.hostCount))
         onStageChanged(LogExportStage.COLLECTING)
         executor.execute {
-            val header = buildHeader()
+            val header = buildHeader(runtime)
             val local = OEnhanceLog.lines()
-            val remote = collectRemote()
+            val remote =
+                logChannelClient.collect { progress ->
+                    mainHandler.post { onCollectionProgress(progress) }
+                }
             val body = buildString {
                 append(header)
                 append("\n==== 设置进程 ====\n")
@@ -152,60 +113,6 @@ internal class LogExportController(
         }
     }
 
-    private fun collectRemote(): Map<String, List<String>> {
-        val requestId = UUID.randomUUID().toString()
-        return runCatching {
-            collectionLock.withLock {
-                channelResponses.clear()
-                channelPending.clear()
-                channelPending.addAll(LOG_HOST_PACKAGES)
-                lastResponseTimeNanos = 0L
-                activeRequestId = requestId
-            }
-            channelNamespaces.forEach { (hostPackage, namespace) ->
-                namespace.put(
-                    ChannelData(LogWire.ACTION_COLLECT, requestId),
-                )
-            }
-            val startedAt = System.nanoTime()
-            val hardDeadline = startedAt + TimeUnit.SECONDS.toNanos(COLLECT_WAIT_SECONDS)
-            collectionLock.withLock {
-                while (channelPending.isNotEmpty()) {
-                    val now = System.nanoTime()
-                    val deadline =
-                        if (lastResponseTimeNanos == 0L) {
-                            minOf(
-                                hardDeadline,
-                                startedAt +
-                                    TimeUnit.MILLISECONDS.toNanos(
-                                        COLLECT_FIRST_RESPONSE_TIMEOUT_MS,
-                                    ),
-                            )
-                        } else {
-                            minOf(
-                                hardDeadline,
-                                lastResponseTimeNanos +
-                                    TimeUnit.MILLISECONDS.toNanos(COLLECT_QUIET_WINDOW_MS),
-                            )
-                        }
-                    val remainingNanos = deadline - now
-                    if (remainingNanos <= 0L) break
-                    try {
-                        collectionChanged.awaitNanos(remainingNanos)
-                    } catch (_: InterruptedException) {
-                        Thread.currentThread().interrupt()
-                        break
-                    }
-                }
-                activeRequestId = null
-                channelPending.clear()
-                channelResponses.toMap()
-            }
-        }.onFailure { OEnhanceLog.w("收集注入侧日志失败，仅导出设置进程日志", it) }
-            .getOrDefault(emptyMap())
-            .also { collectionLock.withLock { activeRequestId = null } }
-    }
-
     private fun writeToUri(uri: Uri, body: String) {
         executor.execute {
             val success =
@@ -232,8 +139,26 @@ internal class LogExportController(
         }
     }
 
-    private fun buildHeader(): String {
+    private fun buildHeader(runtime: ModuleRuntimeInfo): String {
         val now = LocalDateTime.now().format(HEADER_TIME)
+        val framework =
+            if (!runtime.available) {
+                "未知"
+            } else {
+                listOf(runtime.frameworkName, runtime.frameworkVersion)
+                    .filter(String::isNotBlank)
+                    .joinToString(" ")
+                    .ifBlank { "未知" }
+            }
+        val compiledAt =
+            if (runtime.compiledTimestampMillis > 0L) {
+                Instant
+                    .ofEpochMilli(runtime.compiledTimestampMillis)
+                    .atZone(ZoneId.systemDefault())
+                    .format(HEADER_TIME)
+            } else {
+                "未知"
+            }
         return buildString {
             append("OEnhance 日志导出\n")
             append("时间：$now\n")
@@ -242,17 +167,41 @@ internal class LogExportController(
             append(android.os.Build.MODEL).append("\n")
             append("Android：").append(android.os.Build.VERSION.RELEASE).append("\n")
             append("缓冲丢弃行数：").append(OEnhanceLog.droppedLines()).append("\n")
+            append("Hook 框架：").append(framework)
+            append(" · API ")
+                .append(
+                    runtime.frameworkApiVersion
+                        .takeIf { api -> api >= 0 }
+                        ?.toString()
+                        ?: "未知",
+                )
+            append(" · VersionCode ")
+                .append(
+                    runtime.frameworkVersionCode
+                        .takeIf { code -> code >= 0L }
+                        ?.toString()
+                        ?: "未知",
+                )
+                .append("\n")
+            append("YukiHook 运行时：")
+                .append(runtime.runtimeName.ifBlank { "未知" })
+            append(" · 模块状态：").append(if (runtime.moduleActive) "已激活" else "未激活")
+            append(" · 宿主环境：").append(if (runtime.hostEnvironment) "是" else "否")
+            append(" · 编译时间：").append(compiledAt).append("\n")
+            append("通道版本不匹配：")
+                .append(
+                    runtime.channelVersionMismatchPackages
+                        .sorted()
+                        .joinToString()
+                        .ifBlank { "未发现" },
+                )
+                .append("\n")
         }
     }
 
     private fun logFileName(): String = "OEnhance-${LocalDateTime.now().format(FILE_TIME)}.txt"
 
     private companion object {
-        const val LOG_RESPONSE_KEY = "oenhance_log_response"
-        val LOG_HOST_PACKAGES = ScopeRestartContract.APP_SCOPE_PACKAGES
-        const val COLLECT_WAIT_SECONDS = 4L
-        const val COLLECT_FIRST_RESPONSE_TIMEOUT_MS = 1_000L
-        const val COLLECT_QUIET_WINDOW_MS = 500L
         val HEADER_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         val FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
     }

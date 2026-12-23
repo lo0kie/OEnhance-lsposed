@@ -36,12 +36,13 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 
 ## 宿主版本隔离
 
-`HostProfile` 在每次模块进入宿主进程时记录 Android API、ColorOS 版本、机型、构建号和已知组件版本。功能不再直接依赖散落的 `Build.VERSION.SDK_INT` 判断。
+`HostProfile` 在每次模块进入宿主进程时记录 Android API、ColorOS 版本、机型、构建号、用户与 UID、已知组件版本。功能不再直接依赖散落的 `Build.VERSION.SDK_INT` 判断。宿主资料优先使用 YukiHook 暴露的 `systemContext`、`appInfo` 和 `userId` 获取 Package Manager，缺失时才回退到现有的 `ActivityThread` 反射路径。
 
 - `HookCompatibility` 同时匹配 Android API、ColorOS 主版本和组件版本范围。
 - 每个安装器在 `HookRegistry` 中用稳定的 `featureId`、`adapterId` 和兼容范围登记。
 - 截屏录屏按 Android 13、Android 14–16、Android 17 及以上选择不同 `CapturePlatformProfile`。
 - 小布输入法的混淆宿主入口集中在 `XiaobuHostProfile`，不匹配或组件缺失时不会加载。
+- 仅当 Package Manager 尚不可用时，依赖组件版本的安装项才会进入延迟集合；其他适配器仍立即安装。`withApplicationReady` 在宿主 Application 就绪后重新解析资料并只安装通过兼容检查的延迟项。
 - 新系统版本只需新增或调整对应适配器，不应修改其他功能和设置页。
 
 ## 功能目标页
@@ -66,13 +67,19 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 
 `YukiHookEntry` 只负责取得 `HostProfile`、向 `HookRegistry` 请求安装计划，并按系统或应用进程装载已接受的适配器。
 
-`OEnhanceHooker` 自动统计目标发现数、实际安装数和失败项，结束时写入结构化安装报告。报告和宿主档案进入现有日志缓冲，可随日志导出。结果区分为：
+`OEnhanceHooker` 自动统计目标发现数、实际安装数和失败项，结束时写入结构化安装报告。报告和宿主档案进入现有日志缓冲，可随日志导出。每个经典 `intercept` 安装组都接入 YukiHook 的 `onCallbackFailure` 与 `onInvocationFailure`；失败监听只补充功能、适配器、目标方法与异常上下文，不改变 YukiHook 的恢复或异常传播策略。相同目标的重复失败在 5 秒窗口内合并，下一次报告会写明抑制数量。结果区分为：
 
 - `INSTALLED`：目标均已安装。
 - `PARTIAL`：只安装了部分目标或存在非致命失败。
 - `NO_TARGET`：适配器加载成功，但当前宿主没有发现可安装入口。
 - `FAILED`：安装过程中出现异常，未成功安装 Hook。
 - `UNSUPPORTED`：API、ColorOS 或组件版本不在适配范围，适配器不会加载。
+
+## 运行环境与跨进程日志
+
+“关于”和日志导出头使用 YukiHook 的框架名称、API、版本号、模块激活状态、宿主环境、编译时间与运行时信息。这些值只用于诊断，不作为功能门禁；框架服务尚未连接时显示未知，不把一次查询失败解释为模块被禁用。
+
+日志收集通道的请求和响应都带独立的 `LogWire.PROTOCOL_VERSION`。应用发送带 `requestId` 的请求，宿主只在请求协议受支持时返回同版本、同 `requestId`、宿主包名和实际进程名的响应；应用只接受当前请求且来源包匹配的响应，因此旧请求迟到或热重载前后的数据不会污染新的导出。应用还会使用 YukiHook 的 `checkVersionMatch` 记录模块生成版本不匹配的宿主。较大的日志包继续由 YukiHook 数据通道自动分段，不自行实现第二套分块协议。
 
 ## 功能生命周期
 
