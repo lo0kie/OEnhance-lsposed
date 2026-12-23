@@ -1,72 +1,74 @@
 package com.lookie.oenhance.inject
 
+import android.app.Activity
 import android.content.ContentResolver
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
+import java.lang.ref.WeakReference
 import java.lang.reflect.Field
+import java.lang.reflect.Method
 import java.lang.reflect.Modifier
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
+private const val LAUNCHER_RECENT_MEMORY_KEY =
+    "display_memory_information_recent_task"
+private const val LAUNCHER_LOCK_SETTING_ACTIVITY =
+    "com.oplus.quickstep.locksetting.ui.LockSettingActivity"
+private const val LAUNCHER_CLEAR_ALL_PANEL =
+    "com.oplus.quickstep.views.OplusClearAllPanelView"
 private const val USER_HANDLE_CURRENT = 0
-private const val ALLOW_MEMORY_INFO_UNSET = -1
 
-private object SecureSettingsBridge {
-    fun getIntForUser(resolver: ContentResolver, key: String, def: Int): Int =
-        (call("getIntForUser", resolver, key, def) as? Int) ?: def
-
-    fun putIntForUser(resolver: ContentResolver, key: String, value: Int): Boolean =
-        call("putIntForUser", resolver, key, value) as? Boolean == true
-
-    fun deleteForUser(resolver: ContentResolver, key: String): Boolean =
-        runCatching {
-            Settings.Secure::class.java
-                .getMethod(
-                    "deleteForUser",
-                    ContentResolver::class.java,
-                    String::class.java,
-                    Int::class.javaPrimitiveType,
-                )
-                .invoke(null, resolver, key, USER_HANDLE_CURRENT) as? Boolean == true
-        }.getOrNull() == true
-
-    private fun call(
-        name: String,
+private object SecureSettingsReader {
+    fun getIntForUser(
         resolver: ContentResolver,
         key: String,
-        value: Int,
-    ): Any? =
+        defaultValue: Int,
+    ): Int =
         runCatching {
             Settings.Secure::class.java
                 .getMethod(
-                    name,
+                    "getIntForUser",
                     ContentResolver::class.java,
                     String::class.java,
                     Int::class.javaPrimitiveType,
                     Int::class.javaPrimitiveType,
                 )
-                .invoke(null, resolver, key, value, USER_HANDLE_CURRENT)
-        }.getOrNull()
+                .invoke(
+                    null,
+                    resolver,
+                    key,
+                    defaultValue,
+                    USER_HANDLE_CURRENT,
+                ) as? Int
+        }.getOrNull() ?: defaultValue
 }
 
 internal class LauncherRecentTasksHook : OEnhanceHooker() {
+    @Volatile private var activeManager = WeakReference<Any>(null)
+    private val clearAllPanels =
+        Collections.newSetFromMap(WeakHashMap<View, Boolean>())
     private var syncMemoryInfo: (() -> Unit)? = null
     private var restoreMemoryInfo: (() -> Unit)? = null
 
     override fun onHookHost() {
+        activeManager = WeakReference(null)
         syncMemoryInfo = null
-        restoreMemoryInfo = {
-            applyMemoryInfoStateByContext(
-                context = hostApplication,
-                enabled = false,
-            )
-        }
+        restoreMemoryInfo = null
         hookMemoryInfo()
+        refreshLockSettingActivity()
     }
 
     override fun restoreNativeState() {
         restoreMemoryInfo?.invoke()
+        refreshLockSettingActivity()
         syncMemoryInfo = null
         restoreMemoryInfo = null
         OEnhanceLog.i("最近任务内存信息已恢复系统原生状态")
@@ -93,6 +95,12 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
             OEnhanceLog.w("未找到 Launcher 内存信息管理器")
             return
         }
+        val detailFieldName =
+            if (manager.first == ColorOsTargets.LAUNCHER_RECENT_MEMORY_MANAGER_PJD110) {
+                ColorOsTargets.LAUNCHER_RECENT_MEMORY_DETAIL_FIELD_PJD110
+            } else {
+                ColorOsTargets.LAUNCHER_RECENT_MEMORY_DETAIL_FIELD_PLK110
+            }
         val allowFieldName =
             if (manager.first == ColorOsTargets.LAUNCHER_RECENT_MEMORY_MANAGER_PJD110) {
                 ColorOsTargets.LAUNCHER_RECENT_MEMORY_ALLOW_FIELD_PJD110
@@ -104,12 +112,6 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
                 ColorOsTargets.LAUNCHER_RECENT_MEMORY_SETTINGS_FIELD_PJD110
             } else {
                 ColorOsTargets.LAUNCHER_RECENT_MEMORY_SETTINGS_FIELD_PLK110
-            }
-        val detailFieldName =
-            if (manager.first == ColorOsTargets.LAUNCHER_RECENT_MEMORY_MANAGER_PJD110) {
-                ColorOsTargets.LAUNCHER_RECENT_MEMORY_DETAIL_FIELD_PJD110
-            } else {
-                ColorOsTargets.LAUNCHER_RECENT_MEMORY_DETAIL_FIELD_PLK110
             }
         val updateMethod =
             HostReflection.findMethod(manager.second, manager.third, parameterCount = 0)
@@ -123,47 +125,59 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
         val managerInstance =
             manager.second.let { type ->
                 val instanceField =
-                    HostReflection.findField(type, "f33297p")
+                    HostReflection.findField(type, "p")
+                        ?: HostReflection.findField(type, "f33297p")
                         ?: HostReflection.findField(type, "a")
                         ?: HostReflection.findField(type, "f33297q")
                 instanceField?.takeIf { Modifier.isStatic(it.modifiers) }?.get(null)
             }
+        val clearAllPanelType =
+            runCatching { hostLoader.loadClass(LAUNCHER_CLEAR_ALL_PANEL) }.getOrNull()
+        val clearAllPanelRefresh =
+            clearAllPanelType?.let { type ->
+                HostReflection.findMethod(type, "y", parameterCount = 1) { method ->
+                    method.parameterTypes.singleOrNull() ==
+                        Boolean::class.javaPrimitiveType
+                }
+            }
+        if (clearAllPanelType == null || clearAllPanelRefresh == null) {
+            OEnhanceLog.w("未找到最近任务内存面板刷新入口")
+        } else {
+            hookMethod(clearAllPanelRefresh).intercept { param ->
+                val result = param.callOriginal()
+                param.instanceOrNull<View>()?.let(::rememberClearAllPanel)
+                result
+            }
+        }
         if (allowField == null || settingsField == null || detailField == null) {
             OEnhanceLog.w("未找到 Launcher 内存信息管理器字段")
             return
         }
+        if (managerInstance != null) {
+            activeManager = WeakReference(managerInstance)
+        }
         val applied = AtomicBoolean(false)
-        val applyState: (Boolean) -> Unit = { enabled ->
-            if (managerInstance != null) {
-                applyMemoryInfoState(
-                    managerInstance = managerInstance,
-                    allowField = allowField,
-                    settingsField = settingsField,
-                    detailField = detailField,
-                    enabled = enabled,
-                )
-            } else {
-                applyMemoryInfoStateByContext(
-                    context = hostApplication,
-                    enabled = enabled,
-                )
+        syncMemoryInfo = {
+            if (reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)) {
+                activeManager.get()?.let { instance ->
+                    applyEnabledState(instance, allowField, detailField)
+                }
+                refreshClearAllPanels(clearAllPanelType, clearAllPanelRefresh)
             }
         }
-        syncMemoryInfo = {
-            applyState(reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO))
+        restoreMemoryInfo = {
+            restoreOriginalState(allowField, settingsField, detailField)
+            refreshClearAllPanels(clearAllPanelType, clearAllPanelRefresh)
         }
-        restoreMemoryInfo = { applyState(false) }
         hookMethod(updateMethod).intercept { param ->
             val result = param.callOriginal()
             val instance = param.instanceOrNull<Any>() ?: return@intercept result
-            val enabled = reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)
-            applyMemoryInfoState(
-                instance,
-                allowField,
-                settingsField,
-                detailField,
-                enabled,
-            )
+            activeManager = WeakReference(instance)
+            val enabled =
+                reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)
+            if (enabled) {
+                applyEnabledState(instance, allowField, detailField)
+            }
             if (instance === managerInstance &&
                 enabled &&
                 applied.compareAndSet(false, true)
@@ -173,100 +187,187 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
                 )
             }
         }
-        OEnhanceLog.i("Launcher 内存信息 Hook 安装完成：${manager.second.name}#${manager.third}")
+        OEnhanceLog.i(
+            "Launcher 内存信息 Hook 安装完成：${manager.second.name}#${manager.third}, " +
+                "panelRefresh=$clearAllPanelRefresh",
+        )
     }
 
-    private fun applyMemoryInfoState(
-        managerInstance: Any,
+    private fun rememberClearAllPanel(panel: View) {
+        synchronized(clearAllPanels) {
+            clearAllPanels.add(panel)
+        }
+    }
+
+    private fun refreshClearAllPanels(
+        panelType: Class<*>?,
+        updateMethod: Method?,
+    ) {
+        if (panelType == null || updateMethod == null) return
+        Handler(Looper.getMainLooper()).post {
+            runCatching {
+                    val panels = collectClearAllPanels(panelType)
+                    panels.forEach { panel ->
+                        HostReflection.invoke(panel, updateMethod, false)
+                        panel.requestLayout()
+                        panel.invalidate()
+                    }
+                    OEnhanceLog.i("已刷新最近任务内存面板：count=${panels.size}")
+                }
+                .onFailure { error ->
+                    OEnhanceLog.w("刷新最近任务内存面板失败", error)
+                }
+        }
+    }
+
+    private fun collectClearAllPanels(panelType: Class<*>): List<View> {
+        val result = LinkedHashSet<View>()
+        synchronized(clearAllPanels) {
+            clearAllPanels.filterNotNullTo(result)
+        }
+        currentActivities()
+            .mapNotNull { activity ->
+                runCatching { activity.window?.decorView }.getOrNull()
+            }
+            .forEach { root ->
+                collectPanels(root, panelType, result)
+            }
+        return result.toList()
+    }
+
+    private fun collectPanels(
+        view: View,
+        panelType: Class<*>,
+        result: MutableSet<View>,
+    ) {
+        if (panelType.isInstance(view)) {
+            rememberClearAllPanel(view)
+            result.add(view)
+        }
+        if (view !is ViewGroup) return
+        for (index in 0 until view.childCount) {
+            collectPanels(view.getChildAt(index), panelType, result)
+        }
+    }
+
+    private fun applyEnabledState(
+        instance: Any,
+        allowField: Field,
+        detailField: Field,
+    ) {
+        runCatching {
+            allowField.setBoolean(instance, true)
+            detailField.setBoolean(instance, true)
+        }.onFailure { error ->
+            OEnhanceLog.w("同步系统内存信息开关失败", error)
+        }
+    }
+
+    private fun restoreOriginalState(
         allowField: Field,
         settingsField: Field,
         detailField: Field,
-        enabled: Boolean,
     ) {
-        val context = runCatching { settingsField.get(managerInstance) as? Context }.getOrNull()
-            ?: return
-        val resolver = context.contentResolver
-        val allowCurrent =
+        val instance = activeManager.get() ?: return
+        val context =
             runCatching {
-                SecureSettingsBridge.getIntForUser(
-                    resolver,
-                    ColorOsTargets.LAUNCHER_ALLOW_MEMORY_INFO_KEY,
-                    ALLOW_MEMORY_INFO_UNSET,
-                )
-            }.getOrDefault(ALLOW_MEMORY_INFO_UNSET)
-        val memoryCurrent =
-            runCatching {
-                Settings.Secure.getInt(resolver, ColorOsTargets.LAUNCHER_RECENT_MEMORY_KEY, 0)
-            }.getOrDefault(0)
-        val allowInMemory = runCatching { allowField.get(managerInstance) as? Boolean }.getOrNull()
+                settingsField.get(instance) as? Context
+            }.getOrNull() ?: hostApplication ?: return
+        val nativeState = resolveNativeState(context)
         runCatching {
-            if (enabled) {
-                if (allowCurrent != 1) {
-                    SecureSettingsBridge.putIntForUser(
-                        resolver,
-                        ColorOsTargets.LAUNCHER_ALLOW_MEMORY_INFO_KEY,
-                        1,
+            allowField.setBoolean(instance, nativeState.allowInMemory)
+            detailField.setBoolean(instance, nativeState.detailInMemory)
+        }.onFailure { error ->
+            OEnhanceLog.w("恢复系统内存信息开关失败", error)
+        }
+        OEnhanceLog.i(
+            "最近任务内存信息已按原生规则恢复：" +
+                "allow=${nativeState.allowInMemory}, " +
+                "detail=${nativeState.detailInMemory}",
+        )
+    }
+
+    private fun resolveNativeState(context: Context): NativeMemoryState {
+        val firstApiLevel =
+            runCatching {
+                Class.forName("android.os.SystemProperties")
+                    .getMethod(
+                        "getInt",
+                        String::class.java,
+                        Int::class.javaPrimitiveType,
                     )
-                }
-                if (memoryCurrent != 1) {
-                    Settings.Secure.putInt(resolver, ColorOsTargets.LAUNCHER_RECENT_MEMORY_KEY, 1)
-                }
-                if (allowInMemory != true) {
-                    allowField.setBoolean(managerInstance, true)
-                }
-                if (runCatching { detailField.getBoolean(managerInstance) }.getOrNull() != true) {
-                    detailField.setBoolean(managerInstance, true)
-                }
-            } else {
-                if (allowCurrent == 1) {
-                    SecureSettingsBridge.deleteForUser(
-                        resolver,
-                        ColorOsTargets.LAUNCHER_ALLOW_MEMORY_INFO_KEY,
-                    )
-                }
-                if (memoryCurrent == 1) {
-                    Settings.Secure.putInt(resolver, ColorOsTargets.LAUNCHER_RECENT_MEMORY_KEY, 0)
-                }
-                if (allowInMemory == true) {
-                    allowField.setBoolean(managerInstance, false)
-                }
-                if (runCatching { detailField.getBoolean(managerInstance) }.getOrNull() == true) {
-                    detailField.setBoolean(managerInstance, false)
+                    .invoke(null, "ro.product.first_api_level", 0) as? Int
+            }.getOrNull() ?: 0
+        val allowInMemory =
+            when {
+                firstApiLevel > 34 -> false
+                firstApiLevel > 0 -> true
+                else -> {
+                    SecureSettingsReader.getIntForUser(
+                        context.contentResolver,
+                        "allow_memory_info_display",
+                        -1,
+                    ) == 1
                 }
             }
-        }.onFailure { error ->
-            OEnhanceLog.w("同步系统内存信息开关失败", error)
+        val detailSetting =
+            runCatching {
+                Settings.Secure.getInt(
+                    context.contentResolver,
+                    LAUNCHER_RECENT_MEMORY_KEY,
+                    0,
+                )
+            }.getOrDefault(0) == 1
+        return NativeMemoryState(
+            allowInMemory = allowInMemory,
+            detailInMemory = allowInMemory && detailSetting,
+        )
+    }
+
+    private fun refreshLockSettingActivity() {
+        Handler(Looper.getMainLooper()).post {
+            runCatching {
+                    currentActivities().forEach { activity ->
+                        if (
+                            activity.javaClass.name ==
+                                LAUNCHER_LOCK_SETTING_ACTIVITY &&
+                                !activity.isDestroyed &&
+                                !activity.isFinishing
+                        ) {
+                            OEnhanceLog.i("刷新最近任务管理页面")
+                            activity.recreate()
+                        }
+                    }
+                }
+                .onFailure { error ->
+                    OEnhanceLog.w("刷新最近任务管理页面失败", error)
+                }
         }
     }
 
-    private fun applyMemoryInfoStateByContext(
-        context: Context?,
-        enabled: Boolean,
-    ) {
-        if (context == null) return
-        val resolver = context.contentResolver
+    private fun currentActivities(): List<Activity> =
         runCatching {
-            if (enabled) {
-                SecureSettingsBridge.putIntForUser(
-                    resolver,
-                    ColorOsTargets.LAUNCHER_ALLOW_MEMORY_INFO_KEY,
-                    1,
-                )
-                Settings.Secure.putInt(resolver, ColorOsTargets.LAUNCHER_RECENT_MEMORY_KEY, 1)
-            } else {
-                SecureSettingsBridge.deleteForUser(
-                    resolver,
-                    ColorOsTargets.LAUNCHER_ALLOW_MEMORY_INFO_KEY,
-                )
-                Settings.Secure.putInt(resolver, ColorOsTargets.LAUNCHER_RECENT_MEMORY_KEY, 0)
+                val threadClass = Class.forName("android.app.ActivityThread")
+                val thread =
+                    threadClass
+                        .getMethod("currentActivityThread")
+                        .invoke(null)
+                val activitiesField =
+                    threadClass.getDeclaredField("mActivities").apply {
+                        isAccessible = true
+                    }
+                val activities =
+                    activitiesField.get(thread) as? Map<*, *>
+                        ?: return@runCatching emptyList()
+                activities.values.mapNotNull { record ->
+                    val activityField =
+                        record?.javaClass?.getDeclaredField("activity")?.apply {
+                            isAccessible = true
+                        } ?: return@mapNotNull null
+                    activityField.get(record) as? Activity
+                }
             }
-        }.onFailure { error ->
-            OEnhanceLog.w("同步系统内存信息开关失败", error)
-        }
-        OEnhanceLog.i(
-            "已同步系统最近任务内存信息：enabled=$enabled",
-        )
-    }
+            .getOrDefault(emptyList())
 
     private fun loadVariant(vararg candidates: Pair<String, String>): Triple<String, Class<*>, String>? {
         for ((className, methodName) in candidates) {
@@ -276,3 +377,8 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
         return null
     }
 }
+
+private data class NativeMemoryState(
+    val allowInMemory: Boolean,
+    val detailInMemory: Boolean,
+)

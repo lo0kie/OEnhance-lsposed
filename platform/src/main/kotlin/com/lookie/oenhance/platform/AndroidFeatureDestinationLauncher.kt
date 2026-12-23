@@ -56,6 +56,7 @@ class AndroidFeatureDestinationLauncher(
                 action = "oplus.intent.settings.action.STATUS_BAR_ICON_MANAGER",
             ),
             ThirdPartyDarkModeResolver(),
+            LauncherRecentTaskManagementResolver(),
         )
 }
 
@@ -98,6 +99,20 @@ private class ThirdPartyDarkModeResolver :
         }
 }
 
+private class LauncherRecentTaskManagementResolver : DestinationResolver {
+    override val destination = FeatureDestination.RECENT_TASK_MANAGEMENT
+
+    override fun isSupported(context: Context): Boolean =
+        createIntent(context).resolveActivity(context.packageManager)?.packageName ==
+            LAUNCHER_PACKAGE
+
+    override fun createIntent(context: Context): Intent =
+        Intent(LAUNCHER_LOCK_SETTINGS_ACTION).apply {
+            setPackage(LAUNCHER_PACKAGE)
+            addCategory(Intent.CATEGORY_DEFAULT)
+        }
+}
+
 internal fun isSupportedColorOs17Settings(
     sdkInt: Int = Build.VERSION.SDK_INT,
     settingsVersionCode: Long,
@@ -117,8 +132,11 @@ private fun isSupportedColorOs17Settings(context: Context): Boolean =
     }.getOrDefault(false)
 
 private const val SETTINGS_PACKAGE = "com.android.settings"
+private const val LAUNCHER_PACKAGE = "com.android.launcher"
 private const val SUPPORTED_SETTINGS_VERSION_CODE = 17_000_000L
 private const val DARK_MODE_SETTINGS_ACTION = "oplus.intent.action.DARKMODE_SETTINGS_ACTIVITY"
+private const val LAUNCHER_LOCK_SETTINGS_ACTION =
+    "com.android.launcher.action.quickstep.LOCK_SETTINGS"
 private const val EXTRA_SHOW_FRAGMENT = ":settings:show_fragment"
 private const val THIRD_PARTY_DARK_MODE_FRAGMENT =
     "com.oplus.settings.feature.display.darkmode.ui.DarkModeApplicationManageFragment"

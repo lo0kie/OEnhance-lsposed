@@ -106,8 +106,6 @@ internal object ColorOsTargets {
     const val LAUNCHER_RECENT_MEMORY_DETAIL_FIELD_PLK110 = "d"
     const val LAUNCHER_RECENT_MEMORY_SETTINGS_FIELD_PJD110 = "f33299b"
     const val LAUNCHER_RECENT_MEMORY_SETTINGS_FIELD_PLK110 = "b"
-    const val LAUNCHER_RECENT_MEMORY_KEY = "display_memory_information_recent_task"
-    const val LAUNCHER_ALLOW_MEMORY_INFO_KEY = "allow_memory_info_display"
 
     const val LAUNCHER_TASK_HEADER_VIEW =
         "com.oplus.quickstep.views.OplusTaskHeaderView"
@@ -115,11 +113,14 @@ internal object ColorOsTargets {
         "com.android.quickstep.views.OplusIconView"
     const val LAUNCHER_GROUPED_TASK_VIEW =
         "com.android.quickstep.views.OplusGroupedTaskView"
+    const val LAUNCHER_DOCK_ICON_VIEW =
+        "com.oplus.quickstep.dock.DockIconView"
     const val RECENT_TASK_CLASS =
         "com.android.systemui.shared.recents.model.Task"
     const val LAUNCHER_TASK_HEADER_SET_TITLE = "setTitle"
     const val LAUNCHER_TASK_HEADER_GET_ICON = "getTaskIcon"
     const val RECENT_TASK_GET_PACKAGE = "getPackageName"
+    const val RECENT_TASK_GET_TASK = "getTask"
 
     const val LAUNCHER_MULTI_TRIGGER_PANEL =
         "com.oplus.quickstep.rapidreaction.widget.MultiTriggerPanelView"
