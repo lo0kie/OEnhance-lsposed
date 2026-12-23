@@ -12,5 +12,8 @@ sealed interface AppRoute : NavKey {
     data object CorePatch : AppRoute
 
     @Serializable
+    data object ScreenCapture : AppRoute
+
+    @Serializable
     data object XiaobuMaterial : AppRoute
 }

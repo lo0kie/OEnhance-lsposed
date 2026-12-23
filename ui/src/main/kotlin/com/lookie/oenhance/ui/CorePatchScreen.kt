@@ -97,6 +97,28 @@ fun CorePatchScreen(
                     ),
         ) {
             TopTips(
+                title = I18n.get(Strings.UPSTREAM_REFERENCE_TITLE),
+                text =
+                    I18n.format(
+                        Strings.UPSTREAM_REFERENCE_SUMMARY,
+                        "repository" to "LSPosed/CorePatch",
+                    ),
+                visible = true,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            top = COUILayoutGrid.CardMarginHorizontal,
+                        )
+                        .padding(
+                            horizontal =
+                                COUILayoutGrid.CardMarginHorizontal,
+                        )
+                        .padding(
+                            bottom = COUILayoutGrid.CardMarginHorizontal,
+                        ),
+            )
+            TopTips(
                 text = I18n.get(Strings.UI_MODULE_DISABLED_TIP),
                 visible = moduleActive == false,
                 modifier =

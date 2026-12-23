@@ -120,6 +120,7 @@ class FeatureCatalog {
                 feature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
                 category = FeatureCategory.INSTALLER_AND_SECURITY,
                 availability = FeatureAvailability.READY,
+                destination = FeatureDestination.SCREEN_CAPTURE_PAGE,
                 requiredScopes =
                     setOf(
                         LsposedScope.SYSTEM_FRAMEWORK,

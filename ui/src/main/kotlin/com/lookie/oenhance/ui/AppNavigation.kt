@@ -132,12 +132,16 @@ fun AppNavigation(
                             current.supportedExternalDestinations +
                                 setOf(
                                     FeatureDestination.CORE_PATCH_PAGE,
+                                    FeatureDestination.SCREEN_CAPTURE_PAGE,
                                     FeatureDestination.XIAOBU_MATERIAL_PAGE,
                                 ),
                         onOpenFeatureDestination = { destination ->
                             when (destination) {
                                 FeatureDestination.CORE_PATCH_PAGE -> {
                                     navController.push(AppRoute.CorePatch)
+                                }
+                                FeatureDestination.SCREEN_CAPTURE_PAGE -> {
+                                    navController.push(AppRoute.ScreenCapture)
                                 }
                                 FeatureDestination.XIAOBU_MATERIAL_PAGE -> {
                                     navController.push(AppRoute.XiaobuMaterial)
@@ -157,6 +161,22 @@ fun AppNavigation(
                         onOptionChange = { option, enabled ->
                             reportMutationResult(
                                 current.onCorePatchOptionChange(option, enabled),
+                            )
+                        },
+                        onBack = { navController.pop() },
+                    )
+                }
+                entry<AppRoute.ScreenCapture> {
+                    val current = parameters.value
+                    ScreenCaptureScreen(
+                        state = current.state,
+                        moduleActive = current.moduleActive,
+                        onEnabledChange = { enabled ->
+                            reportMutationResult(
+                                current.onFeatureEnabledChange(
+                                    EnhancementFeature.ALLOW_SCREEN_CAPTURE,
+                                    enabled,
+                                ),
                             )
                         },
                         onBack = { navController.pop() },

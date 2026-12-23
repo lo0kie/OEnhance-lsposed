@@ -41,6 +41,10 @@ class FeatureCatalogTest {
             FeatureDestination.RECENT_TASK_MANAGEMENT,
             definitions.getValue(EnhancementFeature.SHOW_RECENT_MEMORY_INFO).destination,
         )
+        assertEquals(
+            FeatureDestination.SCREEN_CAPTURE_PAGE,
+            definitions.getValue(EnhancementFeature.ALLOW_SCREEN_CAPTURE).destination,
+        )
         assertNull(
             definitions.getValue(EnhancementFeature.NETWORK_SPEED_REFRESH_1S).destination,
         )
