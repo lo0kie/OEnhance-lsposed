@@ -111,6 +111,8 @@
   "ui.home_overview": "状态概览",
   "ui.home_pending_features_summary": "{count} 项",
   "ui.home_pending_features_title": "待开启功能",
+  "ui.hook_framework_channel_mismatch": "通道版本异常 {count} 项",
+  "ui.hook_framework_title": "Hook 框架",
   "ui.kernel_version_title": "内核版本",
   "ui.language_summary": "更改应用语言",
   "ui.language_title": "语言",

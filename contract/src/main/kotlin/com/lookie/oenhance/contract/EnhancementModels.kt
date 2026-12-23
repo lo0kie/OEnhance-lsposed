@@ -271,6 +271,19 @@ data class PlatformInfo(
     val appVersion: String,
 )
 
+data class ModuleRuntimeInfo(
+    val available: Boolean = false,
+    val frameworkName: String = "",
+    val frameworkApiVersion: Int = -1,
+    val frameworkVersion: String = "",
+    val frameworkVersionCode: Long = -1L,
+    val runtimeName: String = "",
+    val compiledTimestampMillis: Long = 0L,
+    val moduleActive: Boolean = false,
+    val hostEnvironment: Boolean = false,
+    val channelVersionMismatchPackages: Set<String> = emptySet(),
+)
+
 fun normalizeUiScalePercent(value: Int): Int =
     normalizePercent(
         value = value,
@@ -308,6 +321,7 @@ data class DashboardSnapshot(
     val settings: EnhancementSettings,
     val features: List<FeatureDefinition>,
     val platform: PlatformInfo,
+    val moduleRuntime: ModuleRuntimeInfo = ModuleRuntimeInfo(),
 ) {
     val availableFeatureCount: Int
         get() =

@@ -100,6 +100,46 @@ fun HomeScreen(
             "android" to platform.androidVersion.ifBlank { unknown },
             "sdk" to platform.sdkInt.toString(),
         )
+    val runtime = state.moduleRuntime
+    val frameworkName =
+        listOf(runtime.frameworkName, runtime.frameworkVersion)
+            .filter { value ->
+                value.isNotBlank() &&
+                    !value.equals("unknown", ignoreCase = true) &&
+                    !value.equals("unsupported", ignoreCase = true)
+            }
+            .joinToString(" ")
+            .ifBlank { unknown }
+    val frameworkApi =
+        runtime.frameworkApiVersion
+            .takeIf { api -> api >= 0 }
+            ?.let { api -> "API $api" }
+    val frameworkStatus =
+        when {
+            !runtime.available -> unknown
+            runtime.moduleActive -> I18n.get(Strings.UI_MODULE_ENABLED)
+            else -> I18n.get(Strings.UI_MODULE_DISABLED)
+        }
+    val channelMismatch =
+        runtime.channelVersionMismatchPackages
+            .takeIf { packages -> packages.isNotEmpty() }
+            ?.let { packages ->
+                I18n.format(
+                    Strings.UI_HOOK_FRAMEWORK_CHANNEL_MISMATCH,
+                    "count" to packages.size.toString(),
+                )
+            }
+    val frameworkSummary =
+        if (!runtime.available) {
+            unknown
+        } else {
+            listOfNotNull(
+                frameworkName,
+                frameworkApi,
+                frameworkStatus,
+                channelMismatch,
+            ).joinToString(" · ")
+        }
 
     OEnhancePageScaffold(
         modifier = modifier,
@@ -231,6 +271,13 @@ fun HomeScreen(
                             ),
                 )
                 SectionCard {
+                    item(key = "hook_framework") {
+                        PlatformInfoRow(
+                            glyph = AppGlyph.MODULE_STATUS,
+                            title = I18n.get(Strings.UI_HOOK_FRAMEWORK_TITLE),
+                            summary = frameworkSummary,
+                        )
+                    }
                     item(key = "repository") {
                         BasicComponent(
                             startAction = {

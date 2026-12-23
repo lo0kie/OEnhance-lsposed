@@ -5,30 +5,46 @@ import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ThemeMode
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 
 class DashboardUseCase(
     private val settingsRepository: SettingsRepository,
     private val platformInspector: PlatformInspector,
     private val moduleScopeSource: ModuleScopeSource,
     private val featureCatalog: FeatureCatalog = FeatureCatalog(),
+    private val moduleRuntimeSource: ModuleRuntimeSource =
+        ModuleRuntimeSource { ModuleRuntimeInfo() },
 ) {
     private val platform by lazy { platformInspector.inspect() }
     private val features by lazy { featureCatalog.all() }
+    private val moduleRuntime = MutableStateFlow(readModuleRuntime())
 
     init {
         OEnhanceLog.i("仪表盘用例初始化：features=${features.size}")
     }
 
     fun observe(): Flow<DashboardSnapshot> =
-        settingsRepository.settings.map(::snapshot)
+        combine(
+            settingsRepository.settings,
+            moduleRuntime,
+            ::snapshot,
+        )
             .also { OEnhanceLog.d { "观察设置变化流" } }
 
     fun current(): DashboardSnapshot =
-        snapshot(settingsRepository.settings.value)
+        snapshot(
+            settings = settingsRepository.settings.value,
+            runtime = moduleRuntime.value,
+        )
+
+    fun refreshModuleRuntime() {
+        moduleRuntime.value = readModuleRuntime()
+    }
 
     fun setFeatureEnabled(
         feature: EnhancementFeature,
@@ -131,10 +147,21 @@ class DashboardUseCase(
         return FeatureMutationResult.Applied
     }
 
-    private fun snapshot(settings: com.lookie.oenhance.contract.EnhancementSettings): DashboardSnapshot =
+    private fun readModuleRuntime(): ModuleRuntimeInfo =
+        runCatching(moduleRuntimeSource::read)
+            .getOrElse { error ->
+                OEnhanceLog.w("读取 YukiHook 运行环境失败", error)
+                ModuleRuntimeInfo()
+            }
+
+    private fun snapshot(
+        settings: com.lookie.oenhance.contract.EnhancementSettings,
+        runtime: ModuleRuntimeInfo = moduleRuntime.value,
+    ): DashboardSnapshot =
         DashboardSnapshot(
             settings = settings,
             features = features,
             platform = platform,
+            moduleRuntime = runtime,
         )
 }

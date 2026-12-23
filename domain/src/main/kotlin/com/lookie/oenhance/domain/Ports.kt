@@ -5,6 +5,7 @@ import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
+import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.PlatformInfo
 import com.lookie.oenhance.contract.ThemeMode
 import kotlinx.coroutines.flow.StateFlow
@@ -43,4 +44,8 @@ interface SettingsPublisher {
 
 interface PlatformInspector {
     fun inspect(): PlatformInfo
+}
+
+fun interface ModuleRuntimeSource {
+    fun read(): ModuleRuntimeInfo
 }

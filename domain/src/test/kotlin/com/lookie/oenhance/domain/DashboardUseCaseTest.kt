@@ -8,6 +8,7 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureAvailability
 import com.lookie.oenhance.contract.FeatureCategory
 import com.lookie.oenhance.contract.LsposedScope
+import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.PlatformInfo
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.contract.normalizeFontSizePercent
@@ -69,6 +70,38 @@ class DashboardUseCaseTest {
             ),
             features.toSet(),
         )
+    }
+
+    @Test
+    fun `dashboard snapshot includes module runtime diagnostics`() {
+        var runtime =
+            ModuleRuntimeInfo(
+                available = true,
+                frameworkName = "LSPosed",
+                frameworkApiVersion = 102,
+                frameworkVersion = "1.10.1",
+                runtimeName = "LIBXPOSED",
+                moduleActive = true,
+                channelVersionMismatchPackages = setOf("com.android.systemui"),
+            )
+        val useCase =
+            DashboardUseCase(
+                settingsRepository = repository,
+                platformInspector = PlatformInspector { platform },
+                moduleScopeSource = allScopes,
+                moduleRuntimeSource = ModuleRuntimeSource { runtime },
+            )
+
+        assertEquals(runtime, useCase.current().moduleRuntime)
+
+        runtime =
+            runtime.copy(
+                frameworkName = "LSPosed Next",
+                moduleActive = false,
+            )
+        useCase.refreshModuleRuntime()
+
+        assertEquals(runtime, useCase.current().moduleRuntime)
     }
 
     @Test
