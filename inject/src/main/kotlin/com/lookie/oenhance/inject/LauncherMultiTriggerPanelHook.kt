@@ -538,52 +538,60 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
         }
         if (entries.size < 2 || entries.none { it.option === split }) return false
 
-        val minCenterX = entries.minOf { it.normal.centerX() }
-        val maxCenterX = entries.maxOf { it.normal.centerX() }
-        val minCenterY = entries.minOf { it.normal.centerY() }
-        val maxCenterY = entries.maxOf { it.normal.centerY() }
+        var minCenterX = Float.POSITIVE_INFINITY
+        var maxCenterX = Float.NEGATIVE_INFINITY
+        var minCenterY = Float.POSITIVE_INFINITY
+        var maxCenterY = Float.NEGATIVE_INFINITY
+        var minLeft = Float.POSITIVE_INFINITY
+        var maxRight = Float.NEGATIVE_INFINITY
+        var minTop = Float.POSITIVE_INFINITY
+        var maxBottom = Float.NEGATIVE_INFINITY
+        for (entry in entries) {
+            val normal = entry.normal
+            minCenterX = minOf(minCenterX, normal.centerX())
+            maxCenterX = maxOf(maxCenterX, normal.centerX())
+            minCenterY = minOf(minCenterY, normal.centerY())
+            maxCenterY = maxOf(maxCenterY, normal.centerY())
+            minLeft = minOf(minLeft, normal.left)
+            maxRight = maxOf(maxRight, normal.right)
+            minTop = minOf(minTop, normal.top)
+            maxBottom = maxOf(maxBottom, normal.bottom)
+        }
         val horizontal = (maxCenterX - minCenterX) >= (maxCenterY - minCenterY)
-
-        val spanStart =
-            if (horizontal) entries.minOf { it.normal.left }
-            else entries.minOf { it.normal.top }
-        val spanEnd =
-            if (horizontal) entries.maxOf { it.normal.right }
-            else entries.maxOf { it.normal.bottom }
-        val sortedAll =
-            entries.sortedBy {
-                if (horizontal) it.normal.centerX() else it.normal.centerY()
-            }
-        val gap =
-            sortedAll
-                .zipWithNext()
-                .map { (previous, next) ->
-                    if (horizontal) {
-                        next.normal.left - previous.normal.right
-                    } else {
-                        next.normal.top - previous.normal.bottom
-                    }
+        val spanStart = if (horizontal) minLeft else minTop
+        val spanEnd = if (horizontal) maxRight else maxBottom
+        entries.sortWith(
+            compareBy { entry ->
+                if (horizontal) entry.normal.centerX() else entry.normal.centerY()
+            },
+        )
+        var gap = Float.POSITIVE_INFINITY
+        for (index in 0 until entries.lastIndex) {
+            val previous = entries[index].normal
+            val next = entries[index + 1].normal
+            val candidate =
+                if (horizontal) {
+                    next.left - previous.right
+                } else {
+                    next.top - previous.bottom
                 }
-                .filter { value -> value > 0f }
-                .minOrNull()
-                ?: 0f
-
-        val remaining =
-            entries
-                .filter { it.option !== split }
-                .sortedBy {
-                    if (horizontal) it.normal.centerX() else it.normal.centerY()
-                }
-        if (remaining.isEmpty()) return false
-        val available = (spanEnd - spanStart) - gap * (remaining.size - 1)
+            if (candidate > 0f && candidate < gap) gap = candidate
+        }
+        if (gap == Float.POSITIVE_INFINITY) gap = 0f
+        val remainingCount = entries.count { entry -> entry.option !== split }
+        if (remainingCount == 0) return false
+        val available = (spanEnd - spanStart) - gap * (remainingCount - 1)
         if (available <= 0f) return false
-        val slotLength = available / remaining.size
+        val slotLength = available / remainingCount
 
         var changed = false
-        remaining.forEachIndexed { index, entry ->
+        var remainingIndex = 0
+        for (entry in entries) {
+            if (entry.option === split) continue
             val oldNormal = RectF(entry.normal)
             val newNormal = RectF(oldNormal)
-            val start = spanStart + index * (slotLength + gap)
+            val start = spanStart + remainingIndex * (slotLength + gap)
+            remainingIndex += 1
             if (horizontal) {
                 newNormal.left = start
                 newNormal.right = start + slotLength

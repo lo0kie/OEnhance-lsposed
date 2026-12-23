@@ -417,83 +417,72 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
         method: Method,
         args: Array<Any?>,
     ): String? {
-        val packages = targetPackages(instance, method, args)
-        if (packages.isEmpty()) return null
-        if (packages.any(::isExcludedPackage)) return null
-        return packages.firstOrNull(::isAllowedTargetPackage)
-    }
-
-    private fun targetPackages(
-        instance: Any?,
-        method: Method,
-        args: Array<Any?>,
-    ): List<String> {
-        val result = ArrayList<String>(3)
+        val probe = TargetPackageProbe()
         if (instance != null) {
             when {
-                taskClass?.isInstance(instance) == true -> result.addAll(taskPackages(instance))
+                taskClass?.isInstance(instance) == true -> taskPackages(instance, probe)
                 activityRecordClass?.isInstance(instance) == true -> {
-                    result.addPackage(readPackage(instance))
+                    probe.addPackage(readPackage(instance))
                 }
             }
         }
-        val parameterTypes = method.parameterTypes
-        val firstStringIndex = parameterTypes.indexOfFirst { type -> type == String::class.java }
-        parameterTypes.forEachIndexed { index, type ->
-            val arg = args.getOrNull(index) ?: return@forEachIndexed
+        for (slot in MethodParameterLayouts.get(method)) {
+            val arg = args.getOrNull(slot.index) ?: continue
+            val type = slot.type
             when {
                 type == Intent::class.java -> {
-                    addIntentPackages(arg as Intent, result)
+                    addIntentPackages(arg as Intent, probe)
                 }
 
                 type == ActivityInfo::class.java -> {
-                    result.addPackage((arg as ActivityInfo).packageName)
+                    probe.addPackage((arg as ActivityInfo).packageName)
                 }
 
                 taskClass?.isAssignableFrom(type) == true -> {
-                    result.addAll(taskPackages(arg))
+                    taskPackages(arg, probe)
                 }
 
                 activityRecordClass?.isAssignableFrom(type) == true -> {
-                    result.addPackage(readPackage(arg))
+                    probe.addPackage(readPackage(arg))
                 }
 
                 type == String::class.java -> {
                     val raw = arg as String
-                    if (index == firstStringIndex || raw.contains('/')) {
-                        result.addPackage(packageFromTargetString(raw))
+                    if (slot.firstString || raw.contains('/')) {
+                        probe.addPackage(packageFromTargetString(raw))
                     }
                 }
             }
         }
-        return result
+        return probe.result()
     }
 
-    private fun taskPackages(task: Any): List<String> {
-        val result = ArrayList<String>(3)
+    private fun taskPackages(
+        task: Any,
+        probe: TargetPackageProbe,
+    ) {
         taskBaseIntent?.let { getter ->
             val intent = runCatching { getter.invoke(task) as? Intent }.getOrNull()
             if (intent != null) {
-                addIntentPackages(intent, result)
+                addIntentPackages(intent, probe)
             }
         }
         taskRealActivity?.let { field ->
             val component = readObjectField(field, task) as? ComponentName
-            result.addPackage(component?.packageName)
+            probe.addPackage(component?.packageName)
         }
         taskTopVisibleActivity?.let { getter ->
             val record = runCatching { getter.invoke(task) }.getOrNull()
-            result.addPackage(readPackage(record))
+            probe.addPackage(readPackage(record))
         }
-        return result
     }
 
     private fun addIntentPackages(
         intent: Intent,
-        result: MutableList<String>,
+        probe: TargetPackageProbe,
     ) {
-        result.addPackage(intent.component?.packageName)
-        result.addPackage(runCatching { intent.getPackage() }.getOrNull())
+        probe.addPackage(intent.component?.packageName)
+        probe.addPackage(runCatching { intent.getPackage() }.getOrNull())
     }
 
     private fun readPackage(record: Any?): String? {
@@ -511,9 +500,19 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
         return null
     }
 
-    private fun MutableList<String>.addPackage(raw: String?) {
+    private fun TargetPackageProbe.addPackage(raw: String?) {
         val packageName = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return
-        if (packageName !in this) add(packageName)
+        if (isExcludedPackage(packageName)) excluded = true
+        if (firstUsable == null && isAllowedTargetPackage(packageName)) {
+            firstUsable = packageName
+        }
+    }
+
+    private class TargetPackageProbe {
+        var firstUsable: String? = null
+        var excluded = false
+
+        fun result(): String? = if (excluded) null else firstUsable
     }
 
     private fun packageFromTargetString(raw: String?): String? {

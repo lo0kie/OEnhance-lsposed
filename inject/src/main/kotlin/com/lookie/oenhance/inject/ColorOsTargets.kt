@@ -60,6 +60,12 @@ internal object ColorOsTargets {
     const val SYSTEM_UI_NETWORK_SPEED_CONTROLLER =
         "com.oplus.systemui.statusbar.phone.netspeed.OplusNetworkSpeedControllerExImpl"
     const val POST_UPDATE_NETWORK_SPEED_DELAY = "postUpdateNetworkSpeedDelay"
+    const val SYSTEM_UI_SPLASH_VIEW_BUILDER =
+        "com.android.wm.shell.startingsurface.SplashscreenContentDrawer\$SplashViewBuilder"
+    const val SYSTEM_UI_SET_WINDOW_BG_COLOR = "setWindowBGColor"
+    const val SYSTEM_UI_SPLASH_WINDOW_ATTRS =
+        "com.android.wm.shell.startingsurface.SplashscreenContentDrawer\$SplashScreenWindowAttrs"
+    const val SYSTEM_UI_GET_WINDOW_BG_IMAGE = "getWindowBgImage"
 
     const val SOUND_DOSE_HELPER = "com.android.server.audio.SoundDoseHelper"
     const val CHECK_SAFE_MEDIA_VOLUME = "checkSafeMediaVolume"
@@ -102,6 +108,18 @@ internal object ColorOsTargets {
     const val LAUNCHER_RECENT_MEMORY_SETTINGS_FIELD_PLK110 = "b"
     const val LAUNCHER_RECENT_MEMORY_KEY = "display_memory_information_recent_task"
     const val LAUNCHER_ALLOW_MEMORY_INFO_KEY = "allow_memory_info_display"
+
+    const val LAUNCHER_TASK_HEADER_VIEW =
+        "com.oplus.quickstep.views.OplusTaskHeaderView"
+    const val LAUNCHER_TASK_ICON_VIEW =
+        "com.android.quickstep.views.OplusIconView"
+    const val LAUNCHER_GROUPED_TASK_VIEW =
+        "com.android.quickstep.views.OplusGroupedTaskView"
+    const val RECENT_TASK_CLASS =
+        "com.android.systemui.shared.recents.model.Task"
+    const val LAUNCHER_TASK_HEADER_SET_TITLE = "setTitle"
+    const val LAUNCHER_TASK_HEADER_GET_ICON = "getTaskIcon"
+    const val RECENT_TASK_GET_PACKAGE = "getPackageName"
 
     const val LAUNCHER_MULTI_TRIGGER_PANEL =
         "com.oplus.quickstep.rapidreaction.widget.MultiTriggerPanelView"
@@ -148,6 +166,19 @@ internal object ColorOsTargets {
     const val WINDOW_TASK_REAL_ACTIVITY_FIELD = "realActivity"
     const val WINDOW_TASK_TOP_VISIBLE_ACTIVITY = "getTopVisibleActivity"
     const val WINDOW_ACTIVITY_RECORD_PACKAGE_FIELD = "packageName"
+    const val DARK_MODE_SERVICE_MANAGER =
+        "com.android.server.OplusDarkModeServiceManager"
+    const val DARK_MODE_DATA_CLASS = "com.oplus.darkmode.OplusDarkModeData"
+    const val DARK_MODE_SERVER_CONTEXT_FIELD = "mServerContext"
+    const val GET_DARK_MODE_DATA_ENTITY = "getDarkModeDataEntity"
+    const val IS_FORCE_DARK_BY_SYSTEM = "isForceDarkBySystem"
+    const val DARK_MODE_FILE_UTILS =
+        "com.oplus.settings.feature.display.darkmode.utils.DarkModeFileUtils"
+    const val DARK_MODE_APP_ENTITY_CLASS =
+        "com.oplus.settings.feature.display.darkmode.utils.DarkModeFileUtils\$AppEntity"
+    const val GET_DARK_MODE_APP_MAP = "getAppMap"
+    const val DARK_MODE_OPEN_APPS_FIELD = "mOpenApp"
+    const val DARK_MODE_CLICKED_APPS_FIELD = "mClickApp"
     const val ACTIVITY_TASK_MANAGER_SERVICE_CLASS =
         "com.android.server.wm.ActivityTaskManagerService"
     const val ATM_SERVICE_FIELD = "mAtmService"

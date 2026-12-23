@@ -18,8 +18,13 @@ internal class RemoteSettingsReader(
 
     @Volatile private var cached: CachedSnapshot? = null
 
-    fun snapshot(): EnhancementSettings {
-        if (!preferences.isAvailable) return EnhancementSettings()
+    fun snapshot(): EnhancementSettings = cached?.settings ?: refresh()
+
+    fun refresh(): EnhancementSettings {
+        if (!preferences.isAvailable) {
+            cached = null
+            return EnhancementSettings()
+        }
         val wireVersion =
             preferences.getInt(
                 SettingsCodec.KEY_WIRE_SCHEMA_VERSION,
@@ -32,6 +37,7 @@ internal class RemoteSettingsReader(
                         "supported=${SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION}",
                 )
             }
+            cached = null
             return EnhancementSettings()
         }
         val revision =

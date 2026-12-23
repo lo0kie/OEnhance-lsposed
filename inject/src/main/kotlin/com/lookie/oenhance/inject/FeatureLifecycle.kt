@@ -152,8 +152,7 @@ internal class FeatureRevisionTracker {
 
 internal object FeatureRuntimeMonitor {
     private data class Entry(
-        val revisionSource: () -> Long?,
-        val refresh: () -> Unit,
+        val refresh: (EnhancementSettings) -> Unit,
     )
 
     internal class Handle(
@@ -168,30 +167,50 @@ internal object FeatureRuntimeMonitor {
 
     private val entries = CopyOnWriteArrayList<Entry>()
     private val lock = Any()
-    private var executor: ScheduledExecutorService? = null
-    private val revisions = FeatureRevisionTracker()
+    @Volatile private var executor: ScheduledExecutorService? = null
+    @Volatile private var settingsReader: RemoteSettingsReader? = null
+    @Volatile private var lastSettings: EnhancementSettings? = null
     @Volatile private var running = false
 
     fun register(
-        revisionSource: () -> Long?,
-        refresh: () -> Unit,
+        reader: RemoteSettingsReader,
+        refresh: (EnhancementSettings) -> Unit,
     ): Handle {
-        val entry = Entry(revisionSource, refresh)
+        val entry = Entry(refresh)
+        val initialSettings =
+            synchronized(lock) {
+                if (settingsReader !== reader) {
+                    settingsReader = reader
+                    lastSettings = null
+                }
+                lastSettings
+                    ?: runCatching(reader::refresh)
+                        .getOrNull()
+                        ?.also { lastSettings = it }
+                    ?: EnhancementSettings()
+            }
         entries += entry
         ensureStarted()
-        refresh()
+        refresh(initialSettings)
         return Handle {
             entries.remove(entry)
         }
     }
 
-    fun pollNow() {
+    private fun dispatch() {
         if (!running) return
-        val source = entries.firstOrNull()?.revisionSource ?: return
-        val revision = runCatching(source).getOrNull() ?: return
-        if (!revisions.accept(revision)) return
-        entries.toList().forEach { entry ->
-            runCatching(entry.refresh).onFailure { error ->
+        val reader = settingsReader ?: return
+        val settings =
+            runCatching(reader::refresh)
+                .onFailure { error ->
+                    OEnhanceLog.w("刷新进程功能配置失败", error)
+                }
+                .getOrNull()
+                ?: return
+        if (lastSettings === settings) return
+        lastSettings = settings
+        for (entry in entries) {
+            runCatching { entry.refresh(settings) }.onFailure { error ->
                 OEnhanceLog.w("刷新功能配置失败", error)
             }
         }
@@ -202,7 +221,8 @@ internal object FeatureRuntimeMonitor {
             running = false
             executor?.shutdownNow()
             executor = null
-            revisions.reset()
+            settingsReader = null
+            lastSettings = null
         }
         entries.clear()
     }
@@ -218,16 +238,16 @@ internal object FeatureRuntimeMonitor {
                     }
                 }.also { scheduler ->
                     scheduler.scheduleWithFixedDelay(
-                        ::pollNow,
-                        POLL_INTERVAL_MILLIS,
-                        POLL_INTERVAL_MILLIS,
+                        ::dispatch,
+                        RECONCILE_INTERVAL_MILLIS,
+                        RECONCILE_INTERVAL_MILLIS,
                         TimeUnit.MILLISECONDS,
                     )
                 }
         }
     }
 
-    private const val POLL_INTERVAL_MILLIS = 250L
+    private const val RECONCILE_INTERVAL_MILLIS = 1_000L
 }
 
 internal object FeatureLifecycleRegistry {
@@ -243,6 +263,7 @@ internal object FeatureLifecycleRegistry {
     }
 
     fun disposeAll() {
+        ProcessSettings.dispose()
         FeatureRuntimeMonitor.disposeAll()
         val pending = registrations.toList().asReversed()
         registrations.clear()

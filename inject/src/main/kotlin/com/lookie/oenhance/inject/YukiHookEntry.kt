@@ -30,7 +30,6 @@ import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
 import com.lookie.oenhance.contract.XIAOBU_KEYBOARD_PACKAGE
-import com.lookie.oenhance.contract.SettingsCodec
 import com.lookie.oenhance.inject.host.HookAdapterSpec
 import com.lookie.oenhance.inject.host.HookInstallReportCollector
 import com.lookie.oenhance.inject.host.HostProfile
@@ -135,7 +134,7 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
     }
 
     protected val reader: RemoteSettingsReader by lazy(LazyThreadSafetyMode.NONE) {
-        RemoteSettingsReader(runtimePreferences)
+        ProcessSettings.attach(runtimePreferences)
     }
 
     protected val hostLoader: ClassLoader
@@ -247,7 +246,7 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
         prepareActivationRuntime(specification)
         runtimeHandle =
             FeatureRuntimeMonitor.register(
-                revisionSource = ::pollSettingsRevision,
+                reader = reader,
                 refresh = ::refreshFeatureSettings,
             )
         if (activeResources != null) {
@@ -308,23 +307,8 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
         }
     }
 
-    private fun pollSettingsRevision(): Long? {
-        if (!runtimePreferences.isAvailable) return null
-        return runtimePreferences.getLong(
-            SettingsCodec.KEY_SETTINGS_REVISION,
-            0,
-        )
-    }
-
-    private fun refreshFeatureSettings() {
+    private fun refreshFeatureSettings(settings: EnhancementSettings) {
         if (featureDisposed.get()) return
-        val settings =
-            runCatching { reader.snapshot() }
-                .onFailure { error ->
-                    OEnhanceLog.w("读取功能配置失败：${javaClass.simpleName}", error)
-                }
-                .getOrNull()
-                ?: return
         activationController?.update(settings)
     }
 

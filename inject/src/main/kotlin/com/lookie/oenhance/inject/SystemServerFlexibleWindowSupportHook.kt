@@ -136,50 +136,39 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
         method: Method,
         args: Array<Any?>,
     ): String? {
-        val packages = targetPackages(method, args)
-        if (packages.isEmpty()) return null
-        if (packages.any(::isExcludedPackage)) return null
-        return packages.firstOrNull(::isUsablePackage)
-    }
-
-    private fun targetPackages(
-        method: Method,
-        args: Array<Any?>,
-    ): List<String> {
-        val result = ArrayList<String>(3)
-        val parameterTypes = method.parameterTypes
-        val firstStringIndex = parameterTypes.indexOfFirst { type -> type == String::class.java }
-        parameterTypes.forEachIndexed { index, type ->
-            val arg = args.getOrNull(index) ?: return@forEachIndexed
+        val probe = TargetPackageProbe()
+        for (slot in MethodParameterLayouts.get(method)) {
+            val arg = args.getOrNull(slot.index) ?: continue
+            val type = slot.type
             when {
                 type == Intent::class.java -> {
                     val intent = arg as Intent
-                    result.addPackage(intent.component?.packageName)
-                    result.addPackage(runCatching { intent.getPackage() }.getOrNull())
+                    probe.addPackage(intent.component?.packageName)
+                    probe.addPackage(runCatching { intent.getPackage() }.getOrNull())
                 }
 
                 type == ActivityInfo::class.java -> {
-                    result.addPackage((arg as ActivityInfo).packageName)
+                    probe.addPackage((arg as ActivityInfo).packageName)
                 }
 
                 taskClass?.isAssignableFrom(type) == true -> {
                     taskBaseIntent?.let { getter ->
                         val intent = runCatching { getter.invoke(arg) as? Intent }.getOrNull()
                         if (intent != null) {
-                            result.addPackage(intent.component?.packageName)
-                            result.addPackage(runCatching { intent.getPackage() }.getOrNull())
+                            probe.addPackage(intent.component?.packageName)
+                            probe.addPackage(runCatching { intent.getPackage() }.getOrNull())
                         }
                     }
                     taskRealActivity?.let { field ->
                         val component =
                             runCatching { field.get(arg) as? ComponentName }.getOrNull()
-                        result.addPackage(component?.packageName)
+                        probe.addPackage(component?.packageName)
                     }
                 }
 
                 activityRecordClass?.isAssignableFrom(type) == true -> {
                     activityRecordPackage?.let { field ->
-                        result.addPackage(
+                        probe.addPackage(
                             runCatching { field.get(arg) as? String }.getOrNull(),
                         )
                     }
@@ -187,8 +176,8 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
 
                 type == String::class.java -> {
                     val raw = arg as String
-                    if (index == firstStringIndex || raw.contains('/')) {
-                        result.addPackage(packageFromTargetString(raw))
+                    if (slot.firstString || raw.contains('/')) {
+                        probe.addPackage(packageFromTargetString(raw))
                     }
                 }
 
@@ -196,16 +185,24 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
                     val bundle = arg as Bundle
                     val topActivity =
                         runCatching { bundle.getString("topActivityName") }.getOrNull()
-                    result.addPackage(packageFromTargetString(topActivity))
+                    probe.addPackage(packageFromTargetString(topActivity))
                 }
             }
         }
-        return result
+        return probe.result()
     }
 
-    private fun MutableList<String>.addPackage(raw: String?) {
+    private fun TargetPackageProbe.addPackage(raw: String?) {
         val packageName = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return
-        if (packageName !in this) add(packageName)
+        if (isExcludedPackage(packageName)) excluded = true
+        if (firstUsable == null && isUsablePackage(packageName)) firstUsable = packageName
+    }
+
+    private class TargetPackageProbe {
+        var firstUsable: String? = null
+        var excluded = false
+
+        fun result(): String? = if (excluded) null else firstUsable
     }
 
     private fun packageFromTargetString(raw: String?): String? {
