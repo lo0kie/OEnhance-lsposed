@@ -1,0 +1,113 @@
+package com.lookie.oenhance.domain
+
+import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.FeatureAvailability
+import com.lookie.oenhance.contract.FeatureDestination
+import com.lookie.oenhance.contract.LsposedScope
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FeatureCatalogTest {
+    private val definitions = FeatureCatalog().all().associateBy { it.feature }
+
+    @Test
+    fun `declares switch and destination capabilities independently`() {
+        val statusBarSeconds = requireNotNull(definitions[EnhancementFeature.STATUS_BAR_SECONDS])
+        val corePatch = requireNotNull(definitions[EnhancementFeature.CORE_PATCH])
+
+        assertTrue(statusBarSeconds.hasInlineSwitch)
+        assertEquals(
+            FeatureDestination.STATUS_BAR_TIME_DISPLAY,
+            statusBarSeconds.destination,
+        )
+        assertFalse(corePatch.hasInlineSwitch)
+        assertEquals(FeatureDestination.CORE_PATCH_PAGE, corePatch.destination)
+    }
+
+    @Test
+    fun `maps settings-backed features to semantic destinations`() {
+        assertEquals(
+            FeatureDestination.THIRD_PARTY_DARK_MODE,
+            definitions.getValue(EnhancementFeature.FORCE_DARK_ALL_APPS).destination,
+        )
+        assertEquals(
+            FeatureDestination.RECENT_TASK_MANAGEMENT,
+            definitions.getValue(EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN).destination,
+        )
+        assertEquals(
+            FeatureDestination.RECENT_TASK_MANAGEMENT,
+            definitions.getValue(EnhancementFeature.SHOW_RECENT_MEMORY_INFO).destination,
+        )
+        assertNull(
+            definitions.getValue(EnhancementFeature.NETWORK_SPEED_REFRESH_1S).destination,
+        )
+    }
+
+    @Test
+    fun `ready features declare every required LSPosed scope`() {
+        val expectedScopes =
+            mapOf(
+                EnhancementFeature.STATUS_BAR_SECONDS to
+                    setOf(LsposedScope.SETTINGS, LsposedScope.SYSTEM_UI),
+                EnhancementFeature.NETWORK_SPEED_REFRESH_1S to
+                    setOf(LsposedScope.SYSTEM_UI),
+                EnhancementFeature.FORCE_DARK_ALL_APPS to
+                    setOf(LsposedScope.SYSTEM_FRAMEWORK, LsposedScope.SETTINGS),
+                EnhancementFeature.CORE_PATCH to setOf(LsposedScope.SYSTEM_FRAMEWORK),
+                EnhancementFeature.SKIP_INSTALLER_SCAN to
+                    setOf(LsposedScope.PACKAGE_INSTALLER),
+                EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION to
+                    setOf(LsposedScope.PACKAGE_INSTALLER),
+                EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW to
+                    setOf(LsposedScope.SYSTEM_FRAMEWORK),
+                EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN to
+                    setOf(LsposedScope.SYSTEM_FRAMEWORK),
+                EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN to
+                    setOf(LsposedScope.LAUNCHER),
+                EnhancementFeature.SHOW_RECENT_MEMORY_INFO to
+                    setOf(LsposedScope.LAUNCHER),
+                EnhancementFeature.RECENT_APP_ICON_DETAILS to
+                    setOf(LsposedScope.LAUNCHER),
+                EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER to
+                    setOf(LsposedScope.SYSTEM_FRAMEWORK, LsposedScope.SYSTEM_UI),
+                EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to
+                    setOf(LsposedScope.SUBSYSTEM, LsposedScope.NETWORK_SERVICE),
+                EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to
+                    setOf(LsposedScope.SYSTEM_FRAMEWORK),
+                EnhancementFeature.ALLOW_SCREEN_CAPTURE to
+                    setOf(
+                        LsposedScope.SYSTEM_FRAMEWORK,
+                        LsposedScope.SYSTEM_UI,
+                        LsposedScope.SCREENSHOT,
+                        LsposedScope.APP_PLATFORM,
+                        LsposedScope.SCREEN_RECORDER,
+                    ),
+                EnhancementFeature.XIAOBU_MATERIAL to
+                    setOf(LsposedScope.XIAOBU_KEYBOARD),
+                EnhancementFeature.DARK_SPLASH to
+                    setOf(LsposedScope.SYSTEM_UI),
+            )
+        assertEquals(
+            expectedScopes,
+            definitions.values
+                .filter { definition ->
+                    definition.availability == FeatureAvailability.READY
+                }.associate { definition ->
+                    definition.feature to definition.requiredScopes
+                },
+        )
+        assertTrue(
+            definitions.values
+                .filter { definition ->
+                    definition.availability == FeatureAvailability.READY
+                }.all { definition -> definition.requiredScopes.isNotEmpty() },
+        )
+        assertEquals(
+            LsposedScope.entries.toSet(),
+            definitions.values.flatMap { definition -> definition.requiredScopes }.toSet(),
+        )
+    }
+}
