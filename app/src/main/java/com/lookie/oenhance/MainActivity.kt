@@ -2,7 +2,6 @@ package com.lookie.oenhance
 
 import android.content.res.Configuration
 import android.content.Intent
-import android.widget.Toast
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -16,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
 import com.highcapable.yukihookapi.YukiHook
@@ -24,16 +24,19 @@ import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.designsystem.OEnhanceTheme
+import com.lookie.oenhance.platform.AndroidFeatureDestinationLauncher
 import com.lookie.oenhance.ui.AppNavigation
 import com.lookie.oenhance.ui.AppRoute
+import com.lookie.oenhance.ui.StartupCheckBlockedDialog
+import com.lookie.oenhance.ui.rememberAppSnackbarState
 import com.lookie.oenhance.ui.installI18nBridge
 import com.lookie.oenhance.ui.toDesignSystemAccentColor
 import com.lookie.oenhance.ui.toDesignSystemThemeMode
-import io.github.suqi8.coui.kmp.nav.core.NavController
-import io.github.suqi8.coui.kmp.nav.core.navBackStackOf
+import io.github.suqi8.coui.kmp.nav.core.rememberNavController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
     private var logExportController: LogExportController? = null
@@ -41,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private val logExportProgress = mutableStateOf<LogExportProgress?>(null)
     private val moduleActiveState = mutableStateOf<Boolean?>(null)
     private var pendingInactiveJob: Job? = null
+    private val startupExitRequested = AtomicBoolean(false)
     private val saveLogLauncher: ActivityResultLauncher<Intent> =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             logExportController?.handleResult(result.resultCode, result.data)
@@ -66,17 +70,37 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
 
-        val container = (application as OEnhanceApplication).container
+        val app = application as OEnhanceApplication
+        val startupCheckReport = app.startupCheckReport
         OEnhanceLog.i("主界面启动")
         installI18nBridge()
+        if (!startupCheckReport.passed) {
+            setContent {
+                OEnhanceTheme {
+                    StartupCheckBlockedDialog(
+                        report = startupCheckReport,
+                        onExit = ::terminateForStartupCheck,
+                    )
+                }
+            }
+            return
+        }
+
+        val container = app.container
+        val featureDestinationLauncher = AndroidFeatureDestinationLauncher(this)
+        val supportedExternalDestinations =
+            featureDestinationLauncher.supportedDestinations()
         observeModuleState()
         setContent {
             val navController =
-                remember {
-                    NavController(
-                        navBackStackOf(AppRoute.RootShell),
-                    )
+                rememberNavController<AppRoute>(AppRoute.RootShell)
+            val snackbarState = rememberAppSnackbarState()
+            val coroutineScope = rememberCoroutineScope()
+            val showMessage: (String) -> Unit = { message ->
+                coroutineScope.launch {
+                    snackbarState.showMessage(message)
                 }
+            }
             val moduleActive = moduleActiveState.value
             val state by
                 container.dashboardUseCase
@@ -125,6 +149,15 @@ class MainActivity : ComponentActivity() {
                             LogExportStage.WRITING -> I18n.get(Strings.UI_LOG_EXPORT_WRITING)
                             null -> null
                         },
+                    snackbarState = snackbarState,
+                    supportedExternalDestinations = supportedExternalDestinations,
+                    onOpenExternalDestination = { destination ->
+                        if (!featureDestinationLauncher.open(destination)) {
+                            showMessage(
+                                I18n.get(Strings.UI_FEATURE_DESTINATION_UNAVAILABLE),
+                            )
+                        }
+                    },
                     onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
                     onCorePatchOptionChange = container.dashboardUseCase::setCorePatchOption,
                     onXiaobuSmartCornersChange =
@@ -141,14 +174,18 @@ class MainActivity : ComponentActivity() {
                     onAccentColorChange = container.dashboardUseCase::setAccentColor,
                     onLanguageChange = container.dashboardUseCase::setLanguage,
                     onReset = container.dashboardUseCase::reset,
-                    onRestartScopeApps = { restartScopeApps() },
-                    onExportLogs = { exportLogs() },
+                    onRestartScopeApps = {
+                        showMessage(restartScopeApps())
+                    },
+                    onExportLogs = {
+                        exportLogs(showMessage)
+                    },
                 )
             }
         }
     }
 
-    private fun restartScopeApps() {
+    private fun restartScopeApps(): String {
         val container = (application as OEnhanceApplication).container
         val message =
             if (container.scopeRestartController.restart()) {
@@ -156,17 +193,19 @@ class MainActivity : ComponentActivity() {
             } else {
                 Strings.UI_RESTART_SCOPE_APPS_FAILED
             }
-        Toast.makeText(this, I18n.get(message), Toast.LENGTH_SHORT).show()
+        return I18n.get(message)
     }
 
-    private fun exportLogs() {
+    private fun terminateForStartupCheck() {
+        if (!startupExitRequested.compareAndSet(false, true)) return
+        OEnhanceLog.w("启动自检未通过，用户选择退出应用")
+        finishAndRemoveTask()
+        android.os.Process.killProcess(android.os.Process.myPid())
+    }
+
+    private fun exportLogs(onMessage: (String) -> Unit) {
         if (logExportController != null) {
-            Toast
-                .makeText(
-                    this,
-                    com.lookie.oenhance.contract.I18n.get(com.lookie.oenhance.contract.Strings.UI_LOG_EXPORT_IN_PROGRESS),
-                    Toast.LENGTH_SHORT,
-                ).show()
+            onMessage(I18n.get(Strings.UI_LOG_EXPORT_IN_PROGRESS))
             return
         }
         logExportController =
@@ -183,7 +222,7 @@ class MainActivity : ComponentActivity() {
                     logExportStage.value = null
                     logExportProgress.value = null
                     logExportController = null
-                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                    onMessage(message)
                 },
             )
         logExportController?.export(saveLogLauncher)

@@ -18,5 +18,6 @@ class AppContainer(context: Context) {
         DashboardUseCase(
             settingsRepository = settingsRepository,
             platformInspector = AndroidPlatformInspector(applicationContext),
+            moduleScopeSource = YukiHookModuleScopeSource(),
         ).also { OEnhanceLog.i("依赖容器初始化完成") }
 }

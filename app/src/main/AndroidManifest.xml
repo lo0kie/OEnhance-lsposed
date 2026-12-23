@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="oplus.permission.settings.CHECK_LAUNCH_FOR_EXPORT" />
+    <uses-permission android:name="oplus.permission.settings.LAUNCH_FOR_EXPORT" />
+
     <queries>
         <package android:name="com.android.systemui" />
         <package android:name="com.android.settings" />
