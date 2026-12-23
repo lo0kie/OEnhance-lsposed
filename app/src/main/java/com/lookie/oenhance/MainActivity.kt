@@ -10,7 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -102,10 +102,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val moduleActive = moduleActiveState.value
-            val state by
-                container.dashboardUseCase
-                    .observe()
-                    .collectAsState(initial = container.dashboardUseCase.current())
+            val dashboardFlow =
+                remember(container) {
+                    container.dashboardUseCase.observe()
+                }
+            val initialDashboard =
+                remember(container) {
+                    container.dashboardUseCase.current()
+                }
+            val state by dashboardFlow.collectAsState(initial = initialDashboard)
             val systemDark =
                 (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                     Configuration.UI_MODE_NIGHT_YES
@@ -115,7 +120,7 @@ class MainActivity : ComponentActivity() {
                     ThemeMode.LIGHT -> false
                     ThemeMode.DARK -> true
                 }
-            SideEffect {
+            LaunchedEffect(dark) {
                 val barStyle =
                     SystemBarStyle.auto(
                         android.graphics.Color.TRANSPARENT,
