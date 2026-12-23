@@ -6,9 +6,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -18,7 +19,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
@@ -26,6 +26,7 @@ import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.ThemeMode
+import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import io.github.suqi8.coui.kmp.nav.core.NavController
@@ -183,11 +184,19 @@ private fun AppRootShell(
     val bottomInset = rememberFloatingBottomBarHeight()
 
     CompositionLocalProvider(LocalAppBottomInset provides bottomInset) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(COUITheme.colorScheme.backgroundWithCard),
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = COUITheme.colorScheme.backgroundWithCard,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                    AppBottomBar(
+                        selectedTab = selectedTab,
+                        onTabSelected = { selectedTab = it },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
         ) {
             Box(
                 modifier =
@@ -249,13 +258,6 @@ private fun AppRootShell(
                         }
                     }
                 }
-            }
-            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
-                AppBottomBar(
-                    selectedTab = selectedTab,
-                    onTabSelected = { selectedTab = it },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
             }
         }
     }
