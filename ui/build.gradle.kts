@@ -40,6 +40,7 @@ dependencies {
     api(project(":designsystem"))
     implementation(project(":contract"))
     implementation(project(":domain"))
+    implementation("androidx.compose.animation:animation:1.13.1")
     implementation("androidx.compose.foundation:foundation:1.13.1")
     implementation("androidx.compose.ui:ui:1.13.1")
     implementation("io.github.suqi8.coui.kmp:coui-blur-android:2.3.0")

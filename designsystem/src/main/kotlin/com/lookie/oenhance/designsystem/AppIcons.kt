@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.lyxnx.compose.ui.tablericons.TablerIcons
+import io.github.lyxnx.compose.ui.tablericons.filled.LayoutGrid as FilledLayoutGrid
+import io.github.lyxnx.compose.ui.tablericons.filled.Settings as FilledSettings
 import io.github.lyxnx.compose.ui.tablericons.outline.AlertTriangleOff
 import io.github.lyxnx.compose.ui.tablericons.outline.AppWindow
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
@@ -22,6 +24,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutColumns
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutBoardSplit
+import io.github.lyxnx.compose.ui.tablericons.outline.LayoutGrid
 import io.github.lyxnx.compose.ui.tablericons.outline.Icons
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
@@ -29,6 +32,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Palette
 import io.github.lyxnx.compose.ui.tablericons.outline.PackageImport
 import io.github.lyxnx.compose.ui.tablericons.outline.PictureInPicture
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
+import io.github.lyxnx.compose.ui.tablericons.outline.Settings
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SunMoon
 import io.github.lyxnx.compose.ui.tablericons.outline.Typography
@@ -36,6 +40,10 @@ import io.github.lyxnx.compose.ui.tablericons.outline.ZoomIn
 
 enum class AppGlyph {
     BACK,
+    FEATURES,
+    FEATURES_SELECTED,
+    SETTINGS,
+    SETTINGS_SELECTED,
     APPEARANCE,
     UI_SCALE,
     FONT_SIZE,
@@ -74,16 +82,20 @@ fun OEnhanceIcon(
         },
 ) {
     Icon(
-        imageVector = glyph.vector(),
+        imageVector = glyph.imageVector(),
         contentDescription = null,
         modifier = modifier.size(size),
         tint = tint,
     )
 }
 
-private fun AppGlyph.vector(): ImageVector =
+fun AppGlyph.imageVector(): ImageVector =
     when (this) {
         AppGlyph.BACK -> TablerIcons.Outline.ArrowLeft
+        AppGlyph.FEATURES -> TablerIcons.Outline.LayoutGrid
+        AppGlyph.FEATURES_SELECTED -> TablerIcons.Filled.FilledLayoutGrid
+        AppGlyph.SETTINGS -> TablerIcons.Outline.Settings
+        AppGlyph.SETTINGS_SELECTED -> TablerIcons.Filled.FilledSettings
         AppGlyph.APPEARANCE -> TablerIcons.Outline.Palette
         AppGlyph.UI_SCALE -> TablerIcons.Outline.ZoomIn
         AppGlyph.FONT_SIZE -> TablerIcons.Outline.Typography

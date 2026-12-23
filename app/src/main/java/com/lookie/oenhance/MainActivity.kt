@@ -15,6 +15,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
 import com.highcapable.yukihookapi.YukiHook
@@ -28,7 +29,8 @@ import com.lookie.oenhance.ui.AppRoute
 import com.lookie.oenhance.ui.installI18nBridge
 import com.lookie.oenhance.ui.toDesignSystemAccentColor
 import com.lookie.oenhance.ui.toDesignSystemThemeMode
-import io.github.suqi8.coui.kmp.nav.core.rememberNavController
+import io.github.suqi8.coui.kmp.nav.core.NavController
+import io.github.suqi8.coui.kmp.nav.core.navBackStackOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -68,9 +70,11 @@ class MainActivity : ComponentActivity() {
         observeModuleState()
         setContent {
             val navController =
-                rememberNavController<AppRoute>(
-                    AppRoute.Dashboard,
-                )
+                remember {
+                    NavController(
+                        navBackStackOf(AppRoute.RootShell),
+                    )
+                }
             val moduleActive = moduleActiveState.value
             val state by
                 container.dashboardUseCase

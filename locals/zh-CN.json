@@ -46,6 +46,7 @@
   "ui.font_size_summary": "调整界面文字大小",
   "ui.font_size_title": "字体大小",
   "ui.export_logs": "导出日志",
+  "ui.features": "功能",
   "ui.hot_reload_already_running": "热重载正在进行",
   "ui.hot_reload_confirm_action": "热重载",
   "ui.hot_reload_confirm_summary": "重新加载模块及已启用的宿主",

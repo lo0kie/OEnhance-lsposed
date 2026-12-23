@@ -6,10 +6,14 @@ import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,7 +50,6 @@ import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Icon
-import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.MarqueeText
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.Text
@@ -72,7 +75,6 @@ import kotlin.math.roundToInt
 @Composable
 fun SettingsScreen(
     state: DashboardSnapshot,
-    onBack: () -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -90,6 +92,10 @@ fun SettingsScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        contentWindowInsets =
+            WindowInsets.safeDrawing.only(
+                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+            ),
         topBar = {
             CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
                 TopAppBar(
@@ -101,11 +107,6 @@ fun SettingsScreen(
                             colors.backgroundWithCard
                         },
                     largeTitle = I18n.get(Strings.UI_SETTINGS),
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            OEnhanceIcon(AppGlyph.BACK)
-                        }
-                    },
                     scrollBehavior = scrollBehavior,
                     glow =
                         if (backdrop != null) {
@@ -164,7 +165,8 @@ fun SettingsScreen(
                                 .padding(
                                     top = COUILayoutGrid.GutterExpanded,
                                     bottom = COUILayoutGrid.MarginLarge,
-                                ),
+                                )
+                                .padding(bottom = LocalAppBottomInset.current),
                     ) {
                         PreferenceCategory(title = I18n.get(Strings.UI_APPEARANCE))
                         SectionCard {

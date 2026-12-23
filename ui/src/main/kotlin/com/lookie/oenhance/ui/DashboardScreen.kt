@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -69,7 +72,6 @@ import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.menu.OverlayIconDropdownMenu
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
-import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -84,7 +86,6 @@ fun DashboardScreen(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
-    onOpenSettings: () -> Unit,
     onReset: () -> Unit,
     onHotReloadModule: () -> Unit,
     onExportLogs: () -> Unit,
@@ -148,6 +149,10 @@ fun DashboardScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        contentWindowInsets =
+            WindowInsets.safeDrawing.only(
+                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+            ),
         topBar = {
             CompositionLocalProvider(
                 LocalMaterialBackdrop provides materialBackdrop,
@@ -345,7 +350,6 @@ fun DashboardScreen(
                             sections = featureSections,
                             moduleActive = moduleActive,
                             onFeatureEnabledChange = onFeatureEnabledChange,
-                            onOpenSettings = onOpenSettings,
                             contentPadding = paddingValues,
                         )
                     }
@@ -381,7 +385,6 @@ fun DashboardScreen(
                                 sections = matchingSections,
                                 moduleActive = moduleActive,
                                 onFeatureEnabledChange = onFeatureEnabledChange,
-                                onOpenSettings = onOpenSettings,
                                 contentPadding = paddingValues,
                                 showSearchResultsHeading = true,
                             )
@@ -445,7 +448,6 @@ private fun DashboardContent(
     sections: List<Pair<FeatureCategory, List<FeatureDefinition>>>,
     moduleActive: Boolean?,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
-    onOpenSettings: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     showSearchResultsHeading: Boolean = false,
@@ -459,7 +461,8 @@ private fun DashboardContent(
                 .padding(
                     top = COUILayoutGrid.GutterExpanded,
                     bottom = COUILayoutGrid.MarginLarge,
-                ),
+                )
+                .padding(bottom = LocalAppBottomInset.current),
     ) {
         TopTips(
             text = I18n.get(Strings.UI_MODULE_DISABLED_TIP),
@@ -490,25 +493,6 @@ private fun DashboardContent(
             }
         }
 
-        if (!showSearchResultsHeading) {
-            PreferenceCategory(title = I18n.get(Strings.UI_GENERAL))
-            SectionCard {
-                item(key = "settings") {
-                    ArrowPreference(
-                        title = I18n.get(Strings.UI_SETTINGS),
-                        summary = I18n.get(Strings.UI_SETTINGS_SUMMARY),
-                        enabled = controlsEnabled,
-                        startAction = {
-                            OEnhanceIcon(
-                                glyph = AppGlyph.APPEARANCE,
-                                enabled = controlsEnabled,
-                            )
-                        },
-                        onClick = onOpenSettings,
-                    )
-                }
-            }
-        }
         Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
     }
 }
