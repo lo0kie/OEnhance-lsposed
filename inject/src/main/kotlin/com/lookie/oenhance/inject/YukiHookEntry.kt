@@ -16,7 +16,6 @@ import com.highcapable.yukihookapi.hook.xposed.reload.lifecycle.registerModuleLi
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.LogWire
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
-import com.lookie.oenhance.contract.MODULE_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_APP_PLATFORM_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_SCREEN_RECORDER_PACKAGE
@@ -29,6 +28,9 @@ import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
 import com.lookie.oenhance.contract.XIAOBU_KEYBOARD_PACKAGE
+import com.lookie.oenhance.inject.host.HookAdapterSpec
+import com.lookie.oenhance.inject.host.HookInstallReportCollector
+import com.lookie.oenhance.inject.host.HostProfile
 
 @YukiHookLibXposedEntry(
     entryClassName = "OEnhanceYukiHookEntry",
@@ -85,39 +87,42 @@ object YukiHookEntry : YukiHookXposedModule {
                     "YukiHook 系统框架入口已进入：package=$packageName, process=$processName",
                 )
             }
-            loadSystem(SystemServerThreeFingerMemoryHook())
-            loadSystem(SystemServerFlexibleWindowSupportHook())
-            loadSystem(SystemServerSplitScreenSupportHook())
-            loadSystem(SystemServerHearingSafetyHook())
-            loadSystem(SystemServerScopeRestartHook())
-            loadSystem(CorePatchSystemServerHook())
-            loadSystem(CorePatchSharedUserHook())
-            loadSystem(ScreenCaptureSystemServerHook())
-            loadApp(LAUNCHER_PACKAGE, LauncherRecentTasksHook())
-            loadApp(LAUNCHER_PACKAGE, LauncherMultiTriggerPanelHook())
-            loadApp(SETTINGS_PACKAGE, SettingsClockSecondsHook())
-            loadApp(SYSTEM_UI_PACKAGE, SystemUiClockSecondsHook())
-            loadApp(SYSTEM_UI_PACKAGE, SystemUiNetworkSpeedRefreshHook())
-            loadApp(SYSTEM_UI_PACKAGE, SystemUiHearingSafetyHook())
-            loadApp(PACKAGE_INSTALLER_PACKAGE, InstallerScanHook())
-            loadApp(PACKAGE_INSTALLER_PACKAGE, InstallerDowngradeHook())
-            loadApp(SUBSYSTEM_PACKAGE, VpnNetworkWarningHook())
-            loadApp(NETWORK_SERVICE_PACKAGE, VpnWarningDialogHook())
-            loadApp(XIAOBU_KEYBOARD_PACKAGE, XiaobuMaterialHook())
-            val isSystemServer =
-                packageName == SYSTEM_FRAMEWORK_PACKAGE ||
-                    processName == SYSTEM_FRAMEWORK_SCOPE ||
-                    processName == "system_server"
-            if (!isSystemServer && packageName != MODULE_PACKAGE) {
-                loadHooker(ScreenCaptureClientHook())
+            val profile =
+                HostProfile.detect(
+                    packageName = packageName,
+                    processName = processName,
+                )
+            OEnhanceLog.i("宿主档案：${profile.summary()}")
+            val plan = HookRegistry.plan(profile)
+            plan.rejected.forEach { rejection ->
+                OEnhanceLog.w(
+                    "安装报告：feature=${rejection.featureId}, " +
+                        "adapter=${rejection.adapterId}, " +
+                        "outcome=UNSUPPORTED, " +
+                        "reasons=${rejection.reasons.joinToString("; ")}",
+                )
+            }
+            plan.registrations.forEach { registration ->
+                val hooker = registration.instantiate(profile)
+                when (val scope = registration.processScope) {
+                    HookProcessScope.System -> loadSystem(hooker)
+                    is HookProcessScope.App ->
+                        loadApp(scope.packageName, hooker)
+                    HookProcessScope.AnyScopedApp -> loadHooker(hooker)
+                }
             }
         }
     }
 }
 
 internal abstract class OEnhanceHooker : YukiBaseHooker() {
-    protected val reader: RemoteSettingsReader
-        get() = RemoteSettingsReader(preferences(REMOTE_PREFERENCES_GROUP))
+    private var adapterSpec: HookAdapterSpec? = null
+    private var hostProfile: HostProfile? = null
+    private var reportCollector: HookInstallReportCollector? = null
+
+    protected val reader: RemoteSettingsReader by lazy(LazyThreadSafetyMode.NONE) {
+        RemoteSettingsReader(preferences(REMOTE_PREFERENCES_GROUP))
+    }
 
     protected val hostLoader: ClassLoader
         get() = hostClassLoader ?: error("宿主 ClassLoader 不可用")
@@ -132,20 +137,63 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
     private fun hookExecutable(
         executable: java.lang.reflect.Executable,
     ): HookParamHooker {
+        reportCollector?.targetDiscovered(executable.name)
         HookRuntime.deoptimize(executable)
         return HookParamHooker(
-            (executable as java.lang.reflect.Member).hook(),
+            creator = (executable as java.lang.reflect.Member).hook(),
+            onInstalled = {
+                reportCollector?.hookInstalled(executable.name)
+            },
         )
     }
 
+    internal fun bindAdapter(
+        specification: HookAdapterSpec,
+        profile: HostProfile,
+    ) {
+        adapterSpec = specification
+        hostProfile = profile
+    }
+
+    protected fun reportInstallFailure(
+        stage: String,
+        error: Throwable?,
+    ) {
+        reportCollector?.failure(stage, error)
+    }
+
     override fun onHook() {
-        OEnhanceLog.i("Hook 已装载：${javaClass.simpleName}, package=$packageName, process=$processName")
-        OEnhanceLog.guard(
-            what = "安装 ${javaClass.simpleName}",
-            note = "保持宿主原生行为",
-        ) {
+        val specification =
+            adapterSpec
+                ?: HookAdapterSpec(
+                    featureId = javaClass.simpleName.removeSuffix("Hook"),
+                    adapterId = javaClass.simpleName,
+                )
+        val profile =
+            hostProfile
+                ?: HostProfile.detect(
+                    packageName = packageName,
+                    processName = processName,
+                )
+        val collector = HookInstallReportCollector(specification)
+        reportCollector = collector
+        OEnhanceLog.i(
+            "Hook 已装载：${javaClass.simpleName}, " +
+                "feature=${specification.featureId}, " +
+                "adapter=${specification.adapterId}, " +
+                "package=$packageName, process=$processName",
+        )
+        try {
             onHookHost()
+        } catch (error: Throwable) {
+            collector.failure("install", error)
+            OEnhanceLog.e(
+                "「安装 ${javaClass.simpleName}」失败（已忽略，保持宿主原生行为）：" +
+                    error.javaClass.simpleName,
+                error,
+            )
         }
+        OEnhanceLog.i(collector.finish().summary(profile))
         val isSystemServer =
             processName == SYSTEM_FRAMEWORK_SCOPE || packageName == SYSTEM_FRAMEWORK_PACKAGE
         if (isSystemServer) {
@@ -179,8 +227,10 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
 
 internal class HookParamHooker(
     private val creator: YukiHookCreator.ClassicMemberHooker,
+    private val onInstalled: () -> Unit = {},
 ) {
     fun intercept(callback: (param: HookParam) -> Any?): Unit {
         creator.intercept(callback)
+        onInstalled()
     }
 }

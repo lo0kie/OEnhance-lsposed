@@ -1,4 +1,4 @@
-package com.lookie.oenhance.inject
+package com.lookie.oenhance.inject.feature.capture
 
 import android.hardware.display.DisplayManager
 import android.os.Process
@@ -8,11 +8,17 @@ import com.lookie.oenhance.contract.OPLUS_APP_PLATFORM_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_SCREEN_RECORDER_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_SCREENSHOT_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
+import com.lookie.oenhance.inject.HostReflection
+import com.lookie.oenhance.inject.HookRuntime
+import com.lookie.oenhance.inject.OEnhanceHooker
 import java.lang.reflect.Method
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
+internal class ScreenCaptureSystemServerHook(
+    private val platform: CapturePlatformProfile =
+        CapturePlatformProfile.current(),
+) : OEnhanceHooker() {
     private val gate =
         CachedBooleanSetting(SETTING_TTL_MILLIS) {
             reader.isAllowScreenCaptureEnabled()
@@ -216,16 +222,7 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
     }
 
     private fun installCaptureArgsHooks(loader: ClassLoader) {
-        val className =
-            when {
-                android.os.Build.VERSION.SDK_INT >= ANDROID_17 ->
-                    "android.window.ScreenCaptureInternal"
-
-                android.os.Build.VERSION.SDK_INT >= ANDROID_14 ->
-                    "android.window.ScreenCapture"
-
-                else -> "android.view.SurfaceControl"
-            }
+        val className = platform.captureArgsClass
         val type = loadOptionalClass(loader, className) ?: return
         val methods =
             type.declaredMethods.filter { method ->
@@ -245,7 +242,7 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
     }
 
     private fun installSecureContentPolicyHooks(loader: ClassLoader) {
-        SECURE_POLICY_BUILDER_CLASSES.forEach { className ->
+        platform.secureContentPolicyClassNames.forEach { className ->
             val type = loadOptionalClass(loader, className) ?: return@forEach
             val method =
                 HostReflection.findMethod(
@@ -290,7 +287,7 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
 
     private fun installVirtualDisplayHooks(loader: ClassLoader) {
         val displayControllerClass =
-            if (android.os.Build.VERSION.SDK_INT >= ANDROID_14) {
+            if (platform.usesDisplayControl) {
                 "com.android.server.display.DisplayControl"
             } else {
                 "android.view.SurfaceControl"
@@ -303,12 +300,7 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
                 displayControllerClass,
             )
         displayControl?.let { type ->
-            val methodName =
-                if (android.os.Build.VERSION.SDK_INT >= ANDROID_15) {
-                    "createVirtualDisplay"
-                } else {
-                    "createDisplay"
-                }
+            val methodName = platform.virtualDisplayMethodName
             type.declaredMethods
                 .filter { method ->
                     method.name == methodName &&
@@ -317,7 +309,7 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
                         method.parameterTypes[1] == Boolean::class.javaPrimitiveType &&
                         (
                             method.parameterCount == 2 ||
-                                android.os.Build.VERSION.SDK_INT >= ANDROID_17
+                                platform.isAndroid17OrNewer
                         )
                 }
                 .forEach { method ->
@@ -343,7 +335,7 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
         val adapterClassNames =
             buildList {
                 add("com.android.server.display.VirtualDisplayAdapter")
-                if (android.os.Build.VERSION.SDK_INT >= ANDROID_17) {
+                if (platform.isAndroid17OrNewer) {
                     add("com.android.server.display.DisplayManagerService")
                 }
             }
@@ -376,7 +368,7 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
         loader: ClassLoader,
         controllerLoader: ClassLoader?,
     ): Boolean {
-        if (android.os.Build.VERSION.SDK_INT >= ANDROID_14) return false
+        if (!platform.isAndroid13) return false
         return Thread.currentThread().stackTrace.any { frame ->
             if (frame.methodName != "createVirtualDisplayLocked") {
                 return@any false
@@ -418,7 +410,7 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
             .getOrDefault(false)
 
     private fun installLegacyPermissionHook(loader: ClassLoader) {
-        if (android.os.Build.VERSION.SDK_INT >= ANDROID_14) return
+        if (!platform.isAndroid13) return
         val type =
             loadOptionalClass(loader, "com.android.server.am.ActivityManagerService")
                 ?: return
@@ -528,6 +520,7 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
         label: String,
         error: Throwable,
     ) {
+        reportInstallFailure(label, error)
         if (failures.compareAndSet(false, true)) {
             OEnhanceLog.w("截屏录屏 Hook 失败并保持原生行为：$label", error)
         }
@@ -594,21 +587,10 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
     private companion object {
         const val SETTING_TTL_MILLIS = 250L
         const val CAPTURE_POLICY = 1
-        const val ANDROID_14 = 34
-        const val ANDROID_15 = 35
-        const val ANDROID_17 = 37
         const val LAMBDA_SCAN_LIMIT = 20
         const val PROP_DISABLE_SECURE_DISPLAY =
             "persist.sys.screenshot.disable_secure_display"
 
-        val SECURE_POLICY_BUILDER_CLASSES =
-            listOf(
-                "android.window.ScreenCaptureInternal\$DisplayCaptureArgs\$Builder",
-                "android.window.ScreenCaptureInternal\$CaptureArgs\$Builder",
-                "android.window.ScreenCapture\$DisplayCaptureArgs\$Builder",
-                "android.window.ScreenCapture\$ScreenCaptureParams\$Builder",
-                "android.view.SurfaceControl\$CaptureArgs\$Builder",
-            )
         val CAST_PACKAGES =
             setOf(
                 "com.oplus.cast",
@@ -635,7 +617,10 @@ internal class ScreenCaptureSystemServerHook : OEnhanceHooker() {
     }
 }
 
-internal class ScreenCaptureClientHook : OEnhanceHooker() {
+internal class ScreenCaptureClientHook(
+    private val platform: CapturePlatformProfile =
+        CapturePlatformProfile.current(),
+) : OEnhanceHooker() {
     private val gate =
         CachedBooleanSetting(SETTING_TTL_MILLIS) {
             reader.isAllowScreenCaptureEnabled()
@@ -663,7 +648,7 @@ internal class ScreenCaptureClientHook : OEnhanceHooker() {
             }
 
             SYSTEM_UI_PACKAGE -> {
-                if (android.os.Build.VERSION.SDK_INT < ANDROID_14) {
+                if (platform.isAndroid13) {
                     installCaptureArgsHooks(loader)
                 }
             }
@@ -865,16 +850,7 @@ internal class ScreenCaptureClientHook : OEnhanceHooker() {
     }
 
     private fun installCaptureArgsHooks(loader: ClassLoader) {
-        val className =
-            when {
-                android.os.Build.VERSION.SDK_INT >= ANDROID_17 ->
-                    "android.window.ScreenCaptureInternal"
-
-                android.os.Build.VERSION.SDK_INT >= ANDROID_14 ->
-                    "android.window.ScreenCapture"
-
-                else -> "android.view.SurfaceControl"
-            }
+        val className = platform.captureArgsClass
         val type = loadOptionalClass(loader, className) ?: return
         type.declaredMethods
             .filter { method ->
@@ -960,6 +936,7 @@ internal class ScreenCaptureClientHook : OEnhanceHooker() {
         label: String,
         error: Throwable,
     ) {
+        reportInstallFailure(label, error)
         if (failures.compareAndSet(false, true)) {
             OEnhanceLog.w(
                 "应用截屏录屏 Hook 失败并保持原生行为：package=$packageName, entry=$label",
@@ -982,8 +959,6 @@ internal class ScreenCaptureClientHook : OEnhanceHooker() {
         const val SETTING_TTL_MILLIS = 250L
         const val FLAG_SECURE = 0x00002000
         const val CAPTURE_POLICY = 1
-        const val ANDROID_14 = 34
-        const val ANDROID_17 = 37
     }
 }
 

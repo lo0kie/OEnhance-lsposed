@@ -1,7 +1,10 @@
-package com.lookie.oenhance.inject
+package com.lookie.oenhance.inject.feature.corepatch
 
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.inject.HookRuntime
+import com.lookie.oenhance.inject.HostReflection
+import com.lookie.oenhance.inject.OEnhanceHooker
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 import java.security.MessageDigest
@@ -920,6 +923,7 @@ internal class CorePatchSystemServerHook : OEnhanceHooker() {
         entry: String,
         error: Throwable,
     ) {
+        reportInstallFailure("$option:$entry", error)
         val key = "$option:$entry:${error.javaClass.name}"
         val marker = failures.computeIfAbsent(key) { AtomicBoolean(false) }
         if (marker.compareAndSet(false, true)) {

@@ -1,8 +1,11 @@
-package com.lookie.oenhance.inject
+package com.lookie.oenhance.inject.feature.installer
 
 import android.app.Activity
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.inject.ColorOsTargets
+import com.lookie.oenhance.inject.HostReflection
+import com.lookie.oenhance.inject.OEnhanceHooker
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
 

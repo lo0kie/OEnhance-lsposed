@@ -42,4 +42,5 @@ dependencies {
     implementation("com.highcapable.yukihookapi:yukihook-core:1.5.1")
     compileOnly("io.github.libxposed:api:102.0.0")
     ksp("com.highcapable.yukihookapi:yukihook-compiler:1.5.1")
+    testImplementation("junit:junit:4.13.2")
 }

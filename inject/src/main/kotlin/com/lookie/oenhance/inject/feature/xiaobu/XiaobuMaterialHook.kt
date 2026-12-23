@@ -1,4 +1,4 @@
-package com.lookie.oenhance.inject
+package com.lookie.oenhance.inject.feature.xiaobu
 
 import android.content.pm.ApplicationInfo
 import android.inputmethodservice.InputMethodService
@@ -10,12 +10,17 @@ import com.lookie.oenhance.contract.MODULE_PACKAGE
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.XIAOBU_KEYBOARD_PACKAGE
 import com.lookie.oenhance.contract.XiaobuMaterialPolicy
+import com.lookie.oenhance.inject.HostReflection
+import com.lookie.oenhance.inject.OEnhanceHooker
+import com.lookie.oenhance.inject.XiaobuMaterialSnapshot
 import java.lang.ref.WeakReference
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal class XiaobuMaterialHook : OEnhanceHooker() {
+internal class XiaobuMaterialHook(
+    private val targets: XiaobuHostProfile = XiaobuHostProfiles.current,
+) : OEnhanceHooker() {
     private val config =
         CachedXiaobuConfig {
             reader.xiaobuMaterialSnapshot()
@@ -66,7 +71,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
     }
 
     private fun installAdmissionHooks(loader: ClassLoader) {
-        val type = loadOptionalClass(loader, MATERIAL_GATE_CLASS) ?: return
+        val type = loadOptionalClass(loader, targets.gateClass) ?: return
         gateType = type
         liveStateField = HostReflection.findField(type, "a")
 
@@ -80,9 +85,9 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
                     method.returnType == Boolean::class.javaPrimitiveType
             }
         if (gate == null) {
-            logFailure("$MATERIAL_GATE_CLASS.b(EditorInfo)", null)
+            logFailure("${targets.gateClass}.b(EditorInfo)", null)
         } else {
-            install("$MATERIAL_GATE_CLASS.b(EditorInfo)", gate) { param ->
+            install("${targets.gateClass}.b(EditorInfo)", gate) { param ->
                 val original = param.callOriginal()
                 val editor = param.args.getOrNull(0) as? EditorInfo
                 if (
@@ -106,7 +111,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
                 method.returnType == Boolean::class.javaPrimitiveType
             }
         if (state != null) {
-            install("$MATERIAL_GATE_CLASS.b()", state) { param ->
+            install("${targets.gateClass}.b()", state) { param ->
                 if (!config.value().enabled) {
                     param.callOriginal()
                 } else {
@@ -128,7 +133,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
                     method.returnType == Boolean::class.javaPrimitiveType
                 }
             if (theme != null) {
-                install("$MATERIAL_GATE_CLASS.c()", theme) { param ->
+                install("${targets.gateClass}.c()", theme) { param ->
                     if (!config.value().enabled) {
                         param.callOriginal()
                     } else {
@@ -140,7 +145,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
         }
 
         val sdkType =
-            loadOptionalClass(loader, "com.oplus.dmp.sdk.d")
+            loadOptionalClass(loader, targets.sdkClass)
                 ?: return
         val sdkVersion =
             HostReflection.findMethod(
@@ -151,7 +156,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
                 method.returnType == Int::class.javaPrimitiveType
             }
         if (sdkVersion != null) {
-            install("com.oplus.dmp.sdk.d.v()", sdkVersion) { param ->
+            install("${targets.sdkClass}.v()", sdkVersion) { param ->
                 val override =
                     config.value().enabled && isMaterialCallStack()
                 val result =
@@ -171,9 +176,9 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
                     val value = result as? Int
                     if (value == null) {
                         result
-                    } else if (value < MATERIAL_MIN_SDK_VERSION) {
+                    } else if (value < targets.materialMinSdkVersion) {
                         logMaterialApplied("sdkVersion")
-                        MATERIAL_MIN_SDK_VERSION
+                        targets.materialMinSdkVersion
                     } else {
                         value
                     }
@@ -215,7 +220,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
 
     private fun installStyleHooks(loader: ClassLoader) {
         val writerType =
-            loadOptionalClass(loader, "com.heytap.common.bean.d")
+            loadOptionalClass(loader, targets.styleWriterClass)
                 ?: return
         val writer =
             HostReflection.findMethod(
@@ -226,9 +231,9 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
                 method.returnType == Void.TYPE
             }
         if (writer == null) {
-            logFailure("com.heytap.common.bean.d.i()", null)
+            logFailure("${targets.styleWriterClass}.i()", null)
         } else {
-            install("com.heytap.common.bean.d.i()", writer) { param ->
+            install("${targets.styleWriterClass}.i()", writer) { param ->
                 val spec = currentStyleOverride()
                 val previous = activeStyle.get()
                 activeStyle.set(spec)
@@ -240,7 +245,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
             }
         }
 
-        loadOptionalClass(loader, "com.oplus.graphics.OplusBlurParam")?.let { type ->
+        loadOptionalClass(loader, targets.blurParamClass)?.let { type ->
             val method =
                 HostReflection.findMethod(
                     type,
@@ -259,7 +264,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
             }
         }
 
-        loadOptionalClass(loader, "com.oplus.view.ViewRootManager")?.let { type ->
+        loadOptionalClass(loader, targets.viewRootManagerClass)?.let { type ->
             val method =
                 HostReflection.findMethod(
                     type,
@@ -303,7 +308,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
     }
 
     private fun installCornerHooks(loader: ClassLoader) {
-        loadOptionalClass(loader, "com.oplus.view.ViewRootManager")?.let { type ->
+        loadOptionalClass(loader, targets.viewRootManagerClass)?.let { type ->
             val setter =
                 HostReflection.findMethod(
                     type,
@@ -325,7 +330,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
             }
         }
 
-        loadOptionalClass(loader, XIAOBU_OUTLINE_CLASS)?.let { type ->
+        loadOptionalClass(loader, targets.outlineClass)?.let { type ->
             val constructor =
                 type.declaredConstructors.firstOrNull { candidate ->
                     candidate.parameterCount == 6 &&
@@ -339,9 +344,9 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
                             }
                 }
             if (constructor == null) {
-                logFailure("$XIAOBU_OUTLINE_CLASS.<init>", null)
+                logFailure("${targets.outlineClass}.<init>", null)
             } else {
-                install("$XIAOBU_OUTLINE_CLASS.<init>", constructor) { param ->
+                install("${targets.outlineClass}.<init>", constructor) { param ->
                     val radiusDp = activeCornerRadius.get()
                     if (radiusDp != null && radiusDp >= 0) {
                         applyOutlineCorners(param.args, radiusDp)
@@ -352,7 +357,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
         }
 
         val writerType =
-            loadOptionalClass(loader, "com.heytap.common.bean.d")
+            loadOptionalClass(loader, targets.cornerWriterClass)
                 ?: return
         val writer =
             HostReflection.findMethod(
@@ -363,10 +368,10 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
                 method.returnType == Void.TYPE
             }
         if (writer == null) {
-            logFailure("com.heytap.common.bean.d.a()", null)
+            logFailure("${targets.cornerWriterClass}.a()", null)
             return
         }
-        install("com.heytap.common.bean.d.a()", writer) { param ->
+        install("${targets.cornerWriterClass}.a()", writer) { param ->
             val editor =
                 ime.get()?.currentInputEditorInfo
             val radius = smartCornerRadius(editor, config.value())
@@ -513,10 +518,10 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
 
     private fun isMaterialCallStack(): Boolean =
         Thread.currentThread().stackTrace.any { frame ->
-            frame.className == MATERIAL_GATE_CLASS ||
+            frame.className == targets.gateClass ||
                 (
-                    frame.className == MATERIAL_CALLER_CLASS &&
-                        frame.methodName == MATERIAL_CALLER_METHOD
+                    frame.className == targets.callerClass &&
+                        frame.methodName == targets.callerMethod
                 )
         }
 
@@ -580,6 +585,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
         label: String,
         error: Throwable?,
     ) {
+        reportInstallFailure(label, error)
         if (!failures.compareAndSet(false, true)) return
         if (error == null) {
             OEnhanceLog.w("小布输入法接口缺失，保持原生行为：$label")
@@ -623,13 +629,7 @@ internal class XiaobuMaterialHook : OEnhanceHooker() {
     )
 
     private companion object {
-        const val MATERIAL_GATE_CLASS = "com.oplus.keyboard.base.util.f"
-        const val MATERIAL_CALLER_CLASS = "com.oplus.keyboard.input.manager.v"
-        const val MATERIAL_CALLER_METHOD = "a"
-        const val MATERIAL_MIN_SDK_VERSION = 40
         const val MATERIAL_TYPE_DEFAULT = 1
-        const val XIAOBU_OUTLINE_CLASS =
-            "com.oplus.keyboard.base.util.v"
         val COMMENT_HINTS =
             listOf(
                 "评论",
