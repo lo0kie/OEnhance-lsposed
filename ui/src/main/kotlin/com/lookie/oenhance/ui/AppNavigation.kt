@@ -87,6 +87,7 @@ fun AppNavigation(
     onDismissUpdateResult: () -> Unit,
     onOpenUpdateRelease: (String) -> Unit,
     onRequestScopes: (Collection<LsposedScope>, (Boolean) -> Unit) -> Boolean,
+    onRefreshModuleScope: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var scopeBlockedResult by remember { mutableStateOf<FeatureMutationResult?>(null) }
@@ -134,6 +135,7 @@ fun AppNavigation(
                 onDismissUpdateResult = onDismissUpdateResult,
                 onOpenUpdateRelease = onOpenUpdateRelease,
                 onRequestScopes = onRequestScopes,
+                onRefreshModuleScope = onRefreshModuleScope,
             ),
         )
     val routes: NavEntryBuilder.() -> Unit =
@@ -287,6 +289,7 @@ fun AppNavigation(
                         onRequestScopes = { scopes ->
                             current.onRequestScopes(scopes) {}
                         },
+                        onRefreshScopes = current.onRefreshModuleScope,
                         onBack = { navController.pop() },
                     )
                 }
@@ -361,6 +364,7 @@ private data class AppRootParameters(
     val onDismissUpdateResult: () -> Unit,
     val onOpenUpdateRelease: (String) -> Unit,
     val onRequestScopes: (Collection<LsposedScope>, (Boolean) -> Unit) -> Boolean,
+    val onRefreshModuleScope: () -> Unit,
 )
 
 @Composable

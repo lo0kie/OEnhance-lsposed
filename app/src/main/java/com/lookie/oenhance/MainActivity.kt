@@ -271,6 +271,7 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     },
+                    onRefreshModuleScope = container.dashboardUseCase::refreshModuleScope,
                 )
             }
         }

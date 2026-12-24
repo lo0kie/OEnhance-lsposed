@@ -18,9 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ import io.github.suqi8.coui.kmp.basic.FloatingActionButton
 import io.github.suqi8.coui.kmp.basic.FloatingActionButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.PullToRefresh
 import io.github.suqi8.coui.kmp.basic.TagView
 import io.github.suqi8.coui.kmp.basic.TagViewDefaults
 import io.github.suqi8.coui.kmp.basic.Text
@@ -75,13 +77,14 @@ fun ScopeScreen(
     selectedScopes: Set<LsposedScope>,
     scopeAvailability: Boolean,
     onRequestScopes: (Collection<LsposedScope>) -> Boolean,
+    onRefreshScopes: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val items by
-        produceState(
-            initialValue =
+    var items by
+        remember {
+            mutableStateOf(
                 LsposedScope.entries.map { scope ->
                     ScopeItem(
                         scope = scope,
@@ -90,10 +93,17 @@ fun ScopeScreen(
                         icon = null,
                     )
                 },
-            context,
-        ) {
-            value = withContext(Dispatchers.IO) { loadScopeItems(context) }
+            )
         }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(context, refreshKey) {
+        try {
+            items = withContext(Dispatchers.IO) { loadScopeItems(context) }
+        } finally {
+            isRefreshing = false
+        }
+    }
     var pendingScopes by remember { mutableStateOf(emptySet<LsposedScope>()) }
     val pendingSelection = pendingScopes.filterTo(mutableSetOf()) { it !in selectedScopes }
     val scrollBehavior = COUIScrollBehavior()
@@ -128,7 +138,21 @@ fun ScopeScreen(
             )
         },
     ) { paddingValues, _ ->
-        Box(modifier = Modifier.fillMaxSize()) {
+        PullToRefresh(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                if (!isRefreshing) {
+                    isRefreshing = true
+                    onRefreshScopes()
+                    refreshKey++
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = paddingValues,
+            topAppBarScrollBehavior = scrollBehavior,
+            refreshTexts = pullRefreshTexts(),
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier =
                     Modifier
@@ -142,10 +166,8 @@ fun ScopeScreen(
                         )
                         .padding(paddingValues)
                         .padding(
-                            top = COUILayoutGrid.GutterExpanded,
                             bottom =
-                                COUILayoutGrid.MarginLarge +
-                                    FloatingActionButtonDefaults.MinHeight +
+                                FloatingActionButtonDefaults.MinHeight +
                                     COUILayoutGrid.CardMarginHorizontal,
                         ),
             ) {
@@ -195,7 +217,6 @@ fun ScopeScreen(
                             .align(Alignment.BottomEnd)
                             .padding(
                                 end = COUILayoutGrid.CardMarginHorizontal,
-                                bottom = COUILayoutGrid.MarginLarge,
                             ),
                     visible = pendingSelection.isNotEmpty(),
                     material = false,
@@ -210,6 +231,7 @@ fun ScopeScreen(
                     )
                 }
             }
+        }
         }
     }
 }
