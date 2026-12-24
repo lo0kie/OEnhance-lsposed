@@ -3,6 +3,7 @@ package com.lookie.oenhance
 import android.app.ActivityManager
 import android.content.res.Configuration
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,6 +26,8 @@ import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.domain.UpdateCheckFailure
+import com.lookie.oenhance.domain.UpdateCheckResult
 import com.lookie.oenhance.designsystem.OEnhanceTheme
 import com.lookie.oenhance.platform.AndroidFeatureDestinationLauncher
 import com.lookie.oenhance.ui.AppNavigation
@@ -35,6 +38,7 @@ import com.lookie.oenhance.ui.installI18nBridge
 import com.lookie.oenhance.ui.toDesignSystemAccentColor
 import com.lookie.oenhance.ui.toDesignSystemThemeMode
 import io.github.suqi8.coui.kmp.nav.core.rememberNavController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -44,6 +48,8 @@ class MainActivity : ComponentActivity() {
     private var logExportController: LogExportController? = null
     private val logExportStage = mutableStateOf<LogExportStage?>(null)
     private val logExportProgress = mutableStateOf<LogExportProgress?>(null)
+    private val updateCheckRunning = mutableStateOf(false)
+    private val updateCheckResult = mutableStateOf<UpdateCheckResult?>(null)
     private val moduleActiveState = mutableStateOf<Boolean?>(null)
     private var pendingInactiveJob: Job? = null
     private val startupExitRequested = AtomicBoolean(false)
@@ -101,6 +107,26 @@ class MainActivity : ComponentActivity() {
             val showMessage: (String) -> Unit = { message ->
                 coroutineScope.launch {
                     snackbarState.showMessage(message)
+                }
+            }
+            val checkForUpdates: () -> Unit = {
+                if (!updateCheckRunning.value) {
+                    updateCheckRunning.value = true
+                    updateCheckResult.value = null
+                    coroutineScope.launch {
+                        try {
+                            updateCheckResult.value =
+                                container.checkForUpdateUseCase.check()
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Throwable) {
+                            OEnhanceLog.e("检查更新发生未处理异常", error)
+                            updateCheckResult.value =
+                                UpdateCheckResult.Failed(UpdateCheckFailure.UNKNOWN)
+                        } finally {
+                            updateCheckRunning.value = false
+                        }
+                    }
                 }
             }
             val moduleActive = moduleActiveState.value
@@ -169,6 +195,8 @@ class MainActivity : ComponentActivity() {
                             LogExportStage.WRITING -> I18n.get(Strings.UI_LOG_EXPORT_WRITING)
                             null -> null
                         },
+                    updateCheckInProgress = updateCheckRunning.value,
+                    updateCheckResult = updateCheckResult.value,
                     snackbarState = snackbarState,
                     supportedExternalDestinations = supportedExternalDestinations,
                     onOpenExternalDestination = { destination ->
@@ -207,6 +235,24 @@ class MainActivity : ComponentActivity() {
                     },
                     onExportLogs = {
                         exportLogs(showMessage)
+                    },
+                    onCheckForUpdates = checkForUpdates,
+                    onDismissUpdateResult = {
+                        updateCheckResult.value = null
+                    },
+                    onOpenUpdateRelease = { url ->
+                        runCatching {
+                                startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse(url),
+                                    ),
+                                )
+                            }
+                            .onFailure { error ->
+                                OEnhanceLog.w("打开更新页面失败", error)
+                                showMessage(I18n.get(Strings.UI_UPDATE_OPEN_FAILED))
+                            }
                     },
                     onRequestScopes = { scopes, onResult ->
                         container.dashboardUseCase.requestScopes(

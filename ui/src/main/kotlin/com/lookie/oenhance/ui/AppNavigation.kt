@@ -38,6 +38,7 @@ import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.domain.FeatureMutationResult
+import com.lookie.oenhance.domain.UpdateCheckResult
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.SnackbarHost
 import io.github.suqi8.coui.kmp.basic.rememberToolbarSearchState
@@ -59,6 +60,8 @@ fun AppNavigation(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     loadingText: String?,
+    updateCheckInProgress: Boolean,
+    updateCheckResult: UpdateCheckResult?,
     snackbarState: AppSnackbarState,
     supportedExternalDestinations: Set<FeatureDestination>,
     onOpenExternalDestination: (FeatureDestination) -> Unit,
@@ -80,6 +83,9 @@ fun AppNavigation(
     onReset: () -> Unit,
     onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDismissUpdateResult: () -> Unit,
+    onOpenUpdateRelease: (String) -> Unit,
     onRequestScopes: (Collection<LsposedScope>, (Boolean) -> Unit) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -98,6 +104,8 @@ fun AppNavigation(
                 state = state,
                 moduleActive = moduleActive,
                 loadingText = loadingText,
+                updateCheckInProgress = updateCheckInProgress,
+                updateCheckResult = updateCheckResult,
                 snackbarState = snackbarState,
                 supportedExternalDestinations = supportedExternalDestinations,
                 onOpenExternalDestination = onOpenExternalDestination,
@@ -122,6 +130,9 @@ fun AppNavigation(
                 onReset = onReset,
                 onRestartScopeApps = onRestartScopeApps,
                 onExportLogs = onExportLogs,
+                onCheckForUpdates = onCheckForUpdates,
+                onDismissUpdateResult = onDismissUpdateResult,
+                onOpenUpdateRelease = onOpenUpdateRelease,
                 onRequestScopes = onRequestScopes,
             ),
         )
@@ -134,6 +145,8 @@ fun AppNavigation(
                         state = current.state,
                         moduleActive = current.moduleActive,
                         loadingText = current.loadingText,
+                        updateCheckInProgress = current.updateCheckInProgress,
+                        updateCheckResult = current.updateCheckResult,
                         snackbarState = current.snackbarState,
                         onFeatureEnabledChange = { feature, enabled ->
                             reportMutationResult(
@@ -150,6 +163,9 @@ fun AppNavigation(
                         onReset = current.onReset,
                         onRestartScopeApps = current.onRestartScopeApps,
                         onExportLogs = current.onExportLogs,
+                        onCheckForUpdates = current.onCheckForUpdates,
+                        onDismissUpdateResult = current.onDismissUpdateResult,
+                        onOpenUpdateRelease = current.onOpenUpdateRelease,
                         onOpenScopePage = { navController.push(AppRoute.Scope) },
                         supportedDestinations =
                             current.supportedExternalDestinations +
@@ -318,6 +334,8 @@ private data class AppRootParameters(
     val state: DashboardSnapshot,
     val moduleActive: Boolean?,
     val loadingText: String?,
+    val updateCheckInProgress: Boolean,
+    val updateCheckResult: UpdateCheckResult?,
     val snackbarState: AppSnackbarState,
     val supportedExternalDestinations: Set<FeatureDestination>,
     val onOpenExternalDestination: (FeatureDestination) -> Unit,
@@ -339,6 +357,9 @@ private data class AppRootParameters(
     val onReset: () -> Unit,
     val onRestartScopeApps: (List<String>) -> Unit,
     val onExportLogs: () -> Unit,
+    val onCheckForUpdates: () -> Unit,
+    val onDismissUpdateResult: () -> Unit,
+    val onOpenUpdateRelease: (String) -> Unit,
     val onRequestScopes: (Collection<LsposedScope>, (Boolean) -> Unit) -> Boolean,
 )
 
@@ -347,6 +368,8 @@ private fun AppRootShell(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     loadingText: String?,
+    updateCheckInProgress: Boolean,
+    updateCheckResult: UpdateCheckResult?,
     snackbarState: AppSnackbarState,
     onOpenScopePage: () -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
@@ -359,6 +382,9 @@ private fun AppRootShell(
     onReset: () -> Unit,
     onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDismissUpdateResult: () -> Unit,
+    onOpenUpdateRelease: (String) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
 ) {
@@ -512,6 +538,11 @@ private fun AppRootShell(
                             onReset()
                         },
                     )
+                    UpdateCheckDialog(
+                        result = updateCheckResult,
+                        onDismissRequest = onDismissUpdateResult,
+                        onOpenRelease = onOpenUpdateRelease,
+                    )
                     ScopeRestartMultiChoiceDialog(
                         show = showRestartScopeDialog,
                         items = restartScopeItems,
@@ -626,6 +657,8 @@ private fun AppRootShell(
                                 HomeScreen(
                                     state = state,
                                     moduleActive = moduleActive,
+                                    updateCheckInProgress = updateCheckInProgress,
+                                    onCheckForUpdates = onCheckForUpdates,
                                     onOpenScopePage = onOpenScopePage,
                                     onOpenFeaturesPage = { selectTab(AppTab.FEATURES) },
                                 )

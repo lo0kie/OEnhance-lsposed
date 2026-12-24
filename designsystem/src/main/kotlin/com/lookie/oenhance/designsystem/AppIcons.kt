@@ -45,6 +45,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Packages
 import io.github.lyxnx.compose.ui.tablericons.outline.Palette
 import io.github.lyxnx.compose.ui.tablericons.outline.PackageImport
 import io.github.lyxnx.compose.ui.tablericons.outline.PictureInPicture
+import io.github.lyxnx.compose.ui.tablericons.outline.Refresh
 import io.github.lyxnx.compose.ui.tablericons.outline.Screenshot
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SelectAll
@@ -71,6 +72,7 @@ enum class AppGlyph {
     DEVICE,
     HOOK_FRAMEWORK,
     VERSION,
+    UPDATE,
     REPOSITORY,
     DARK_SPLASH,
     ICON_STYLE,
@@ -153,6 +155,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.DEVICE -> TablerIcons.Outline.DeviceMobile
         AppGlyph.HOOK_FRAMEWORK -> TablerIcons.Outline.Code
         AppGlyph.VERSION -> TablerIcons.Outline.InfoCircle
+        AppGlyph.UPDATE -> TablerIcons.Outline.Refresh
         AppGlyph.REPOSITORY -> TablerIcons.Outline.BrandGithub
         AppGlyph.DARK_SPLASH -> TablerIcons.Outline.AppWindow
         AppGlyph.ICON_STYLE -> TablerIcons.Outline.Icons

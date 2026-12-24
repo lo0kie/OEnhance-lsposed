@@ -1,7 +1,9 @@
 package com.lookie.oenhance
 
 import android.content.Context
+import com.lookie.oenhance.data.GitHubUpdateSource
 import com.lookie.oenhance.data.SharedPreferencesSettingsRepository
+import com.lookie.oenhance.domain.CheckForUpdateUseCase
 import com.lookie.oenhance.domain.DashboardUseCase
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.platform.AndroidPlatformInspector
@@ -29,6 +31,13 @@ class AppContainer(context: Context) {
             moduleRuntimeSource = moduleRuntimeSource,
             statusBarVisibleIconsSource = statusBarVisibleIconsClient,
         ).also { OEnhanceLog.i("依赖容器初始化完成") }
+
+    val checkForUpdateUseCase =
+        CheckForUpdateUseCase(
+            updateSource = GitHubUpdateSource(),
+            currentVersionCode = BuildConfig.VERSION_CODE.toLong(),
+            currentVersionName = BuildConfig.VERSION_NAME,
+        )
 
     init {
         logChannelClient.onVersionStateChanged = dashboardUseCase::refreshModuleRuntime

@@ -38,6 +38,7 @@ import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.MarqueeText
+import io.github.suqi8.coui.kmp.basic.PullToRefresh
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.icon.COUIIcons
@@ -55,6 +56,8 @@ import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 fun HomeScreen(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
+    updateCheckInProgress: Boolean = false,
+    onCheckForUpdates: () -> Unit = {},
     onOpenScopePage: () -> Unit = {},
     onOpenFeaturesPage: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -157,7 +160,15 @@ fun HomeScreen(
             )
         },
     ) { paddingValues, _ ->
-        Box(
+        PullToRefresh(
+            isRefreshing = updateCheckInProgress,
+            onRefresh = onCheckForUpdates,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = paddingValues,
+            topAppBarScrollBehavior = scrollBehavior,
+            refreshTexts = pullRefreshTexts(),
+        ) {
+            Box(
             modifier =
                 Modifier
                     .fillMaxSize()
@@ -270,6 +281,28 @@ fun HomeScreen(
                             summary = frameworkSummary,
                         )
                     }
+                    item(key = "check_update") {
+                        BasicComponent(
+                            title = I18n.get(Strings.UI_UPDATE_CHECK_TITLE),
+                            summary =
+                                if (updateCheckInProgress) {
+                                    I18n.get(Strings.UI_UPDATE_CHECKING)
+                                } else {
+                                    I18n.format(
+                                        Strings.UI_UPDATE_CHECK_SUMMARY,
+                                        "version" to platform.appVersion.ifBlank { unknown },
+                                    )
+                                },
+                            startAction = {
+                                OEnhanceIcon(
+                                    glyph = AppGlyph.UPDATE,
+                                    enabled = !updateCheckInProgress,
+                                )
+                            },
+                            enabled = !updateCheckInProgress,
+                            onClick = onCheckForUpdates,
+                        )
+                    }
                     item(key = "repository") {
                         BasicComponent(
                             startAction = {
@@ -306,6 +339,7 @@ fun HomeScreen(
                     }
                 }
             }
+        }
         }
     }
 }
