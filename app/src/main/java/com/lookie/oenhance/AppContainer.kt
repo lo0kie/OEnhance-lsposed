@@ -14,6 +14,8 @@ class AppContainer(context: Context) {
 
     val scopeRestartController = ScopeRestartController(applicationContext)
     internal val logChannelClient = YukiHookLogChannelClient(applicationContext)
+    internal val statusBarVisibleIconsClient =
+        YukiHookStatusBarVisibleIconsClient(applicationContext)
     val moduleRuntimeSource =
         YukiHookModuleRuntimeSource(logChannelClient::mismatchedPackages)
     private val moduleScopeManager = YukiHookModuleScopeManager()
@@ -25,6 +27,7 @@ class AppContainer(context: Context) {
             moduleScopeSource = YukiHookModuleScopeSource(),
             moduleScopeManager = moduleScopeManager,
             moduleRuntimeSource = moduleRuntimeSource,
+            statusBarVisibleIconsSource = statusBarVisibleIconsClient,
         ).also { OEnhanceLog.i("依赖容器初始化完成") }
 
     init {

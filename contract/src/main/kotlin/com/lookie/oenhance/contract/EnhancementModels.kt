@@ -2,6 +2,7 @@ package com.lookie.oenhance.contract
 
 enum class EnhancementFeature {
     STATUS_BAR_SECONDS,
+    STATUS_BAR_ICON_SORT,
     SKIP_INSTALLER_SCAN,
     REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
     NETWORK_SPEED_REFRESH_1S,
@@ -66,6 +67,7 @@ enum class FeatureAvailability {
 
 enum class FeatureDestination {
     STATUS_BAR_TIME_DISPLAY,
+    STATUS_BAR_ICON_ORDER,
     THIRD_PARTY_DARK_MODE,
     RECENT_TASK_MANAGEMENT,
     CORE_PATCH_PAGE,
@@ -120,6 +122,11 @@ data class FeatureDefinition(
 
 data class EnhancementSettings(
     val statusBarSecondsEnabled: Boolean = false,
+    val statusBarIconSortEnabled: Boolean = false,
+    val statusBarIconOrder: List<String> = emptyList(),
+    val statusBarIconMovedSlots: Set<String> = emptySet(),
+    val statusBarIconHiddenSlots: Set<String> = emptySet(),
+    val statusBarIconOnlyVisibleEnabled: Boolean = false,
     val skipInstallerScanEnabled: Boolean = false,
     val removeInstallerDowngradeRestrictionEnabled: Boolean = false,
     val networkSpeedRefresh1sEnabled: Boolean = false,
@@ -152,6 +159,7 @@ data class EnhancementSettings(
     fun isFeatureEnabled(feature: EnhancementFeature): Boolean =
         when (feature) {
             EnhancementFeature.STATUS_BAR_SECONDS -> statusBarSecondsEnabled
+            EnhancementFeature.STATUS_BAR_ICON_SORT -> statusBarIconSortEnabled
             EnhancementFeature.SKIP_INSTALLER_SCAN -> skipInstallerScanEnabled
             EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
                 removeInstallerDowngradeRestrictionEnabled
@@ -188,6 +196,8 @@ data class EnhancementSettings(
         when (feature) {
             EnhancementFeature.STATUS_BAR_SECONDS ->
                 copy(statusBarSecondsEnabled = enabled)
+            EnhancementFeature.STATUS_BAR_ICON_SORT ->
+                copy(statusBarIconSortEnabled = enabled)
             EnhancementFeature.SKIP_INSTALLER_SCAN ->
                 copy(skipInstallerScanEnabled = enabled)
             EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
@@ -250,8 +260,26 @@ data class EnhancementSettings(
                 normalizedOptions.remove(option)
             }
         }
+        val normalizedOrder =
+            statusBarIconOrder
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+                .distinct()
         return copy(
             corePatchOptions = normalizedOptions,
+            statusBarIconOrder = normalizedOrder,
+            statusBarIconMovedSlots =
+                statusBarIconMovedSlots
+                    .filterTo(linkedSetOf()) { slot ->
+                        val index = normalizedOrder.indexOf(slot)
+                        index >= 0 &&
+                            DEFAULT_STATUS_BAR_ICON_ORDER.indexOf(slot) != index
+                    },
+            statusBarIconHiddenSlots =
+                statusBarIconHiddenSlots
+                    .filterTo(linkedSetOf()) { slot ->
+                        slot in DEFAULT_STATUS_BAR_ICON_ORDER
+                    },
             xiaobuStyleOpacityPercent =
                 normalizeXiaobuStyleOpacityPercent(xiaobuStyleOpacityPercent),
             xiaobuStyleBlurRadiusPx =
@@ -343,6 +371,7 @@ data class DashboardSnapshot(
     val platform: PlatformInfo,
     val moduleRuntime: ModuleRuntimeInfo = ModuleRuntimeInfo(),
     val scopePackages: Set<String> = emptySet(),
+    val statusBarVisibleIconSlots: Set<String> = emptySet(),
 ) {
     val availableFeatureCount: Int
         get() =

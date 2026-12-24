@@ -22,6 +22,13 @@ class FeatureCatalog {
                     ),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.STATUS_BAR_ICON_SORT,
+                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                availability = FeatureAvailability.READY,
+                destination = FeatureDestination.STATUS_BAR_ICON_ORDER,
+                requiredScopes = setOf(LsposedScope.SYSTEM_UI),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
                 category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
                 availability = FeatureAvailability.READY,

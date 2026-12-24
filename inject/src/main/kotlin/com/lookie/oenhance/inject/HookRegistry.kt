@@ -214,6 +214,13 @@ internal object HookRegistry {
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
+                feature = "status_bar_icon_sort",
+                adapter = "system-ui-status-bar-icon-sort-api33",
+                activationFeature = EnhancementFeature.STATUS_BAR_ICON_SORT,
+            ) { SystemUiStatusBarIconSortHook() }
+        registrations +=
+            app(
+                packageName = SYSTEM_UI_PACKAGE,
                 feature = "network_speed_refresh_1s",
                 adapter = "system-ui-network-speed-api33",
                 activationFeature = EnhancementFeature.NETWORK_SPEED_REFRESH_1S,

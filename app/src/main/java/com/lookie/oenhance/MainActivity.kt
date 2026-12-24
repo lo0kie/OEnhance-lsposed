@@ -113,6 +113,14 @@ class MainActivity : ComponentActivity() {
                     container.dashboardUseCase.current()
                 }
             val state by dashboardFlow.collectAsState(initial = initialDashboard)
+            LaunchedEffect(
+                state.settings.statusBarIconSortEnabled,
+                state.settings.statusBarIconOnlyVisibleEnabled,
+            ) {
+                if (state.settings.statusBarIconSortEnabled) {
+                    container.statusBarVisibleIconsClient.refresh()
+                }
+            }
             LaunchedEffect(state.settings.hideModuleFromRecentsEnabled) {
                 applyRecentsVisibility(
                     hideFromRecents = state.settings.hideModuleFromRecentsEnabled,
@@ -171,6 +179,12 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
+                    onStatusBarIconOrderChange =
+                        container.dashboardUseCase::setStatusBarIconOrder,
+                    onStatusBarIconOnlyVisibleChange =
+                        container.dashboardUseCase::setStatusBarIconOnlyVisibleEnabled,
+                    onStatusBarIconHiddenChange =
+                        container.dashboardUseCase::setStatusBarIconHidden,
                     onCorePatchOptionChange = container.dashboardUseCase::setCorePatchOption,
                     onXiaobuSmartCornersChange =
                         container.dashboardUseCase::setXiaobuSmartCornersEnabled,
@@ -221,6 +235,7 @@ class MainActivity : ComponentActivity() {
         val app = application as OEnhanceApplication
         if (app.startupCheckReport.passed) {
             app.container.dashboardUseCase.refreshModuleScope()
+            app.container.statusBarVisibleIconsClient.refresh()
         }
     }
 

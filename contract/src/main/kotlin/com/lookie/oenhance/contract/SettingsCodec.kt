@@ -43,6 +43,46 @@ object SettingsCodec {
             statusBarSecondsEnabled =
                 storedVersion >= 2 &&
                     source.getBoolean(KEY_STATUS_BAR_SECONDS_ENABLED, false),
+            statusBarIconSortEnabled =
+                storedVersion >= 20 &&
+                    source.getBoolean(KEY_STATUS_BAR_ICON_SORT_ENABLED, false),
+            statusBarIconOrder =
+                if (storedVersion >= 20) {
+                    source
+                        .getString(KEY_STATUS_BAR_ICON_ORDER, null)
+                        .orEmpty()
+                        .split('|')
+                } else {
+                    emptyList()
+                },
+            statusBarIconMovedSlots =
+                if (storedVersion >= 21) {
+                    source
+                        .getString(KEY_STATUS_BAR_ICON_MOVED, null)
+                        .orEmpty()
+                        .split('|')
+                        .filter(String::isNotEmpty)
+                        .toSet()
+                } else {
+                    emptySet()
+                },
+            statusBarIconHiddenSlots =
+                if (storedVersion >= 23) {
+                    source
+                        .getString(KEY_STATUS_BAR_ICON_HIDDEN, null)
+                        .orEmpty()
+                        .split('|')
+                        .filter(String::isNotEmpty)
+                        .toSet()
+                } else {
+                    emptySet()
+                },
+            statusBarIconOnlyVisibleEnabled =
+                storedVersion >= 22 &&
+                    source.getBoolean(
+                        KEY_STATUS_BAR_ICON_ONLY_VISIBLE_ENABLED,
+                        false,
+                    ),
             skipInstallerScanEnabled =
                 storedVersion >= 2 &&
                     source.getBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, false),
@@ -141,6 +181,10 @@ object SettingsCodec {
             linkedMapOf(
                 KEY_STATUS_BAR_SECONDS_ENABLED to
                     normalized.statusBarSecondsEnabled,
+                KEY_STATUS_BAR_ICON_SORT_ENABLED to
+                    normalized.statusBarIconSortEnabled,
+                KEY_STATUS_BAR_ICON_ONLY_VISIBLE_ENABLED to
+                    normalized.statusBarIconOnlyVisibleEnabled,
                 KEY_SKIP_INSTALLER_SCAN_ENABLED to
                     normalized.skipInstallerScanEnabled,
                 KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED to
@@ -199,6 +243,16 @@ object SettingsCodec {
                     KEY_THEME_MODE to normalized.themeMode.name,
                     KEY_ACCENT_COLOR to normalized.accentColor.name,
                     KEY_APP_LANGUAGE to normalized.language.name,
+                    KEY_STATUS_BAR_ICON_ORDER to
+                        normalized.statusBarIconOrder.joinToString("|"),
+                    KEY_STATUS_BAR_ICON_MOVED to
+                        normalized.statusBarIconMovedSlots
+                            .sorted()
+                            .joinToString("|"),
+                    KEY_STATUS_BAR_ICON_HIDDEN to
+                        normalized.statusBarIconHiddenSlots
+                            .sorted()
+                            .joinToString("|"),
                 ),
         )
     }
@@ -208,7 +262,8 @@ object SettingsCodec {
         return EncodedSettings(
             booleans =
                 encoded.booleans.filterKeys { key ->
-                    key != KEY_HIDE_MODULE_FROM_RECENTS_ENABLED
+                    key != KEY_HIDE_MODULE_FROM_RECENTS_ENABLED &&
+                        key != KEY_STATUS_BAR_ICON_ONLY_VISIBLE_ENABLED
                 },
             ints =
                 encoded.ints.filterKeys { key ->
@@ -217,7 +272,13 @@ object SettingsCodec {
                         key == KEY_SCHEMA_VERSION
                 },
             longs = encoded.longs,
-            strings = emptyMap(),
+            strings =
+                linkedMapOf(
+                    KEY_STATUS_BAR_ICON_ORDER to
+                        encoded.strings[KEY_STATUS_BAR_ICON_ORDER],
+                    KEY_STATUS_BAR_ICON_HIDDEN to
+                        encoded.strings[KEY_STATUS_BAR_ICON_HIDDEN],
+                ),
         )
     }
 

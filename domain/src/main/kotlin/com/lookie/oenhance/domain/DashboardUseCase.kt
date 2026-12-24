@@ -11,6 +11,7 @@ import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 
 class DashboardUseCase(
@@ -21,6 +22,11 @@ class DashboardUseCase(
     private val featureCatalog: FeatureCatalog = FeatureCatalog(),
     private val moduleRuntimeSource: ModuleRuntimeSource =
         ModuleRuntimeSource { ModuleRuntimeInfo() },
+    private val statusBarVisibleIconsSource: StatusBarVisibleIconsSource =
+        object : StatusBarVisibleIconsSource {
+            override val slots: StateFlow<Set<String>> =
+                MutableStateFlow(emptySet())
+        },
 ) {
     private val platform by lazy { platformInspector.inspect() }
     private val features by lazy { featureCatalog.all() }
@@ -36,6 +42,7 @@ class DashboardUseCase(
             settingsRepository.settings,
             moduleRuntime,
             moduleScope,
+            statusBarVisibleIconsSource.slots,
             ::snapshot,
         )
             .also { OEnhanceLog.d { "观察设置变化流" } }
@@ -45,6 +52,7 @@ class DashboardUseCase(
             settings = settingsRepository.settings.value,
             runtime = moduleRuntime.value,
             scope = moduleScope.value,
+            visibleSlots = statusBarVisibleIconsSource.slots.value,
         )
 
     fun refreshModuleRuntime() {
@@ -108,6 +116,24 @@ class DashboardUseCase(
 
     fun setFontSizePercent(percent: Int) {
         settingsRepository.setFontSizePercent(percent)
+    }
+
+    fun setStatusBarIconOrder(
+        order: List<String>,
+        movedSlots: Set<String> = emptySet(),
+    ) {
+        settingsRepository.setStatusBarIconOrder(order, movedSlots)
+    }
+
+    fun setStatusBarIconOnlyVisibleEnabled(enabled: Boolean) {
+        settingsRepository.setStatusBarIconOnlyVisibleEnabled(enabled)
+    }
+
+    fun setStatusBarIconHidden(
+        slot: String,
+        hidden: Boolean,
+    ) {
+        settingsRepository.setStatusBarIconHidden(slot, hidden)
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -191,6 +217,7 @@ class DashboardUseCase(
         settings: com.lookie.oenhance.contract.EnhancementSettings,
         runtime: ModuleRuntimeInfo,
         scope: ModuleScopeSnapshot,
+        visibleSlots: Set<String>,
     ): DashboardSnapshot =
         DashboardSnapshot(
             settings = settings,
@@ -198,5 +225,6 @@ class DashboardUseCase(
             platform = platform,
             moduleRuntime = runtime,
             scopePackages = scope.selectedPackages,
+            statusBarVisibleIconSlots = visibleSlots,
         )
 }

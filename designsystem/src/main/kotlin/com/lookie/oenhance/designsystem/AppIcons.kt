@@ -16,7 +16,10 @@ import io.github.lyxnx.compose.ui.tablericons.filled.Settings as FilledSettings
 import io.github.lyxnx.compose.ui.tablericons.filled.Square as FilledSquare
 import io.github.lyxnx.compose.ui.tablericons.outline.AlertTriangleOff
 import io.github.lyxnx.compose.ui.tablericons.outline.AppWindow
+import io.github.lyxnx.compose.ui.tablericons.outline.ArrowDown
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
+import io.github.lyxnx.compose.ui.tablericons.outline.ArrowUp
+import io.github.lyxnx.compose.ui.tablericons.outline.ArrowsSort
 import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
 import io.github.lyxnx.compose.ui.tablericons.outline.CircleCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.Checklist
@@ -94,6 +97,9 @@ enum class AppGlyph {
     SEARCH_EMPTY,
     SELECT_ALL,
     HIDE_FROM_RECENTS,
+    STATUS_BAR_ICON_SORT,
+    ARROW_UP,
+    ARROW_DOWN,
 }
 
 @Composable
@@ -173,4 +179,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
         AppGlyph.SELECT_ALL -> TablerIcons.Outline.SelectAll
         AppGlyph.HIDE_FROM_RECENTS -> TablerIcons.Outline.EyeOff
+        AppGlyph.STATUS_BAR_ICON_SORT -> TablerIcons.Outline.ArrowsSort
+        AppGlyph.ARROW_UP -> TablerIcons.Outline.ArrowUp
+        AppGlyph.ARROW_DOWN -> TablerIcons.Outline.ArrowDown
     }

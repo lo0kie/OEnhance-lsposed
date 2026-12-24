@@ -12,6 +12,8 @@ class EnhancementSettingsTest {
             listOf(
                 EnhancementFeature.STATUS_BAR_SECONDS to
                     EnhancementSettings(statusBarSecondsEnabled = true),
+                EnhancementFeature.STATUS_BAR_ICON_SORT to
+                    EnhancementSettings(statusBarIconSortEnabled = true),
                 EnhancementFeature.SKIP_INSTALLER_SCAN to
                     EnhancementSettings(skipInstallerScanEnabled = true),
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION to

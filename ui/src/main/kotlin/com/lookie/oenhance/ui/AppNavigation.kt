@@ -63,6 +63,9 @@ fun AppNavigation(
     supportedExternalDestinations: Set<FeatureDestination>,
     onOpenExternalDestination: (FeatureDestination) -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
+    onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
+    onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
+    onStatusBarIconHiddenChange: (String, Boolean) -> Unit,
     onCorePatchOptionChange: (CorePatchOption, Boolean) -> FeatureMutationResult,
     onXiaobuSmartCornersChange: (Boolean) -> FeatureMutationResult,
     onXiaobuCustomStyleChange: (Boolean) -> FeatureMutationResult,
@@ -99,6 +102,11 @@ fun AppNavigation(
                 supportedExternalDestinations = supportedExternalDestinations,
                 onOpenExternalDestination = onOpenExternalDestination,
                 onFeatureEnabledChange = onFeatureEnabledChange,
+                onStatusBarIconOrderChange = onStatusBarIconOrderChange,
+                onStatusBarIconOnlyVisibleChange =
+                    onStatusBarIconOnlyVisibleChange,
+                onStatusBarIconHiddenChange =
+                    onStatusBarIconHiddenChange,
                 onCorePatchOptionChange = onCorePatchOptionChange,
                 onXiaobuSmartCornersChange = onXiaobuSmartCornersChange,
                 onXiaobuCustomStyleChange = onXiaobuCustomStyleChange,
@@ -149,6 +157,7 @@ fun AppNavigation(
                                     FeatureDestination.CORE_PATCH_PAGE,
                                     FeatureDestination.SCREEN_CAPTURE_PAGE,
                                     FeatureDestination.XIAOBU_MATERIAL_PAGE,
+                                    FeatureDestination.STATUS_BAR_ICON_ORDER,
                                 ),
                         onOpenFeatureDestination = { destination ->
                             when (destination) {
@@ -160,6 +169,9 @@ fun AppNavigation(
                                 }
                                 FeatureDestination.XIAOBU_MATERIAL_PAGE -> {
                                     navController.push(AppRoute.XiaobuMaterial)
+                                }
+                                FeatureDestination.STATUS_BAR_ICON_ORDER -> {
+                                    navController.push(AppRoute.StatusBarIconOrder)
                                 }
                                 else -> {
                                     current.onOpenExternalDestination(destination)
@@ -223,6 +235,26 @@ fun AppNavigation(
                         onStyleOpacityChange =
                             current.onXiaobuStyleOpacityChange,
                         onStyleBlurChange = current.onXiaobuStyleBlurChange,
+                        onBack = { navController.pop() },
+                    )
+                }
+                entry<AppRoute.StatusBarIconOrder> {
+                    val current = parameters.value
+                    StatusBarIconOrderScreen(
+                        state = current.state,
+                        moduleActive = current.moduleActive,
+                        onEnabledChange = { enabled ->
+                            reportMutationResult(
+                                current.onFeatureEnabledChange(
+                                    EnhancementFeature.STATUS_BAR_ICON_SORT,
+                                    enabled,
+                                ),
+                            )
+                        },
+                        onOrderChange = current.onStatusBarIconOrderChange,
+                        onOnlyVisibleChange =
+                            current.onStatusBarIconOnlyVisibleChange,
+                        onHiddenChange = current.onStatusBarIconHiddenChange,
                         onBack = { navController.pop() },
                     )
                 }
@@ -290,6 +322,9 @@ private data class AppRootParameters(
     val supportedExternalDestinations: Set<FeatureDestination>,
     val onOpenExternalDestination: (FeatureDestination) -> Unit,
     val onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
+    val onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
+    val onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
+    val onStatusBarIconHiddenChange: (String, Boolean) -> Unit,
     val onCorePatchOptionChange: (CorePatchOption, Boolean) -> FeatureMutationResult,
     val onXiaobuSmartCornersChange: (Boolean) -> FeatureMutationResult,
     val onXiaobuCustomStyleChange: (Boolean) -> FeatureMutationResult,

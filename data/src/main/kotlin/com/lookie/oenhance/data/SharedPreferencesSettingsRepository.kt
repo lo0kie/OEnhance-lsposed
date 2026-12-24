@@ -103,6 +103,53 @@ class SharedPreferencesSettingsRepository(
         }
     }
 
+    override fun setStatusBarIconOrder(
+        order: List<String>,
+        movedSlots: Set<String>,
+    ) {
+        if (
+            update {
+                it.copy(
+                    statusBarIconOrder = order,
+                    statusBarIconMovedSlots = movedSlots,
+                )
+            }
+        ) {
+            OEnhanceLog.i(
+                "状态栏图标排序设置变更：count=${mutableSettings.value.statusBarIconOrder.size}, " +
+                    "moved=${mutableSettings.value.statusBarIconMovedSlots.size}",
+            )
+        }
+    }
+
+    override fun setStatusBarIconOnlyVisibleEnabled(enabled: Boolean) {
+        if (update { it.copy(statusBarIconOnlyVisibleEnabled = enabled) }) {
+            OEnhanceLog.i("状态栏图标排序仅显示当前图标：$enabled")
+        }
+    }
+
+    override fun setStatusBarIconHidden(
+        slot: String,
+        hidden: Boolean,
+    ) {
+        if (
+            update { settings ->
+                val hiddenSlots = settings.statusBarIconHiddenSlots.toMutableSet()
+                if (hidden) {
+                    hiddenSlots.add(slot)
+                } else {
+                    hiddenSlots.remove(slot)
+                }
+                settings.copy(statusBarIconHiddenSlots = hiddenSlots)
+            }
+        ) {
+            OEnhanceLog.i(
+                "状态栏图标隐藏设置变更：slot=$slot, hidden=$hidden, " +
+                    "count=${mutableSettings.value.statusBarIconHiddenSlots.size}",
+            )
+        }
+    }
+
     override fun setThemeMode(mode: ThemeMode) {
         if (update { it.copy(themeMode = mode) }) {
             OEnhanceLog.i("设置变更：themeMode=$mode")

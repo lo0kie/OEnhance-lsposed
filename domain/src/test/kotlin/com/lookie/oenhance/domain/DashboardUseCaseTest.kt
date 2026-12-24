@@ -50,6 +50,7 @@ class DashboardUseCaseTest {
         assertEquals(
             setOf(
                 EnhancementFeature.STATUS_BAR_SECONDS,
+                EnhancementFeature.STATUS_BAR_ICON_SORT,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
@@ -109,6 +110,8 @@ class DashboardUseCaseTest {
         val definitions = FeatureCatalog().all().associateBy { it.feature }
 
         val clockSeconds = requireNotNull(definitions[EnhancementFeature.STATUS_BAR_SECONDS])
+        val statusBarIconSort =
+            requireNotNull(definitions[EnhancementFeature.STATUS_BAR_ICON_SORT])
         val installerScan = requireNotNull(definitions[EnhancementFeature.SKIP_INSTALLER_SCAN])
         val removeInstallerDowngradeRestriction =
             requireNotNull(
@@ -142,6 +145,7 @@ class DashboardUseCaseTest {
         val xiaobuMaterial =
             requireNotNull(definitions[EnhancementFeature.XIAOBU_MATERIAL])
         assertEquals(FeatureAvailability.READY, clockSeconds.availability)
+        assertEquals(FeatureAvailability.READY, statusBarIconSort.availability)
         assertEquals(FeatureAvailability.READY, installerScan.availability)
         assertEquals(
             FeatureAvailability.READY,
@@ -163,6 +167,10 @@ class DashboardUseCaseTest {
         assertEquals(
             FeatureCategory.STATUS_BAR_AND_DISPLAY,
             clockSeconds.category,
+        )
+        assertEquals(
+            FeatureCategory.STATUS_BAR_AND_DISPLAY,
+            statusBarIconSort.category,
         )
         assertEquals(
             FeatureCategory.INSTALLER_AND_SECURITY,
@@ -407,6 +415,9 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.STATUS_BAR_SECONDS ->
                     state.value.copy(statusBarSecondsEnabled = enabled)
 
+                EnhancementFeature.STATUS_BAR_ICON_SORT ->
+                    state.value.copy(statusBarIconSortEnabled = enabled)
+
                 EnhancementFeature.SKIP_INSTALLER_SCAN ->
                     state.value.copy(skipInstallerScanEnabled = enabled)
 
@@ -467,6 +478,36 @@ private class FakeSettingsRepository : SettingsRepository {
                         }
                     }.toSet(),
             )
+    }
+
+    override fun setStatusBarIconOrder(
+        order: List<String>,
+        movedSlots: Set<String>,
+    ) {
+        state.value =
+            state.value.copy(
+                statusBarIconOrder = order,
+                statusBarIconMovedSlots = movedSlots,
+            )
+    }
+
+    override fun setStatusBarIconOnlyVisibleEnabled(enabled: Boolean) {
+        state.value =
+            state.value.copy(statusBarIconOnlyVisibleEnabled = enabled)
+    }
+
+    override fun setStatusBarIconHidden(
+        slot: String,
+        hidden: Boolean,
+    ) {
+        val hiddenSlots = state.value.statusBarIconHiddenSlots.toMutableSet()
+        if (hidden) {
+            hiddenSlots.add(slot)
+        } else {
+            hiddenSlots.remove(slot)
+        }
+        state.value =
+            state.value.copy(statusBarIconHiddenSlots = hiddenSlots)
     }
 
     override fun setXiaobuSmartCornersEnabled(enabled: Boolean) {

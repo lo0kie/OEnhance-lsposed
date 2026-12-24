@@ -18,5 +18,8 @@ sealed interface AppRoute : NavKey {
     data object XiaobuMaterial : AppRoute
 
     @Serializable
+    data object StatusBarIconOrder : AppRoute
+
+    @Serializable
     data object Scope : AppRoute
 }

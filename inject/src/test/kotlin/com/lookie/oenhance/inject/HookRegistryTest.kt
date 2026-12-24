@@ -167,6 +167,25 @@ class HookRegistryTest {
         assertTrue(darkSplash.processScope == HookProcessScope.App(SYSTEM_UI_PACKAGE))
     }
 
+    @Test
+    fun `system ui status bar icon sort uses its own switch and process scope`() {
+        val systemUi = HookRegistry.plan(profile(SYSTEM_UI_PACKAGE, "app", 37))
+        val statusBarIconSort =
+            systemUi.registrations.single {
+                it.specification.adapterId ==
+                    "system-ui-status-bar-icon-sort-api33"
+            }
+
+        assertTrue(
+            statusBarIconSort.specification.activationFeature ==
+                EnhancementFeature.STATUS_BAR_ICON_SORT,
+        )
+        assertTrue(
+            statusBarIconSort.processScope ==
+                HookProcessScope.App(SYSTEM_UI_PACKAGE),
+        )
+    }
+
     private fun profile(
         packageName: String,
         processName: String,

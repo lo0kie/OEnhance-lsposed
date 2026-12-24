@@ -29,6 +29,18 @@ interface SettingsRepository {
 
     fun setFontSizePercent(percent: Int)
 
+    fun setStatusBarIconOrder(
+        order: List<String>,
+        movedSlots: Set<String> = emptySet(),
+    )
+
+    fun setStatusBarIconOnlyVisibleEnabled(enabled: Boolean)
+
+    fun setStatusBarIconHidden(
+        slot: String,
+        hidden: Boolean,
+    )
+
     fun setThemeMode(mode: ThemeMode)
 
     fun setAccentColor(color: AccentColor)
@@ -50,4 +62,8 @@ interface PlatformInspector {
 
 fun interface ModuleRuntimeSource {
     fun read(): ModuleRuntimeInfo
+}
+
+interface StatusBarVisibleIconsSource {
+    val slots: StateFlow<Set<String>>
 }

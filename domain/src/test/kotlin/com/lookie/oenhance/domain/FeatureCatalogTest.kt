@@ -55,6 +55,8 @@ class FeatureCatalogTest {
             mapOf(
                 EnhancementFeature.STATUS_BAR_SECONDS to
                     setOf(LsposedScope.SETTINGS, LsposedScope.SYSTEM_UI),
+                EnhancementFeature.STATUS_BAR_ICON_SORT to
+                    setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S to
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.FORCE_DARK_ALL_APPS to

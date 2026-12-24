@@ -4,6 +4,12 @@ const val MODULE_PACKAGE = "io.github.lo0kie.oenhance"
 const val SETTINGS_PREFERENCES_NAME = "oenhance_settings"
 const val REMOTE_PREFERENCES_GROUP = "oenhance_settings"
 const val KEY_STATUS_BAR_SECONDS_ENABLED = "status_bar_seconds_enabled"
+const val KEY_STATUS_BAR_ICON_SORT_ENABLED = "status_bar_icon_sort_enabled"
+const val KEY_STATUS_BAR_ICON_ORDER = "status_bar_icon_order"
+const val KEY_STATUS_BAR_ICON_MOVED = "status_bar_icon_moved"
+const val KEY_STATUS_BAR_ICON_HIDDEN = "status_bar_icon_hidden"
+const val KEY_STATUS_BAR_ICON_ONLY_VISIBLE_ENABLED =
+    "status_bar_icon_only_visible_enabled"
 const val KEY_SKIP_INSTALLER_SCAN_ENABLED = "skip_installer_scan_enabled"
 const val KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED =
     "remove_installer_downgrade_restriction_enabled"
@@ -35,7 +41,89 @@ const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
 const val KEY_HIDE_MODULE_FROM_RECENTS_ENABLED = "hide_module_from_recents_enabled"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 19
+const val CURRENT_SCHEMA_VERSION = 23
+
+val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
+    listOf(
+        "logging",
+        "hotspot",
+        "data_saver",
+        "cast",
+        "connected_display",
+        "vpn",
+        "nfc",
+        "headset",
+        "high_performance",
+        "alarm_clock",
+        "volume",
+        "bluetooth",
+        "sos",
+        "location",
+        "microphone",
+        "camera",
+        "rotate",
+        "ime",
+        "sync_failing",
+        "sync_active",
+        "tty",
+        "speakerphone",
+        "cdma_eri",
+        "data_connection",
+        "phone_evdo_signal",
+        "phone_signal",
+        "secure",
+        "managed_profile",
+        "mute",
+        "ethernet",
+        "network_speed",
+        "vowifi",
+        "volte",
+        "zen",
+        "satellite",
+        "scenario_assistant",
+        "stacked_mobile",
+        "mobile",
+        "nosim_all",
+        "nosim_one",
+        "nosim_two",
+        "wifi",
+        "dynamic_info",
+        "secure_pay",
+        "privacy_call",
+        "stealth_mode",
+        "airplane",
+        "oplus_satellite",
+        "battery",
+    )
+
+fun orderStatusBarIconSlots(
+    current: List<String>,
+    configured: List<String>,
+): List<String> {
+    val currentSlots = current.distinct()
+    if (configured.isEmpty()) return currentSlots
+    val groups = currentSlots.groupBy(::canonicalStatusBarIconSlot)
+    val emitted = mutableSetOf<String>()
+    val result = ArrayList<String>(currentSlots.size)
+    for (slot in configured) {
+        groups[canonicalStatusBarIconSlot(slot)].orEmpty().forEach { actual ->
+            if (emitted.add(actual)) result += actual
+        }
+    }
+    for (actual in currentSlots) {
+        if (emitted.add(actual)) result += actual
+    }
+    return result
+}
+
+fun canonicalStatusBarIconSlot(slot: String): String =
+    when (slot) {
+        "status_bar_ethernet_slot" -> "ethernet"
+        "status_bar_airplane_slot" -> "airplane"
+        "status_bar_satellite_slot" -> "oplus_satellite"
+        "status_bar_oem_satellite" -> "satellite"
+        else -> slot
+    }
 
 const val UI_SCALE_MIN_PERCENT = 70
 const val UI_SCALE_MAX_PERCENT = 150

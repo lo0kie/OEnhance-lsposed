@@ -14,14 +14,21 @@ class SettingsCodecTest {
                 booleans =
                     mapOf(
                         KEY_STATUS_BAR_SECONDS_ENABLED to true,
+                        KEY_STATUS_BAR_ICON_SORT_ENABLED to true,
                         KEY_SKIP_INSTALLER_SCAN_ENABLED to true,
                         KEY_ALLOW_SCREEN_CAPTURE_ENABLED to true,
+                    ),
+                strings =
+                    mapOf(
+                        KEY_STATUS_BAR_ICON_ORDER to "wifi|mobile",
                     ),
             )
 
         val decoded = SettingsCodec.decode(values)
 
         assertFalse(decoded.statusBarSecondsEnabled)
+        assertFalse(decoded.statusBarIconSortEnabled)
+        assertTrue(decoded.statusBarIconOrder.isEmpty())
         assertFalse(decoded.skipInstallerScanEnabled)
         assertTrue(decoded.allowScreenCaptureEnabled)
         assertEquals(CURRENT_SCHEMA_VERSION, decoded.schemaVersion)
@@ -32,6 +39,10 @@ class SettingsCodecTest {
         val original =
             EnhancementSettings(
                 statusBarSecondsEnabled = true,
+                statusBarIconSortEnabled = true,
+                statusBarIconOrder = listOf("wifi", "mobile", "battery"),
+                statusBarIconHiddenSlots = setOf("battery"),
+                statusBarIconOnlyVisibleEnabled = true,
                 recentAppIconDetailsEnabled = true,
                 allowScreenCaptureEnabled = true,
                 darkSplashEnabled = true,
@@ -100,13 +111,41 @@ class SettingsCodecTest {
                 ),
             )
 
-        assertTrue(encoded.strings.isEmpty())
+        assertEquals(
+            setOf(
+                KEY_STATUS_BAR_ICON_ORDER,
+                KEY_STATUS_BAR_ICON_HIDDEN,
+            ),
+            encoded.strings.keys,
+        )
         assertFalse(KEY_UI_SCALE_PERCENT in encoded.ints)
         assertFalse(KEY_HIDE_MODULE_FROM_RECENTS_ENABLED in encoded.booleans)
+        assertFalse(KEY_STATUS_BAR_ICON_ONLY_VISIBLE_ENABLED in encoded.booleans)
         assertTrue(KEY_XIAOBU_STYLE_OPACITY_PERCENT in encoded.ints)
         assertEquals(
             true,
             encoded.booleans[KEY_ALLOW_SCREEN_CAPTURE_ENABLED],
+        )
+    }
+
+    @Test
+    fun `hook wire payload keeps status bar icon order`() {
+        val order = listOf("wifi", "mobile", "battery")
+        val encoded =
+            SettingsCodec.encodeForHooks(
+                EnhancementSettings(
+                    statusBarIconSortEnabled = true,
+                    statusBarIconOrder = order,
+                ),
+            )
+
+        assertEquals(
+            "wifi|mobile|battery",
+            encoded.strings[KEY_STATUS_BAR_ICON_ORDER],
+        )
+        assertEquals(
+            true,
+            encoded.booleans[KEY_STATUS_BAR_ICON_SORT_ENABLED],
         )
     }
 
