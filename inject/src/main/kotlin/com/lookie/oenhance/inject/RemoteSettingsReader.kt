@@ -84,6 +84,12 @@ internal class RemoteSettingsReader(
                     SettingsCodec.decode(
                         YukiHookPreferencesValueSource(preferences),
                     )
+                if (current?.settings?.revision != loaded.revision) {
+                    OEnhanceLog.i(
+                        "远程配置刷新：revision=" +
+                            "${current?.settings?.revision ?: -1} -> ${loaded.revision}",
+                    )
+                }
                 cached =
                     CachedSnapshot(
                         wireVersion = wireVersion,
