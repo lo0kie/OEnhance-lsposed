@@ -198,7 +198,7 @@ Hook 行为：
 - 宿主进程：SystemUI（`com.android.systemui`）
 - 系统入口：`com.android.wm.shell.startingsurface.SplashscreenContentDrawer$SplashViewBuilder#setWindowBGColor(int)` 与 `SplashscreenContentDrawer$SplashScreenWindowAttrs#getWindowBgImage(Context)`
 - 深色化范围：只处理 SystemUI 生成的系统启动画面；不安装应用进程 Hook，不修改 Activity、Application 自己声明的启动页面或窗口背景
-- 判定：底色或缓存背景只有在具备可见 alpha 且相对亮度高于阈值时才转换；已经为深色或透明的颜色保持原样
+- 判定：底色或缓存背景具备可见 alpha、相对亮度高于阈值时才转换；夜间模式下的系统应用（含系统设置）由 ColorOS 原生 `makeDark` 处理，模块跳过以免重复改写，已经为深色或透明的颜色保持原样
 - 颜色：窗口纯色按原色相生成低亮度版本，中性浅色使用固定深色；缓存 Drawable 使用暗色翻转矩阵把亮色映射为深色、暗色映射为浅色，并在克隆后设置滤镜，避免修改宿主复用的原始对象
 - 生命周期：功能开启时安装两个背景入口；关闭后通用功能生命周期立即移除 Hook，之后生成的启动画面恢复系统原生颜色
 - 回退：类或方法缺失、背景无法采样或处理异常时返回原始结果并记录日志，不中断 SystemUI

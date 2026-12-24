@@ -1,14 +1,17 @@
 package com.lookie.oenhance.inject
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.graphics.drawable.Drawable
 import com.lookie.oenhance.contract.OEnhanceLog
 import java.lang.reflect.Method
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SystemUiDarkSplashHook : OEnhanceHooker() {
     private val colorApplied = AtomicBoolean(false)
     private val imageApplied = AtomicBoolean(false)
+    private val deferredPackages = ConcurrentHashMap.newKeySet<String>()
 
     override fun onHookHost() {
         var discovered = 0
@@ -63,6 +66,18 @@ internal class SystemUiDarkSplashHook : OEnhanceHooker() {
         runCatching {
                 hookMethod(method).intercept { param ->
                     val original = param.args.getOrNull(0) as? Int
+                    val builder = param.instanceOrNull<Any>()
+                    val context =
+                        builder?.let { instance ->
+                            HostReflection.readField(instance, "mContext") as? Context
+                        }
+                    val activityInfo =
+                        builder?.let { instance ->
+                            HostReflection.readField(instance, "mActivityInfo") as? ActivityInfo
+                        }
+                    if (shouldDeferToColorOs(context, activityInfo)) {
+                        return@intercept param.callOriginal()
+                    }
                     val dark = original?.let(DarkSplashColorPolicy::darken)
                     if (original != null && dark != null) {
                         param.args[0] = dark
@@ -88,6 +103,8 @@ internal class SystemUiDarkSplashHook : OEnhanceHooker() {
                 hookMethod(method).intercept { param ->
                     val original = param.callOriginal()
                     if (original !is Drawable) return@intercept original
+                    val context = param.args.getOrNull(0) as? Context
+                    if (shouldDeferToColorOs(context)) return@intercept original
                     val dark =
                         runCatching { SplashSurfaceDarkener.darken(original) }
                             .onFailure { error ->
@@ -109,6 +126,28 @@ internal class SystemUiDarkSplashHook : OEnhanceHooker() {
                 OEnhanceLog.w("安装 SystemUI 启动画面背景 Hook 失败", error)
             }
             .getOrDefault(false)
+
+    private fun shouldDeferToColorOs(
+        context: Context?,
+        activityInfo: ActivityInfo? = null,
+    ): Boolean {
+        val applicationInfo =
+            activityInfo?.applicationInfo ?: context?.applicationInfo ?: return false
+        val uiMode = context?.resources?.configuration?.uiMode ?: return false
+        val defer =
+            DarkSplashTargetPolicy.shouldDeferToColorOs(
+                uiMode = uiMode,
+                applicationFlags = applicationInfo.flags,
+                packageName = applicationInfo.packageName,
+            )
+        if (defer && deferredPackages.add(applicationInfo.packageName)) {
+            OEnhanceLog.i(
+                "SystemUI 启动画面由 ColorOS 原生深色流程处理，跳过重复改写：" +
+                    applicationInfo.packageName,
+            )
+        }
+        return defer
+    }
 
     private fun loadHostClass(name: String): Class<*>? =
         runCatching { hostLoader.loadClass(name) }
