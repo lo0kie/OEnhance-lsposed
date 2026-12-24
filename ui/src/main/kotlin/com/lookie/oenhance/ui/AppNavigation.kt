@@ -375,9 +375,7 @@ private fun AppRootShell(
         featureSearchState.collapse()
     }
     val selectTab: (AppTab) -> Unit = { tab ->
-        if (tab != selectedTab) {
-            exitFeatureSearch()
-        }
+        exitFeatureSearch()
         selectedTab = tab
     }
 
