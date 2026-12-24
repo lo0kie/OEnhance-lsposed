@@ -19,7 +19,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.AppWindow
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
 import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
 import io.github.lyxnx.compose.ui.tablericons.outline.CircleCheck
-import io.github.lyxnx.compose.ui.tablericons.outline.CircleDashedCheck
+import io.github.lyxnx.compose.ui.tablericons.outline.Checklist
 import io.github.lyxnx.compose.ui.tablericons.outline.Clock
 import io.github.lyxnx.compose.ui.tablericons.outline.Code
 import io.github.lyxnx.compose.ui.tablericons.outline.Cpu
@@ -89,7 +89,7 @@ enum class AppGlyph {
     MODULE_STATUS,
     MODULE_STATUS_OFF,
     FEATURE_ENABLED,
-    FEATURE_PENDING,
+    SCOPE_COUNT,
     SEARCH_EMPTY,
     SELECT_ALL,
 }
@@ -167,7 +167,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.MODULE_STATUS -> TablerIcons.Outline.ShieldCheck
         AppGlyph.MODULE_STATUS_OFF -> TablerIcons.Outline.ShieldOff
         AppGlyph.FEATURE_ENABLED -> TablerIcons.Outline.CircleCheck
-        AppGlyph.FEATURE_PENDING -> TablerIcons.Outline.CircleDashedCheck
+        AppGlyph.SCOPE_COUNT -> TablerIcons.Outline.Checklist
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
         AppGlyph.SELECT_ALL -> TablerIcons.Outline.SelectAll
     }

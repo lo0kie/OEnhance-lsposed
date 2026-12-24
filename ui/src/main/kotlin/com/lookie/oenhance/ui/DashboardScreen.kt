@@ -210,6 +210,7 @@ fun DashboardScreen(
                             I18n.format(
                                 Strings.UI_FEATURES_SUBTITLE,
                                 "enabled" to state.enabledFeatureCount.toString(),
+                                "total" to state.availableFeatureCount.toString(),
                             ),
                         subtitleColor = fadedSubtitleColor,
                         hideSubtitleOnCollapse = false,

@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
 import com.highcapable.yukihookapi.YukiHook
 import com.lookie.oenhance.contract.I18n
+import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ThemeMode
@@ -184,6 +185,23 @@ class MainActivity : ComponentActivity() {
                     },
                     onExportLogs = {
                         exportLogs(showMessage)
+                    },
+                    onRequestScopes = { scopes, onResult ->
+                        container.dashboardUseCase.requestScopes(
+                            scopes = scopes,
+                            onResult = { success ->
+                                showMessage(
+                                    I18n.get(
+                                        if (success) {
+                                            Strings.UI_SCOPE_REQUEST_SUCCESS
+                                        } else {
+                                            Strings.UI_SCOPE_REQUEST_FAILED
+                                        },
+                                    ),
+                                )
+                                onResult(success)
+                            },
+                        )
                     },
                 )
             }

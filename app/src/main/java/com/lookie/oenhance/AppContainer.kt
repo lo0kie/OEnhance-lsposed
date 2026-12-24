@@ -16,12 +16,14 @@ class AppContainer(context: Context) {
     internal val logChannelClient = YukiHookLogChannelClient(applicationContext)
     val moduleRuntimeSource =
         YukiHookModuleRuntimeSource(logChannelClient::mismatchedPackages)
+    private val moduleScopeManager = YukiHookModuleScopeManager()
 
     val dashboardUseCase =
         DashboardUseCase(
             settingsRepository = settingsRepository,
             platformInspector = AndroidPlatformInspector(applicationContext),
             moduleScopeSource = YukiHookModuleScopeSource(),
+            moduleScopeManager = moduleScopeManager,
             moduleRuntimeSource = moduleRuntimeSource,
         ).also { OEnhanceLog.i("依赖容器初始化完成") }
 

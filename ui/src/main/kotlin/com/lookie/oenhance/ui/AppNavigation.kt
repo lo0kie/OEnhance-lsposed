@@ -33,6 +33,7 @@ import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.I18n
+import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.ThemeMode
@@ -75,6 +76,7 @@ fun AppNavigation(
     onReset: () -> Unit,
     onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
+    onRequestScopes: (Collection<LsposedScope>, (Boolean) -> Unit) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     var scopeBlockedResult by remember { mutableStateOf<FeatureMutationResult?>(null) }
@@ -109,6 +111,7 @@ fun AppNavigation(
                 onReset = onReset,
                 onRestartScopeApps = onRestartScopeApps,
                 onExportLogs = onExportLogs,
+                onRequestScopes = onRequestScopes,
             ),
         )
     val routes: NavEntryBuilder.() -> Unit =
@@ -134,6 +137,7 @@ fun AppNavigation(
                         onReset = current.onReset,
                         onRestartScopeApps = current.onRestartScopeApps,
                         onExportLogs = current.onExportLogs,
+                        onOpenScopePage = { navController.push(AppRoute.Scope) },
                         supportedDestinations =
                             current.supportedExternalDestinations +
                                 setOf(
@@ -217,6 +221,22 @@ fun AppNavigation(
                         onBack = { navController.pop() },
                     )
                 }
+                entry<AppRoute.Scope> {
+                    val current = parameters.value
+                    ScopeScreen(
+                        selectedScopes =
+                            current.state.scopePackages
+                                .mapNotNull { identifier ->
+                                    LsposedScope.entries.firstOrNull { it.identifier == identifier }
+                                }
+                                .toSet(),
+                        scopeAvailability = current.state.moduleRuntime.available,
+                        onRequestScopes = { scopes ->
+                            current.onRequestScopes(scopes) {}
+                        },
+                        onBack = { navController.pop() },
+                    )
+                }
             }
         }
 
@@ -278,6 +298,7 @@ private data class AppRootParameters(
     val onReset: () -> Unit,
     val onRestartScopeApps: (List<String>) -> Unit,
     val onExportLogs: () -> Unit,
+    val onRequestScopes: (Collection<LsposedScope>, (Boolean) -> Unit) -> Boolean,
 )
 
 @Composable
@@ -286,6 +307,7 @@ private fun AppRootShell(
     moduleActive: Boolean?,
     loadingText: String?,
     snackbarState: AppSnackbarState,
+    onOpenScopePage: () -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
@@ -562,6 +584,8 @@ private fun AppRootShell(
                                 HomeScreen(
                                     state = state,
                                     moduleActive = moduleActive,
+                                    onOpenScopePage = onOpenScopePage,
+                                    onOpenFeaturesPage = { selectTab(AppTab.FEATURES) },
                                 )
                             }
                             AppTab.SETTINGS -> {

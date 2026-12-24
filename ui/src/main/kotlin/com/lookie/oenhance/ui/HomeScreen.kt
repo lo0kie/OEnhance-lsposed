@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.I18n
+import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.designsystem.AppGlyph
 import com.lookie.oenhance.designsystem.OEnhanceIcon
@@ -53,6 +55,8 @@ import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 fun HomeScreen(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
+    onOpenScopePage: () -> Unit = {},
+    onOpenFeaturesPage: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -87,7 +91,16 @@ fun HomeScreen(
         }
     val enabledCount = state.enabledFeatureCount
     val availableCount = state.availableFeatureCount
-    val pendingFeatureCount = (availableCount - enabledCount).coerceAtLeast(0)
+    val scopeIdentifiers =
+        remember(state.scopePackages) {
+            LsposedScope.entries
+                .map { scope -> scope.identifier }
+                .toSet()
+        }
+    val selectedScopeCount =
+        remember(state.scopePackages, scopeIdentifiers) {
+            state.scopePackages.count { packageName -> packageName in scopeIdentifiers }
+        }
     val deviceModel =
         listOf(platform.manufacturer, platform.model)
             .filter(String::isNotBlank)
@@ -193,19 +206,24 @@ fun HomeScreen(
                     statusColor = statusColor,
                     statusSummaryColor = statusSummaryColor,
                     enabledCount = enabledCount,
+                    availableCount = availableCount,
                     enabledSummaryColor =
                         if (moduleActive == true && enabledCount > 0) {
                             colors.primary
                         } else {
                             colors.labelSecondary
                         },
-                    pendingCount = pendingFeatureCount,
+                    selectedScopeCount = selectedScopeCount,
+                    totalScopeCount = LsposedScope.entries.size,
                     pendingSummaryColor =
-                        if (moduleActive == true && pendingFeatureCount == 0) {
+                        if (moduleActive == true && selectedScopeCount == LsposedScope.entries.size) {
                             colors.primary
                         } else {
                             colors.labelSecondary
                         },
+                    onOpenScopePage = onOpenScopePage,
+                    onOpenFeaturesPage = onOpenFeaturesPage,
+                    cardsEnabled = moduleActive == true,
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -305,9 +323,14 @@ private fun HomeOverviewCards(
     statusColor: Color,
     statusSummaryColor: Color,
     enabledCount: Int,
+    availableCount: Int,
     enabledSummaryColor: Color,
-    pendingCount: Int,
+    selectedScopeCount: Int,
+    totalScopeCount: Int,
     pendingSummaryColor: Color,
+    onOpenScopePage: () -> Unit,
+    onOpenFeaturesPage: () -> Unit,
+    cardsEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -318,8 +341,10 @@ private fun HomeOverviewCards(
             modifier = Modifier.fillMaxWidth(),
             cornerRadius = COUIRoundCorner.XXL,
             insideMargin = PaddingValues(20.dp),
-            pressFeedbackType = PressFeedbackType.Tilt,
-            onClick = {},
+            pressFeedbackType =
+                if (cardsEnabled) PressFeedbackType.Tilt else PressFeedbackType.None,
+            showIndication = cardsEnabled,
+            onClick = if (cardsEnabled) ({}) else null,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OEnhanceIcon(
@@ -354,24 +379,30 @@ private fun HomeOverviewCards(
                 summary =
                     I18n.format(
                         Strings.UI_HOME_ENABLED_FEATURES_SUMMARY,
-                        "count" to enabledCount.toString(),
+                        "enabled" to enabledCount.toString(),
+                        "total" to availableCount.toString(),
                     ),
                 glyph = AppGlyph.FEATURE_ENABLED,
                 summaryColor = enabledSummaryColor,
+                enabled = cardsEnabled,
+                onClick = onOpenFeaturesPage,
                 modifier =
                     Modifier
                         .weight(1f)
                         .fillMaxHeight(),
             )
             SmallOverviewCard(
-                title = I18n.get(Strings.UI_HOME_PENDING_FEATURES_TITLE),
+                title = I18n.get(Strings.UI_HOME_SCOPE_COUNT_TITLE),
                 summary =
                     I18n.format(
-                        Strings.UI_HOME_PENDING_FEATURES_SUMMARY,
-                        "count" to pendingCount.toString(),
+                        Strings.UI_HOME_SCOPE_COUNT_SUMMARY,
+                        "selected" to selectedScopeCount.toString(),
+                        "total" to totalScopeCount.toString(),
                     ),
-                glyph = AppGlyph.FEATURE_PENDING,
+                glyph = AppGlyph.SCOPE_COUNT,
                 summaryColor = pendingSummaryColor,
+                enabled = cardsEnabled,
+                onClick = onOpenScopePage,
                 modifier =
                     Modifier
                         .weight(1f)
@@ -387,14 +418,18 @@ private fun SmallOverviewCard(
     summary: String,
     glyph: AppGlyph,
     summaryColor: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
         modifier = modifier,
         cornerRadius = COUIRoundCorner.XXL,
         insideMargin = PaddingValues(16.dp),
-        pressFeedbackType = PressFeedbackType.Tilt,
-        onClick = {},
+        pressFeedbackType =
+            if (enabled) PressFeedbackType.Tilt else PressFeedbackType.None,
+        showIndication = enabled,
+        onClick = if (enabled) onClick else null,
     ) {
         OEnhanceIcon(glyph = glyph)
         Text(

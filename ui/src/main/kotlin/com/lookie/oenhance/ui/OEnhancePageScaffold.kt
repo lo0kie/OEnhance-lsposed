@@ -94,6 +94,7 @@ internal fun OEnhanceTopAppBar(
     material: OEnhancePageMaterial,
     modifier: Modifier = Modifier,
     subtitle: String = "",
+    hideSubtitleOnCollapse: Boolean = false,
     largeTitle: String = title,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
@@ -104,7 +105,7 @@ internal fun OEnhanceTopAppBar(
         title = title,
         modifier = modifier,
         subtitle = subtitle,
-        hideSubtitleOnCollapse = false,
+        hideSubtitleOnCollapse = hideSubtitleOnCollapse,
         color =
             if (backdrop != null) {
                 Color.Transparent

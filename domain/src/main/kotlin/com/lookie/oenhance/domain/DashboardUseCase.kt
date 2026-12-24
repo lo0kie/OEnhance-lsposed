@@ -5,6 +5,7 @@ import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ThemeMode
@@ -16,6 +17,7 @@ class DashboardUseCase(
     private val settingsRepository: SettingsRepository,
     private val platformInspector: PlatformInspector,
     private val moduleScopeSource: ModuleScopeSource,
+    private val moduleScopeManager: ModuleScopeManager? = null,
     private val featureCatalog: FeatureCatalog = FeatureCatalog(),
     private val moduleRuntimeSource: ModuleRuntimeSource =
         ModuleRuntimeSource { ModuleRuntimeInfo() },
@@ -51,6 +53,19 @@ class DashboardUseCase(
 
     fun refreshModuleScope() {
         moduleScope.value = readModuleScope()
+    }
+
+    fun requestScopes(
+        scopes: Collection<LsposedScope>,
+        onResult: (Boolean) -> Unit = {},
+    ): Boolean {
+        val manager = moduleScopeManager ?: return false
+        return manager.requestScopes(scopes) { success ->
+            if (success) {
+                refreshModuleScope()
+            }
+            onResult(success)
+        }
     }
 
     fun setFeatureEnabled(
