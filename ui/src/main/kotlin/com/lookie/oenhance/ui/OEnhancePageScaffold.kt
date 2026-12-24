@@ -11,8 +11,13 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import com.lookie.oenhance.contract.I18n
+import com.lookie.oenhance.contract.Strings
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.ScrollBehavior
 import io.github.suqi8.coui.kmp.basic.TopAppBar
@@ -25,12 +30,37 @@ import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import io.github.suqi8.coui.kmp.effect.MaterialBackdropProvider
 import io.github.suqi8.coui.kmp.effect.MaterialBlurProvider
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.COUILayoutGrid
 
 internal data class OEnhancePageMaterial(
     val backdrop: LayerBackdrop?,
     val materialBackdrop: MaterialBackdropProvider?,
     val popupBlur: MaterialBlurProvider?,
 )
+
+private class OEnhancePagePaddingValues(
+    private val base: PaddingValues,
+) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
+        base.calculateLeftPadding(layoutDirection)
+
+    override fun calculateTopPadding(): Dp =
+        base.calculateTopPadding() + COUILayoutGrid.GutterExpanded
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
+        base.calculateRightPadding(layoutDirection)
+
+    override fun calculateBottomPadding(): Dp =
+        base.calculateBottomPadding() + COUILayoutGrid.MarginLarge
+}
+
+internal fun pullRefreshTexts(): List<String> =
+    listOf(
+        I18n.get(Strings.UI_PULL_REFRESH_PULL),
+        I18n.get(Strings.UI_PULL_REFRESH_RELEASE),
+        I18n.get(Strings.UI_PULL_REFRESH_REFRESHING),
+        I18n.get(Strings.UI_PULL_REFRESH_DONE),
+    )
 
 @Composable
 internal fun rememberOEnhancePageMaterial(): OEnhancePageMaterial {
@@ -67,6 +97,10 @@ internal fun OEnhancePageScaffold(
         },
     ) { paddingValues ->
         CompositionLocalProvider(LocalOverscrollFactory provides null) {
+            val pagePaddingValues =
+                remember(paddingValues) {
+                    OEnhancePagePaddingValues(paddingValues)
+                }
             Box(
                 modifier =
                     Modifier
@@ -80,7 +114,7 @@ internal fun OEnhancePageScaffold(
                     LocalPopupMaterialBlur provides material.popupBlur,
                     LocalPanelMaterialBlur provides material.popupBlur,
                 ) {
-                    content(paddingValues, material)
+                    content(pagePaddingValues, material)
                 }
             }
         }

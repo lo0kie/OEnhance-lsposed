@@ -174,10 +174,6 @@ fun HomeScreen(
                     Modifier
                         .fillMaxWidth()
                         .padding(paddingValues)
-                        .padding(
-                            top = COUILayoutGrid.GutterExpanded,
-                            bottom = COUILayoutGrid.MarginLarge,
-                        )
                         .padding(bottom = LocalAppBottomInset.current),
             ) {
                 TopTips(
@@ -309,7 +305,6 @@ fun HomeScreen(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
             }
         }
     }

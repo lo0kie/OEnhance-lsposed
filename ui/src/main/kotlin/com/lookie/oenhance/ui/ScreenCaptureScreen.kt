@@ -1,11 +1,9 @@
 package com.lookie.oenhance.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
@@ -79,11 +77,7 @@ fun ScreenCaptureScreen(
                         state = scrollState,
                         flingBehavior = rememberCOUIFlingBehavior(),
                     )
-                    .padding(paddingValues)
-                    .padding(
-                        top = COUILayoutGrid.GutterExpanded,
-                        bottom = COUILayoutGrid.MarginLarge,
-                    ),
+                    .padding(paddingValues),
         ) {
             TopTips(
                 title = I18n.get(Strings.UPSTREAM_REFERENCE_TITLE),
@@ -148,7 +142,6 @@ fun ScreenCaptureScreen(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
         }
     }
 }

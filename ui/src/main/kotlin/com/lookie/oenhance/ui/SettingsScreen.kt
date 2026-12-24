@@ -93,10 +93,6 @@ fun SettingsScreen(
                     Modifier
                         .fillMaxWidth()
                         .padding(paddingValues)
-                        .padding(
-                            top = COUILayoutGrid.GutterExpanded,
-                            bottom = COUILayoutGrid.MarginLarge,
-                        )
                         .padding(bottom = LocalAppBottomInset.current),
             ) {
                 PreferenceCategory(title = I18n.get(Strings.UI_APPEARANCE))
