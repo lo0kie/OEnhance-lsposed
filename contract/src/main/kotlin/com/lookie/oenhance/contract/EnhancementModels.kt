@@ -145,6 +145,7 @@ data class EnhancementSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentColor: AccentColor = AccentColor.SYSTEM,
     val language: AppLanguageMode = AppLanguageMode.SYSTEM,
+    val hideModuleFromRecentsEnabled: Boolean = false,
     val revision: Long = 0,
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
 ) {

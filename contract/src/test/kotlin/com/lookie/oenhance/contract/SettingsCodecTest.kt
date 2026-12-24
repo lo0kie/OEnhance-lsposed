@@ -47,6 +47,7 @@ class SettingsCodecTest {
                 fontSizePercent = 112,
                 accentColor = AccentColor.GREEN,
                 language = AppLanguageMode.ZH_CN,
+                hideModuleFromRecentsEnabled = true,
                 revision = 9,
             )
 
@@ -101,6 +102,7 @@ class SettingsCodecTest {
 
         assertTrue(encoded.strings.isEmpty())
         assertFalse(KEY_UI_SCALE_PERCENT in encoded.ints)
+        assertFalse(KEY_HIDE_MODULE_FROM_RECENTS_ENABLED in encoded.booleans)
         assertTrue(KEY_XIAOBU_STYLE_OPACITY_PERCENT in encoded.ints)
         assertEquals(
             true,

@@ -1,5 +1,6 @@
 package com.lookie.oenhance
 
+import android.app.ActivityManager
 import android.content.res.Configuration
 import android.content.Intent
 import android.os.Build
@@ -112,6 +113,11 @@ class MainActivity : ComponentActivity() {
                     container.dashboardUseCase.current()
                 }
             val state by dashboardFlow.collectAsState(initial = initialDashboard)
+            LaunchedEffect(state.settings.hideModuleFromRecentsEnabled) {
+                applyRecentsVisibility(
+                    hideFromRecents = state.settings.hideModuleFromRecentsEnabled,
+                )
+            }
             val systemDark =
                 (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                     Configuration.UI_MODE_NIGHT_YES
@@ -179,6 +185,8 @@ class MainActivity : ComponentActivity() {
                     onThemeModeChange = container.dashboardUseCase::setThemeMode,
                     onAccentColorChange = container.dashboardUseCase::setAccentColor,
                     onLanguageChange = container.dashboardUseCase::setLanguage,
+                    onHideModuleFromRecentsChange =
+                        container.dashboardUseCase::setHideModuleFromRecentsEnabled,
                     onReset = container.dashboardUseCase::reset,
                     onRestartScopeApps = { packageNames ->
                         showMessage(restartScopeApps(packageNames))
@@ -232,6 +240,20 @@ class MainActivity : ComponentActivity() {
         OEnhanceLog.w("启动自检未通过，用户选择退出应用")
         finishAndRemoveTask()
         android.os.Process.killProcess(android.os.Process.myPid())
+    }
+
+    private fun applyRecentsVisibility(hideFromRecents: Boolean) {
+        runCatching {
+            val tasks = getSystemService(ActivityManager::class.java).appTasks
+            tasks.forEach { task ->
+                task.setExcludeFromRecents(hideFromRecents)
+            }
+            OEnhanceLog.i(
+                "最近任务可见性已更新：excluded=$hideFromRecents, tasks=${tasks.size}",
+            )
+        }.onFailure { error ->
+            OEnhanceLog.w("更新最近任务可见性失败", error)
+        }
     }
 
     private fun exportLogs(onMessage: (String) -> Unit) {

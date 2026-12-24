@@ -125,6 +125,11 @@ object SettingsCodec {
             accentColor = source.enumValue(KEY_ACCENT_COLOR, AccentColor.SYSTEM),
             language =
                 source.enumValue(KEY_APP_LANGUAGE, AppLanguageMode.SYSTEM),
+            hideModuleFromRecentsEnabled =
+                source.getBoolean(
+                    KEY_HIDE_MODULE_FROM_RECENTS_ENABLED,
+                    false,
+                ),
             revision = source.getLong(KEY_SETTINGS_REVISION, 0),
             schemaVersion = CURRENT_SCHEMA_VERSION,
         ).normalized()
@@ -169,6 +174,8 @@ object SettingsCodec {
                     normalized.xiaobuSmartCornersEnabled,
                 KEY_XIAOBU_CUSTOM_STYLE_ENABLED to
                     normalized.xiaobuCustomStyleEnabled,
+                KEY_HIDE_MODULE_FROM_RECENTS_ENABLED to
+                    normalized.hideModuleFromRecentsEnabled,
             )
         CorePatchOption.entries.forEach { option ->
             booleans[option.preferenceKey] =
@@ -199,7 +206,10 @@ object SettingsCodec {
     fun encodeForHooks(settings: EnhancementSettings): EncodedSettings {
         val encoded = encode(settings)
         return EncodedSettings(
-            booleans = encoded.booleans,
+            booleans =
+                encoded.booleans.filterKeys { key ->
+                    key != KEY_HIDE_MODULE_FROM_RECENTS_ENABLED
+                },
             ints =
                 encoded.ints.filterKeys { key ->
                     key == KEY_XIAOBU_STYLE_OPACITY_PERCENT ||

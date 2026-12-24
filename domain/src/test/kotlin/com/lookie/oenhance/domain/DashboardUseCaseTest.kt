@@ -515,6 +515,10 @@ private class FakeSettingsRepository : SettingsRepository {
         state.value = state.value.copy(language = language)
     }
 
+    override fun setHideModuleFromRecentsEnabled(enabled: Boolean) {
+        state.value = state.value.copy(hideModuleFromRecentsEnabled = enabled)
+    }
+
     override fun reset() {
         state.value = EnhancementSettings()
     }

@@ -43,6 +43,7 @@ import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.SliderPreference
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.COUILayoutGrid
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
@@ -58,6 +59,7 @@ fun SettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     onAccentColorChange: (AccentColor) -> Unit,
     onLanguageChange: (AppLanguageMode) -> Unit,
+    onHideModuleFromRecentsChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -141,6 +143,24 @@ fun SettingsScreen(
                         LanguagePreference(
                             current = state.settings.language,
                             onValueChange = onLanguageChange,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
+                PreferenceCategory(title = I18n.get(Strings.UI_APP_BEHAVIOR))
+                SectionCard {
+                    item(key = "hide_module_from_recents") {
+                        SwitchPreference(
+                            checked = state.settings.hideModuleFromRecentsEnabled,
+                            onCheckedChange = onHideModuleFromRecentsChange,
+                            title = I18n.get(Strings.UI_HIDE_MODULE_FROM_RECENTS_TITLE),
+                            summary =
+                                I18n.get(
+                                    Strings.UI_HIDE_MODULE_FROM_RECENTS_SUMMARY,
+                                ),
+                            startAction = {
+                                OEnhanceIcon(AppGlyph.HIDE_FROM_RECENTS)
+                            },
                         )
                     }
                 }

@@ -126,6 +126,12 @@ class SharedPreferencesSettingsRepository(
         }
     }
 
+    override fun setHideModuleFromRecentsEnabled(enabled: Boolean) {
+        if (update { it.copy(hideModuleFromRecentsEnabled = enabled) }) {
+            OEnhanceLog.i("设置变更：hideModuleFromRecents=$enabled")
+        }
+    }
+
     override fun reset() {
         preferences.edit().clear().apply()
         val defaults =

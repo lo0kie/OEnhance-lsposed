@@ -33,8 +33,9 @@ const val KEY_FONT_SIZE_PERCENT = "font_size_percent"
 const val KEY_THEME_MODE = "theme_mode"
 const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
+const val KEY_HIDE_MODULE_FROM_RECENTS_ENABLED = "hide_module_from_recents_enabled"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 18
+const val CURRENT_SCHEMA_VERSION = 19
 
 const val UI_SCALE_MIN_PERCENT = 70
 const val UI_SCALE_MAX_PERCENT = 150

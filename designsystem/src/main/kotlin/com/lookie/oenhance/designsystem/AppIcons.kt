@@ -25,6 +25,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Code
 import io.github.lyxnx.compose.ui.tablericons.outline.Cpu
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.EarOff
+import io.github.lyxnx.compose.ui.tablericons.outline.EyeOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
 import io.github.lyxnx.compose.ui.tablericons.outline.Home
@@ -92,6 +93,7 @@ enum class AppGlyph {
     SCOPE_COUNT,
     SEARCH_EMPTY,
     SELECT_ALL,
+    HIDE_FROM_RECENTS,
 }
 
 @Composable
@@ -170,4 +172,5 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.SCOPE_COUNT -> TablerIcons.Outline.Checklist
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
         AppGlyph.SELECT_ALL -> TablerIcons.Outline.SelectAll
+        AppGlyph.HIDE_FROM_RECENTS -> TablerIcons.Outline.EyeOff
     }

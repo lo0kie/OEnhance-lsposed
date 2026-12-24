@@ -122,6 +122,10 @@ class DashboardUseCase(
         settingsRepository.setLanguage(language)
     }
 
+    fun setHideModuleFromRecentsEnabled(enabled: Boolean) {
+        settingsRepository.setHideModuleFromRecentsEnabled(enabled)
+    }
+
     fun reset() {
         settingsRepository.reset()
     }

@@ -35,6 +35,8 @@ interface SettingsRepository {
 
     fun setLanguage(language: AppLanguageMode)
 
+    fun setHideModuleFromRecentsEnabled(enabled: Boolean)
+
     fun reset()
 }
 

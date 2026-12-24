@@ -73,6 +73,7 @@ fun AppNavigation(
     onThemeModeChange: (ThemeMode) -> Unit,
     onAccentColorChange: (AccentColor) -> Unit,
     onLanguageChange: (AppLanguageMode) -> Unit,
+    onHideModuleFromRecentsChange: (Boolean) -> Unit,
     onReset: () -> Unit,
     onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
@@ -108,6 +109,8 @@ fun AppNavigation(
                 onThemeModeChange = onThemeModeChange,
                 onAccentColorChange = onAccentColorChange,
                 onLanguageChange = onLanguageChange,
+                onHideModuleFromRecentsChange =
+                    onHideModuleFromRecentsChange,
                 onReset = onReset,
                 onRestartScopeApps = onRestartScopeApps,
                 onExportLogs = onExportLogs,
@@ -134,6 +137,8 @@ fun AppNavigation(
                         onThemeModeChange = current.onThemeModeChange,
                         onAccentColorChange = current.onAccentColorChange,
                         onLanguageChange = current.onLanguageChange,
+                        onHideModuleFromRecentsChange =
+                            current.onHideModuleFromRecentsChange,
                         onReset = current.onReset,
                         onRestartScopeApps = current.onRestartScopeApps,
                         onExportLogs = current.onExportLogs,
@@ -295,6 +300,7 @@ private data class AppRootParameters(
     val onThemeModeChange: (ThemeMode) -> Unit,
     val onAccentColorChange: (AccentColor) -> Unit,
     val onLanguageChange: (AppLanguageMode) -> Unit,
+    val onHideModuleFromRecentsChange: (Boolean) -> Unit,
     val onReset: () -> Unit,
     val onRestartScopeApps: (List<String>) -> Unit,
     val onExportLogs: () -> Unit,
@@ -314,6 +320,7 @@ private fun AppRootShell(
     onThemeModeChange: (ThemeMode) -> Unit,
     onAccentColorChange: (AccentColor) -> Unit,
     onLanguageChange: (AppLanguageMode) -> Unit,
+    onHideModuleFromRecentsChange: (Boolean) -> Unit,
     onReset: () -> Unit,
     onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
@@ -596,6 +603,8 @@ private fun AppRootShell(
                                     onThemeModeChange = onThemeModeChange,
                                     onAccentColorChange = onAccentColorChange,
                                     onLanguageChange = onLanguageChange,
+                                    onHideModuleFromRecentsChange =
+                                        onHideModuleFromRecentsChange,
                                 )
                             }
                         }
