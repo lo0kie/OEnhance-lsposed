@@ -408,8 +408,8 @@ private fun AppRootShell(
         selectedTab = tab
     }
 
-    LaunchedEffect(selectedTab, moduleActive) {
-        if (!controlsEnabled || selectedTab != AppTab.FEATURES) {
+    LaunchedEffect(moduleActive) {
+        if (!controlsEnabled) {
             showResetConfirmation = false
             showRestartScopeDialog = false
             restartScopeSelection = emptySet()

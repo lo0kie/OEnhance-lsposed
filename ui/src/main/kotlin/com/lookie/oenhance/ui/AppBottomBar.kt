@@ -96,20 +96,15 @@ internal fun AppBottomBar(
             modifier = Modifier.align(Alignment.BottomCenter),
             visible = visible,
             endAccessoryVisible = visible,
-            endAccessory =
-                if (selectedTab == AppTab.FEATURES) {
-                    {
-                        FeatureMoreAccessory(
-                            enabled = moduleActive == true,
-                            hasPendingChanges = hasPendingChanges,
-                            onRequestReset = onRequestReset,
-                            onRequestRestartScopeApps = onRequestRestartScopeApps,
-                            onExportLogs = onExportLogs,
-                        )
-                    }
-                } else {
-                    null
-                },
+            endAccessory = {
+                AppMoreAccessory(
+                    enabled = moduleActive == true,
+                    hasPendingChanges = hasPendingChanges,
+                    onRequestReset = onRequestReset,
+                    onRequestRestartScopeApps = onRequestRestartScopeApps,
+                    onExportLogs = onExportLogs,
+                )
+            },
         ) {
             FloatingNavigationBarItem(
                 selected = selectedTab == AppTab.FEATURES,
@@ -139,7 +134,7 @@ internal fun AppBottomBar(
 private const val BAR_FADE_MILLIS = 180
 
 @Composable
-private fun FeatureMoreAccessory(
+private fun AppMoreAccessory(
     enabled: Boolean,
     hasPendingChanges: Boolean,
     onRequestReset: () -> Unit,
