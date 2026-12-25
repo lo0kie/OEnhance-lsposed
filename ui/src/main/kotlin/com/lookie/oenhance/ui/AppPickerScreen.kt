@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -123,11 +124,12 @@ fun AppPickerScreen(
     val pageListState = rememberLazyListState()
     val resultsListState = rememberLazyListState()
     val scrollBehavior = COUIScrollBehavior()
+    val latestSelected by rememberUpdatedState(selected)
 
     LaunchedEffect(loader, selectionKey, refreshKey) {
         try {
             val loaded = withContext(Dispatchers.IO) { loader.load() }
-            val snapshot = selected
+            val snapshot = latestSelected
             allApps = loaded
             selectedSnapshot = snapshot
             pinnedSelection = snapshot
@@ -166,13 +168,24 @@ fun AppPickerScreen(
             }
         }
     val resultSections =
-        remember(matchedApps, showSystemApps, selectedSnapshot, pinnedSelection, I18n.currentLanguage) {
-            buildSections(
-                apps = matchedApps,
-                showSystemApps = showSystemApps,
-                selected = selectedSnapshot,
-                pinned = pinnedSelection,
-            )
+        remember(
+            matchedApps,
+            sections,
+            showSystemApps,
+            selectedSnapshot,
+            pinnedSelection,
+            I18n.currentLanguage,
+        ) {
+            if (matchedApps === allApps) {
+                sections
+            } else {
+                buildSections(
+                    apps = matchedApps,
+                    showSystemApps = showSystemApps,
+                    selected = selectedSnapshot,
+                    pinned = pinnedSelection,
+                )
+            }
         }
     val selectedCount =
         remember(allApps, selectedSnapshot) {
@@ -510,7 +523,9 @@ private class AppPickerLoader(
     private val primaryUserId = Process.myUid() / 100_000
     private val iconCache = LruCache<String, ImageBitmap>(ICON_CACHE_SIZE)
     private val iconSemaphore = Semaphore(ICON_DECODE_PERMITS)
-    private val romanizer: (String) -> String? = appNameRomanizer
+    private val romanizer: (String) -> String? by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        appNameRomanizer
+    }
     private val alternateUserIds: List<Int> by lazy(LazyThreadSafetyMode.NONE) {
         discoverAlternateUserIds()
     }

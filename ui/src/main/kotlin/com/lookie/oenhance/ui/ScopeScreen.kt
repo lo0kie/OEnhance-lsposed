@@ -68,6 +68,7 @@ private data class ScopeItem(
     val scope: LsposedScope,
     val title: String,
     val summary: String,
+    val sortKey: String,
     val icon: ImageBitmap?,
 )
 
@@ -90,10 +91,11 @@ fun ScopeScreen(
                             scope = scope,
                             title = scope.label(),
                             summary = scope.identifier,
+                            sortKey = AppPickerNameOrder.sortKey(scope.label()),
                             icon = null,
                         )
                     }
-                    .sortedWith(scopeNameComparator()),
+                    .sortedBy { item -> item.title },
             )
         }
     var isRefreshing by remember { mutableStateOf(false) }
@@ -180,7 +182,7 @@ fun ScopeScreen(
                             .padding(bottom = COUILayoutGrid.CardMarginHorizontal),
                 ) {
                     CardListGroup {
-                        items.sortedWith(scopeNameComparator()).forEach { item ->
+                        items.forEach { item ->
                             item(key = item.scope) {
                                 ScopeRow(
                                     item = item,
@@ -315,6 +317,7 @@ private fun loadScopeItems(context: Context): List<ScopeItem> {
                 scope = scope,
                 title = scope.label(),
                 summary = scope.identifier,
+                sortKey = AppPickerNameOrder.sortKey(scope.label(), appNameRomanizer),
                 icon = icon,
             )
         }
@@ -323,7 +326,7 @@ private fun loadScopeItems(context: Context): List<ScopeItem> {
 
 private fun scopeNameComparator(): Comparator<ScopeItem> =
     AppPickerNameOrder.comparator(
-        sortKey = { item -> AppPickerNameOrder.sortKey(item.title, appNameRomanizer) },
+        sortKey = { item -> item.sortKey },
         label = { item -> item.title },
         tieBreak = { item -> item.scope.identifier },
     )
