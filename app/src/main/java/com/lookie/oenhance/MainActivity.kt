@@ -227,6 +227,7 @@ class MainActivity : ComponentActivity() {
                     onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
                     onHideCarrierSurfacesChange =
                         container.dashboardUseCase::setHideCarrierSurfaces,
+                        container.dashboardUseCase::setHideDesktopTextTargets,
                     onStatusBarIconOrderChange =
                         container.dashboardUseCase::setStatusBarIconOrder,
                     onStatusBarIconOnlyVisibleChange =
