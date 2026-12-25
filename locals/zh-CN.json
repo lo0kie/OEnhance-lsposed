@@ -291,7 +291,7 @@
   "ui.restart_scope_select_title": "选择要重启的作用域应用",
   "ui.restart_scope_system_framework": "系统框架",
   "ui.restart_scope_system_restart_title": "将重启系统",
-  "ui.restart_scope_system_restart_summary": "已选中系统框架，将只重启系统框架并重启系统",
+  "ui.restart_scope_system_restart_summary": "已选中系统框架, 将重启系统",
   "ui.restart_scope_unchecked_tag": "未勾选",
   "ui.restart_scope_unsupported": "{package} · 当前版本不支持重启",
   "ui.restart_scope_apps_failed": "无法发送重启指令",
