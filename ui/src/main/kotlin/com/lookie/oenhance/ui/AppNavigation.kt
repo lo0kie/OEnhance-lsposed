@@ -48,7 +48,6 @@ import com.lookie.oenhance.domain.FeatureMutationResult
 import com.lookie.oenhance.domain.ModuleScopeSnapshot
 import com.lookie.oenhance.domain.UpdateCheckResult
 import io.github.suqi8.coui.kmp.basic.Scaffold
-import io.github.suqi8.coui.kmp.basic.SnackbarHost
 import io.github.suqi8.coui.kmp.basic.rememberToolbarSearchState
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
@@ -652,7 +651,9 @@ private fun AppRootShell(
             containerColor = COUITheme.colorScheme.backgroundWithCard,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = {
-                SnackbarHost(state = snackbarState.hostState)
+                CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                    AppSnackbarHost(state = snackbarState.hostState)
+                }
             },
             bottomBar = {
                 CompositionLocalProvider(
