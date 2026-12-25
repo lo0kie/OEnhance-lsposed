@@ -225,6 +225,14 @@ Hook 行为：
 - 生命周期：功能开启时安装两个背景入口；关闭后通用功能生命周期立即移除 Hook，之后生成的启动画面恢复系统原生颜色
 - 回退：类或方法缺失、背景无法采样或处理异常时返回原始结果并记录日志，不中断 SystemUI
 
+## 隐藏桌面文字
+
+- 宿主进程：Launcher（`com.android.launcher`，与桌面同进程）
+- 视图：`com.android.launcher3.BubbleTextView`（实际多为子类 `OplusBubbleTextView`）；它同时承载图标和文字，不能改 View 可见性
+- Hook 点：`OplusBubbleTextView.setTextAlpha(float)`（子类 override；不能 hook 父类 `BubbleTextView#setTextAlpha`，`callOriginal` 虚派发会回到子类 override 的 super 造成 StackOverflow）。隐藏时把实参改写为 `0f` 并把原值记入 `WeakHashMap`；`onAttachedToWindow()` 时对刚挂载的 View 补一次应用
+- 四档分类：`view.id` 资源名 `folder_icon_name` → 文件夹；`widget_name` / `card_name` → 组件；父链含 `com.android.launcher3.folder.` → 文件夹内应用；其余 `BubbleTextView` → 应用
+- 恢复：关闭对应档或关闭总开关后，把保存的原 `mTextAlpha` 值通过 `setTextAlpha(原值)` 写回
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。
