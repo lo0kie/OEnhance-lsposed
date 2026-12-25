@@ -541,8 +541,6 @@ private fun AppRootShell(
     val materialBackdrop = rememberMaterialBackdropProvider(rootBackdrop)
     val popupBlur = rememberPopupMaterialBlur(rootBackdrop)
     val bottomInset = rememberFloatingBottomBarHeight()
-    val featureSearchActive =
-        selectedTab == AppTab.FEATURES && featureSearchState.expanded
     val controlsEnabled = moduleActive == true
     val hasPendingChanges =
         remember(state.settings) {
@@ -644,7 +642,7 @@ private fun AppRootShell(
     }
 
     CompositionLocalProvider(
-        LocalAppBottomInset provides if (featureSearchActive) 0.dp else bottomInset,
+        LocalAppBottomInset provides bottomInset,
     ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -674,7 +672,6 @@ private fun AppRootShell(
                             showRestartScopeDialog = true
                         },
                         onExportLogs = onExportLogs,
-                        visible = !featureSearchActive,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
