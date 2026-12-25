@@ -57,6 +57,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.STATUS_BAR_SECONDS,
                 EnhancementFeature.STATUS_BAR_ICON_SORT,
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
+                EnhancementFeature.HIDE_BATTERY_CHARGING_ICON,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
@@ -544,6 +545,9 @@ private class FakeSettingsRepository : SettingsRepository {
             when (feature) {
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER ->
                     state.value.copy(hideStatusBarCarrierEnabled = enabled)
+
+                EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->
+                    state.value.copy(hideBatteryChargingIconEnabled = enabled)
 
                 EnhancementFeature.STATUS_BAR_SECONDS ->
                     state.value.copy(statusBarSecondsEnabled = enabled)

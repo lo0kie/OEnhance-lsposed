@@ -116,6 +116,12 @@ object SettingsCodec {
                 } else {
                     false
                 },
+            hideBatteryChargingIconEnabled =
+                storedVersion >= 37 &&
+                    source.getBoolean(
+                        KEY_HIDE_BATTERY_CHARGING_ICON_ENABLED,
+                        false,
+                    ),
             skipInstallerScanEnabled =
                 storedVersion >= 2 &&
                     source.getBoolean(KEY_SKIP_INSTALLER_SCAN_ENABLED, false),
@@ -373,6 +379,8 @@ object SettingsCodec {
                     normalized.hideCarrierControlCenterEnabled,
                 KEY_HIDE_CARRIER_LOCKSCREEN_ENABLED to
                     normalized.hideCarrierLockscreenEnabled,
+                KEY_HIDE_BATTERY_CHARGING_ICON_ENABLED to
+                    normalized.hideBatteryChargingIconEnabled,
                 KEY_SKIP_INSTALLER_SCAN_ENABLED to
                     normalized.skipInstallerScanEnabled,
                 KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED to

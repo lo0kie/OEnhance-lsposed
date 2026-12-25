@@ -41,6 +41,7 @@ class SettingsCodecTest {
                 statusBarSecondsEnabled = true,
                 statusBarIconSortEnabled = true,
                 hideStatusBarCarrierEnabled = true,
+                hideBatteryChargingIconEnabled = true,
                 hideCarrierNotificationCenterEnabled = false,
                 hideCarrierControlCenterEnabled = true,
                 hideCarrierLockscreenEnabled = false,

@@ -16,6 +16,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(statusBarIconSortEnabled = true),
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER to
                     EnhancementSettings(hideStatusBarCarrierEnabled = true),
+                EnhancementFeature.HIDE_BATTERY_CHARGING_ICON to
+                    EnhancementSettings(hideBatteryChargingIconEnabled = true),
                 EnhancementFeature.SKIP_INSTALLER_SCAN to
                     EnhancementSettings(skipInstallerScanEnabled = true),
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION to

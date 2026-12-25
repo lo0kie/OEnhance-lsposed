@@ -63,6 +63,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER to
                     setOf(LsposedScope.SYSTEM_UI),
+                EnhancementFeature.HIDE_BATTERY_CHARGING_ICON to
+                    setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.FORCE_DARK_ALL_APPS to
                     setOf(LsposedScope.SYSTEM_FRAMEWORK, LsposedScope.SETTINGS),
                 EnhancementFeature.CORE_PATCH to setOf(LsposedScope.SYSTEM_FRAMEWORK),

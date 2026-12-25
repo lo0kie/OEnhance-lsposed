@@ -219,6 +219,12 @@ internal object HookRegistry {
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
+                feature = "hide_battery_charging_icon",
+                adapter = "system-ui-hide-battery-charging-icon-api33",
+            ) { SystemUiBatteryChargingIconHook() }
+        registrations +=
+            app(
+                packageName = SYSTEM_UI_PACKAGE,
                 feature = "network_speed_refresh_1s",
                 adapter = "system-ui-network-speed-api33",
             ) { SystemUiNetworkSpeedRefreshHook() }

@@ -34,6 +34,19 @@ Hook 行为：
 - 功能关闭时，如当前仍为模式 `2`，将模式恢复为 `0` 并清空截止时间与兼容开关
 - 超级省电模式仍沿用 ColorOS 原生逻辑，不强制显示秒
 
+## 状态栏电池充电图标
+
+- 绑定类：`com.oplus.systemui.statusbar.pipeline.battery.ui.binder.BatteryViewBinder`
+- 入口：`bind$updateChargingView(ImageView, StatBatteryMeterView, ChargeIcon)`
+- 可见性来源：`ChargeIcon.isVisible`，作用于 `battery_charge_icon` 的 `ImageView`
+
+Hook 行为：
+
+- Hook 以 `alwaysActive` 常驻并记录每个 `ImageView` 的原始 `isVisible`，是否隐藏由当前设置决定
+- 功能生效时将 `ImageView` 置为 `GONE`，隐藏充电时的电池闪电图标
+- 关闭功能时按记录的原始可见性恢复，开关热切换后不残留隐藏状态
+- 设置回调统一 `post` 到主线程执行（`View` 只能在创建它的主线程上更新）
+
 ## 系统安装器扫描
 
 - Activity：`com.android.packageinstaller.oplus.OPlusPackageInstallerActivity`

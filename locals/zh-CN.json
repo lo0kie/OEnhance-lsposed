@@ -68,6 +68,8 @@
   "feature.network_speed_refresh_1s_title": "状态栏网速刷新间隔",
   "feature.force_dark_all_apps_summary": "让系统暗色模式强制覆盖全部第三方应用",
   "feature.force_dark_all_apps_title": "支持所有应用暗色",
+  "feature.hide_battery_charging_icon_summary": "充电时隐藏状态栏电池图标上的闪电标记",
+  "feature.hide_battery_charging_icon_title": "隐藏状态栏充电闪电图标",
   "feature.remove_hearing_safety_reminder_summary": "屏蔽高音量提醒与自动降音",
   "feature.remove_hearing_safety_reminder_title": "移除听力安全提醒弹窗",
   "feature.remove_installer_downgrade_restriction_summary": "仅跳过安装器拦截，能否安装由系统决定",

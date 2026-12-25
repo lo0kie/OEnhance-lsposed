@@ -7,6 +7,9 @@ internal object ColorOsTargets {
         "com.oplus.settings.feature.notification.controller.ClockSecondsModePreferenceController"
     const val SYSTEM_UI_CLOCK_CONTROLLER =
         "com.oplus.systemui.statusbar.clock.ClockSecondsController"
+    const val SYSTEM_UI_BATTERY_VIEW_BINDER =
+        "com.oplus.systemui.statusbar.pipeline.battery.ui.binder.BatteryViewBinder"
+    const val SYSTEM_UI_UPDATE_CHARGING_VIEW = "bind\$updateChargingView"
     const val PACKAGE_INSTALLER_ACTIVITY =
         "com.android.packageinstaller.oplus.OPlusPackageInstallerActivity"
 

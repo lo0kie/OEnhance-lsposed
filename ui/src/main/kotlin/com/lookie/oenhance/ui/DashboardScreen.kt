@@ -858,6 +858,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.HIDE_STATUS_BAR_CARRIER,
             )
 
+        EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_HIDE_BATTERY_CHARGING_ICON_TITLE),
+                summary = null,
+                glyph = AppGlyph.HIDE_BATTERY_CHARGING_ICON,
+            )
+
         EnhancementFeature.FORCE_DARK_ALL_APPS ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_FORCE_DARK_ALL_APPS_TITLE),
