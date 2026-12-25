@@ -11,6 +11,7 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureAvailability
 import com.lookie.oenhance.contract.FeatureCategory
 import com.lookie.oenhance.contract.HideCarrierSurface
+import com.lookie.oenhance.contract.HideDesktopTextTarget
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.PlatformInfo
@@ -57,6 +58,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.STATUS_BAR_SECONDS,
                 EnhancementFeature.STATUS_BAR_ICON_SORT,
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
+                EnhancementFeature.HIDE_DESKTOP_TEXT,
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
@@ -252,6 +254,36 @@ class DashboardUseCaseTest {
         assertTrue(
             useCase.current().settings
                 .isHideCarrierSurfaceEnabled(HideCarrierSurface.LOCKSCREEN),
+        )
+    }
+
+    @Test
+    fun `hide desktop text targets are applied in one settings mutation`() {
+        val useCase =
+            DashboardUseCase(
+                repository,
+                PlatformInspector { platform },
+                allScopes,
+            )
+
+        useCase.setHideDesktopTextTargets(
+            setOf(
+                HideDesktopTextTarget.APP,
+                HideDesktopTextTarget.WIDGET,
+            ),
+        )
+
+        assertTrue(
+            useCase.current().settings
+                .isHideDesktopTextTargetEnabled(HideDesktopTextTarget.APP),
+        )
+        assertFalse(
+            useCase.current().settings
+                .isHideDesktopTextTargetEnabled(HideDesktopTextTarget.FOLDER),
+        )
+        assertTrue(
+            useCase.current().settings
+                .isHideDesktopTextTargetEnabled(HideDesktopTextTarget.WIDGET),
         )
     }
 
@@ -546,6 +578,9 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER ->
                     state.value.copy(hideStatusBarCarrierEnabled = enabled)
 
+                EnhancementFeature.HIDE_DESKTOP_TEXT ->
+                    state.value.copy(hideDesktopTextEnabled = enabled)
+
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->
                     state.value.copy(hideBatteryChargingIconEnabled = enabled)
 
@@ -608,6 +643,10 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override fun setHideCarrierSurfaces(hidden: Set<HideCarrierSurface>) {
         state.value = state.value.withHideCarrierSurfaces(hidden)
+    }
+
+    override fun setHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>) {
+        state.value = state.value.withHideDesktopTextTargets(hidden)
     }
 
     override fun setCorePatchOption(option: CorePatchOption, enabled: Boolean) {

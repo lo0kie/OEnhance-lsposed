@@ -15,6 +15,7 @@ import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.HideCarrierSurface
+import com.lookie.oenhance.contract.HideDesktopTextTarget
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.MODULE_PACKAGE
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
@@ -68,6 +69,16 @@ class SharedPreferencesSettingsRepository(
                 "运营商隐藏位置变更：" +
                     hidden.sortedBy(HideCarrierSurface::ordinal)
                         .joinToString(separator = ",") { surface -> surface.name },
+            )
+        }
+    }
+
+    override fun setHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>) {
+        if (update { it.withHideDesktopTextTargets(hidden) }) {
+            OEnhanceLog.i(
+                "桌面隐藏文字类型变更：" +
+                    hidden.sortedBy(HideDesktopTextTarget::ordinal)
+                        .joinToString(separator = ",") { target -> target.name },
             )
         }
     }

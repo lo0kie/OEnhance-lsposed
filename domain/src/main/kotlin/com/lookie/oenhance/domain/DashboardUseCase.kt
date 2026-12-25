@@ -10,6 +10,7 @@ import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.HideCarrierSurface
+import com.lookie.oenhance.contract.HideDesktopTextTarget
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -94,6 +95,10 @@ class DashboardUseCase(
 
     fun setHideCarrierSurfaces(hidden: Set<HideCarrierSurface>) {
         settingsRepository.setHideCarrierSurfaces(hidden)
+    }
+
+    fun setHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>) {
+        settingsRepository.setHideDesktopTextTargets(hidden)
     }
 
     fun setCorePatchOption(
