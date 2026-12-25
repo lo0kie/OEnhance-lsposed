@@ -40,7 +40,6 @@ import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.MarqueeText
 import io.github.suqi8.coui.kmp.basic.PullToRefresh
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.ArrowRight
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
@@ -193,20 +192,6 @@ fun HomeScreen(
                         .padding(paddingValues)
                         .padding(bottom = LocalAppBottomInset.current),
             ) {
-                TopTips(
-                    title = statusLabel,
-                    text = statusSummary,
-                    visible = moduleActive != true,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = COUILayoutGrid.CardMarginHorizontal,
-                            )
-                            .padding(
-                                bottom = COUILayoutGrid.CardMarginHorizontal,
-                            ),
-                )
                 HomeOverviewCards(
                     statusTitle = statusLabel,
                     statusSummary = statusSummary,
