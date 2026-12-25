@@ -30,6 +30,8 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Cpu
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.EarOff
 import io.github.lyxnx.compose.ui.tablericons.outline.EyeOff
+import io.github.lyxnx.compose.ui.tablericons.outline.FileExport
+import io.github.lyxnx.compose.ui.tablericons.outline.FileImport
 import io.github.lyxnx.compose.ui.tablericons.outline.CellSignalOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
@@ -66,6 +68,8 @@ enum class AppGlyph {
     FEATURES_SELECTED,
     SETTINGS,
     SETTINGS_SELECTED,
+    SETTINGS_EXPORT,
+    SETTINGS_IMPORT,
     APPEARANCE,
     UI_SCALE,
     FONT_SIZE,
@@ -152,6 +156,8 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.FEATURES_SELECTED -> TablerIcons.Filled.FilledLayoutGrid
         AppGlyph.SETTINGS -> TablerIcons.Outline.Settings
         AppGlyph.SETTINGS_SELECTED -> TablerIcons.Filled.FilledSettings
+        AppGlyph.SETTINGS_EXPORT -> TablerIcons.Outline.FileExport
+        AppGlyph.SETTINGS_IMPORT -> TablerIcons.Outline.FileImport
         AppGlyph.APPEARANCE -> TablerIcons.Outline.Palette
         AppGlyph.UI_SCALE -> TablerIcons.Outline.ZoomIn
         AppGlyph.FONT_SIZE -> TablerIcons.Outline.Typography
