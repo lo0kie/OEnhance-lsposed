@@ -280,6 +280,22 @@ class SharedPreferencesSettingsRepository(
         }
     }
 
+    override fun replaceAll(settings: EnhancementSettings) {
+        val current = mutableSettings.value
+        val imported =
+            settings.normalized().copy(revision = current.revision + 1)
+        persist(imported)
+        mutableSettings.value = imported
+        I18n.currentLanguage =
+            when (imported.language) {
+                AppLanguageMode.SYSTEM -> systemAppLanguage()
+                AppLanguageMode.ZH_CN -> AppLanguage.ZH_CN
+            }
+        syncLauncherIconState(imported.hideModuleLauncherIconEnabled)
+        OEnhanceLog.i("设置已从配置文件导入：revision=${imported.revision}")
+        publishCurrent()
+    }
+
     override fun reset() {
         preferences.edit().clear().apply()
         val defaults =

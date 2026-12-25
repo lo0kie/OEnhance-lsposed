@@ -74,6 +74,8 @@ interface SettingsRepository {
         mode: AppSelectionMode,
     )
 
+    fun replaceAll(settings: EnhancementSettings)
+
     fun reset()
 }
 

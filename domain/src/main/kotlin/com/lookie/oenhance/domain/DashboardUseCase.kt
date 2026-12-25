@@ -8,6 +8,7 @@ import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
@@ -201,6 +202,10 @@ class DashboardUseCase(
 
     fun reset() {
         settingsRepository.reset()
+    }
+
+    fun importSettings(settings: EnhancementSettings) {
+        settingsRepository.replaceAll(settings)
     }
 
     private inline fun applyFeatureEnable(

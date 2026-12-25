@@ -517,6 +517,22 @@ class DashboardUseCaseTest {
 
         assertEquals(EnhancementSettings(), useCase.current().settings)
     }
+
+    @Test
+    fun `importSettings replaces the whole settings snapshot`() {
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform }, allScopes)
+        useCase.setThemeMode(ThemeMode.DARK)
+        val imported =
+            EnhancementSettings(
+                statusBarSecondsEnabled = true,
+                uiScalePercent = 115,
+                accentColor = AccentColor.PINK,
+            )
+
+        useCase.importSettings(imported)
+
+        assertEquals(imported.normalized(), useCase.current().settings)
+    }
 }
 
 private class FakeSettingsRepository : SettingsRepository {
@@ -714,6 +730,10 @@ private class FakeSettingsRepository : SettingsRepository {
         mode: AppSelectionMode,
     ) {
         state.value = state.value.withSelectionMode(key, mode)
+    }
+
+    override fun replaceAll(settings: EnhancementSettings) {
+        state.value = settings.normalized()
     }
 
     override fun reset() {
