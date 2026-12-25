@@ -45,6 +45,7 @@ import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.preference.ListPreference
 import io.github.suqi8.coui.kmp.preference.ListPreferenceEntry
+import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.SliderPreference
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
@@ -165,15 +166,11 @@ fun XiaobuMaterialScreen(
                     )
                 }
                 item(key = "xiaobu_corner_mode") {
-                    ListPreference(
-                        entries =
+                    OverlayDropdownPreference(
+                        items =
                             listOf(
-                                ListPreferenceEntry(
-                                    text = I18n.get(Strings.XIAOBU_CORNER_MODE_ALWAYS_ROUNDED_TITLE),
-                                ),
-                                ListPreferenceEntry(
-                                    text = I18n.get(Strings.XIAOBU_CORNER_MODE_SMART_TITLE),
-                                ),
+                                I18n.get(Strings.XIAOBU_CORNER_MODE_ALWAYS_ROUNDED_TITLE),
+                                I18n.get(Strings.XIAOBU_CORNER_MODE_SMART_TITLE),
                             ),
                         selectedIndex = if (settings.xiaobuSmartCornersEnabled) 1 else 0,
                         onSelectedIndexChange = { index ->
@@ -182,7 +179,6 @@ fun XiaobuMaterialScreen(
                             }
                         },
                         title = I18n.get(Strings.XIAOBU_CORNER_MODE_TITLE),
-                        cancelButtonText = I18n.get(Strings.UI_CANCEL),
                         enabled = styleControlsEnabled,
                     )
                 }
