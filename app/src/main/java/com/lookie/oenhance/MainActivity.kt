@@ -24,6 +24,7 @@ import com.highcapable.yukihookapi.YukiHook
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.Strings
+import com.lookie.oenhance.contract.SettingsTransferCodec
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.domain.UpdateCheckFailure
@@ -57,6 +58,23 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             logExportController?.handleResult(result.resultCode, result.data)
         }
+    private val exportSettingsLauncher: ActivityResultLauncher<String> =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) {
+                writeSettingsBackup(uri)
+            } else {
+                settingsFeedback?.invoke(I18n.get(Strings.UI_SETTINGS_EXPORT_CANCELLED))
+            }
+        }
+    private val importSettingsLauncher: ActivityResultLauncher<Array<String>> =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                readSettingsBackup(uri)
+            } else {
+                settingsFeedback?.invoke(I18n.get(Strings.UI_SETTINGS_IMPORT_CANCELLED))
+            }
+        }
+    private var settingsFeedback: ((String) -> Unit)? = null
 
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -248,6 +266,8 @@ class MainActivity : ComponentActivity() {
                     onExportLogs = {
                         exportLogs(showMessage)
                     },
+                    onExportSettings = { exportSettings(showMessage) },
+                    onImportSettings = { importSettings(showMessage) },
                     onCheckForUpdates = checkForUpdates,
                     onDismissUpdateResult = {
                         updateCheckResult.value = null
@@ -357,6 +377,77 @@ class MainActivity : ComponentActivity() {
                 },
             )
         logExportController?.export(saveLogLauncher)
+    }
+
+    private fun exportSettings(onMessage: (String) -> Unit) {
+        settingsFeedback = onMessage
+        runCatching {
+                exportSettingsLauncher.launch(
+                    "oenhance-settings-" +
+                        java.time.LocalDateTime.now().format(
+                            java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"),
+                        ) +
+                        ".json",
+                )
+            }
+            .onFailure { error ->
+                OEnhanceLog.w("拉起设置导出选择器失败", error)
+                onMessage(I18n.get(Strings.UI_SETTINGS_EXPORT_FAILED))
+            }
+    }
+
+    private fun writeSettingsBackup(uri: Uri) {
+        val result =
+            runCatching {
+                val settings =
+                    (application as OEnhanceApplication).container.dashboardUseCase
+                        .current()
+                        .settings
+                val text = SettingsTransferCodec.encode(settings)
+                contentResolver.openOutputStream(uri, "wt")?.use { stream ->
+                    stream.write(text.toByteArray(Charsets.UTF_8))
+                } ?: error("无法打开设置导出文件")
+            }
+        if (result.isSuccess) {
+            settingsFeedback?.invoke(I18n.get(Strings.UI_SETTINGS_EXPORT_SUCCESS))
+        } else {
+            OEnhanceLog.w("导出设置失败", result.exceptionOrNull())
+            settingsFeedback?.invoke(I18n.get(Strings.UI_SETTINGS_EXPORT_FAILED))
+        }
+    }
+
+    private fun importSettings(onMessage: (String) -> Unit) {
+        settingsFeedback = onMessage
+        runCatching {
+                importSettingsLauncher.launch(
+                    arrayOf("application/json", "text/plain", "application/octet-stream"),
+                )
+            }
+            .onFailure { error ->
+                OEnhanceLog.w("拉起设置导入选择器失败", error)
+                onMessage(I18n.get(Strings.UI_SETTINGS_IMPORT_FAILED))
+            }
+    }
+
+    private fun readSettingsBackup(uri: Uri) {
+        val result =
+            runCatching {
+                val text =
+                    contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                        it.readText()
+                    } ?: error("无法打开设置导入文件")
+                SettingsTransferCodec.decode(text).getOrThrow()
+            }
+        result
+            .onSuccess { settings ->
+                (application as OEnhanceApplication).container.dashboardUseCase
+                    .importSettings(settings)
+                settingsFeedback?.invoke(I18n.get(Strings.UI_SETTINGS_IMPORT_SUCCESS))
+            }
+            .onFailure { error ->
+                OEnhanceLog.w("导入设置失败", error)
+                settingsFeedback?.invoke(I18n.get(Strings.UI_SETTINGS_IMPORT_FAILED))
+            }
     }
 
     private fun observeModuleState() {
