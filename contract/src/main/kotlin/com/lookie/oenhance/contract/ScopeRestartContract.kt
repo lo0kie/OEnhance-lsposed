@@ -7,7 +7,6 @@ object ScopeRestartContract {
     val PROTECTED_PACKAGES: Set<String> =
         setOf(
             SYSTEM_FRAMEWORK_PACKAGE,
-            SYSTEM_FRAMEWORK_SCOPE,
             MODULE_PACKAGE,
             "org.lsposed.manager",
             "org.lsposed.lspd",
@@ -32,7 +31,8 @@ object ScopeRestartContract {
         )
 
     val RESTARTABLE_SCOPE_PACKAGES: List<String> =
-        APP_SCOPE_PACKAGES.filterNot { packageName -> packageName in PROTECTED_PACKAGES }
+        APP_SCOPE_PACKAGES.filterNot { packageName -> packageName in PROTECTED_PACKAGES } +
+            SYSTEM_FRAMEWORK_SCOPE
 
     fun isRestartable(packageName: String): Boolean =
         packageName in RESTARTABLE_SCOPE_PACKAGES
@@ -41,6 +41,18 @@ object ScopeRestartContract {
         packageNames
             .asSequence()
             .filter(::isRestartable)
+            .distinct()
+            .toList()
+
+    fun normalizeScopedRestartPackages(
+        requestedPackageNames: Collection<String>,
+        selectedScopePackages: Set<String>,
+    ): List<String> =
+        requestedPackageNames
+            .asSequence()
+            .filter { packageName ->
+                isRestartable(packageName) && packageName in selectedScopePackages
+            }
             .distinct()
             .toList()
 }

@@ -11,7 +11,7 @@ object XiaobuMaterialPolicy {
         multiline: Boolean,
     ): Int {
         if (!enabled || !thirdPartyApp) return -1
-        if (!smartCornersEnabled) return 0
+        if (!smartCornersEnabled) return -1
         if (previewApp || searchAction) return -1
         if (!sendAction && multiline) return 12
         return 0

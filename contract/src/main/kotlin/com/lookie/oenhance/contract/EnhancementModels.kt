@@ -3,6 +3,7 @@ package com.lookie.oenhance.contract
 enum class EnhancementFeature {
     STATUS_BAR_SECONDS,
     STATUS_BAR_ICON_SORT,
+    HIDE_STATUS_BAR_CARRIER,
     SKIP_INSTALLER_SCAN,
     REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
     NETWORK_SPEED_REFRESH_1S,
@@ -18,7 +19,9 @@ enum class EnhancementFeature {
     ALLOW_SCREEN_CAPTURE,
     FORCE_DARK_ALL_APPS,
     XIAOBU_MATERIAL,
+    XIAOBU_FONT_WEIGHT,
     DARK_SPLASH,
+    DISABLE_APP_BRIGHTNESS,
     ICON_STYLE,
 }
 
@@ -59,6 +62,9 @@ enum class CorePatchOption(
             }
 }
 
+val DEFAULT_CORE_PATCH_OPTIONS: Set<CorePatchOption> =
+    setOf(CorePatchOption.ALLOW_DOWNGRADE)
+
 enum class FeatureAvailability {
     PLANNED,
     READY,
@@ -71,8 +77,17 @@ enum class FeatureDestination {
     THIRD_PARTY_DARK_MODE,
     RECENT_TASK_MANAGEMENT,
     CORE_PATCH_PAGE,
-    SCREEN_CAPTURE_PAGE,
     XIAOBU_MATERIAL_PAGE,
+    DARK_SPLASH_EXCLUDED_APPS,
+    DARK_SPLASH_APPS,
+    ALLOW_ALL_APPS_FLOATING_WINDOW_APPS,
+    ALLOW_ALL_APPS_SPLIT_SCREEN_APPS,
+    DISABLE_APP_BRIGHTNESS_APPS,
+}
+
+enum class AppSelectionMode {
+    ALL_APPS,
+    SELECTED_APPS,
 }
 
 enum class LsposedScope(
@@ -111,6 +126,46 @@ enum class AppLanguageMode {
     ZH_CN,
 }
 
+enum class XiaobuFontWeightMode {
+    OFF,
+    KEYBOARD_ONLY,
+    KEYBOARD_AND_CANDIDATES,
+}
+
+enum class HideCarrierSurface {
+    NOTIFICATION_CENTER,
+    CONTROL_CENTER,
+    LOCKSCREEN,
+}
+
+enum class AppSelectionKey(
+    val preferenceKey: String,
+) {
+    DARK_SPLASH_APPS(KEY_DARK_SPLASH_APPS),
+    DARK_SPLASH_EXCLUDED_APPS(KEY_DARK_SPLASH_EXCLUDED_APPS),
+    ALLOW_ALL_APPS_FLOATING_WINDOW(KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_APPS),
+    ALLOW_ALL_APPS_SPLIT_SCREEN(KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_APPS),
+    DISABLE_APP_BRIGHTNESS(KEY_DISABLE_APP_BRIGHTNESS_APPS),
+}
+
+data class AppSelection(
+    val packageName: String,
+    val userId: Int = 0,
+) {
+    val key: String = "$userId:$packageName"
+
+    companion object {
+        fun fromKey(key: String): AppSelection? {
+            val separator = key.indexOf(':')
+            if (separator <= 0) return null
+            val userId = key.substring(0, separator).toIntOrNull() ?: return null
+            val packageName = key.substring(separator + 1)
+            if (packageName.isEmpty()) return null
+            return AppSelection(packageName, userId)
+        }
+    }
+}
+
 data class FeatureDefinition(
     val feature: EnhancementFeature,
     val category: FeatureCategory,
@@ -127,9 +182,14 @@ data class EnhancementSettings(
     val statusBarIconMovedSlots: Set<String> = emptySet(),
     val statusBarIconHiddenSlots: Set<String> = emptySet(),
     val statusBarIconOnlyVisibleEnabled: Boolean = false,
+    val hideStatusBarCarrierEnabled: Boolean = false,
+    val hideCarrierNotificationCenterEnabled: Boolean = false,
+    val hideCarrierControlCenterEnabled: Boolean = false,
+    val hideCarrierLockscreenEnabled: Boolean = false,
     val skipInstallerScanEnabled: Boolean = false,
     val removeInstallerDowngradeRestrictionEnabled: Boolean = false,
     val networkSpeedRefresh1sEnabled: Boolean = false,
+    val networkSpeedRefreshIntervalMs: Int = NETWORK_SPEED_REFRESH_INTERVAL_DEFAULT_MS,
     val removeHearingSafetyReminderEnabled: Boolean = false,
     val removeVpnNetworkWarningEnabled: Boolean = false,
     val disableThreeFingerAiMemoryEnabled: Boolean = false,
@@ -141,25 +201,130 @@ data class EnhancementSettings(
     val allowScreenCaptureEnabled: Boolean = false,
     val forceDarkAllAppsEnabled: Boolean = false,
     val darkSplashEnabled: Boolean = false,
-    val corePatchOptions: Set<CorePatchOption> = emptySet(),
+    val corePatchEnabled: Boolean = false,
+    val corePatchOptions: Set<CorePatchOption> = DEFAULT_CORE_PATCH_OPTIONS,
     val xiaobuMaterialEnabled: Boolean = false,
     val xiaobuSmartCornersEnabled: Boolean = true,
     val xiaobuCustomStyleEnabled: Boolean = true,
     val xiaobuStyleOpacityPercent: Int = XIAOBU_STYLE_VALUE_FOLLOW_NATIVE,
     val xiaobuStyleBlurRadiusPx: Int = XIAOBU_STYLE_VALUE_FOLLOW_NATIVE,
+    val xiaobuFontWeightMode: XiaobuFontWeightMode =
+        XiaobuFontWeightMode.OFF,
+    val xiaobuFontWeight: Int = XIAOBU_FONT_WEIGHT_DEFAULT,
     val uiScalePercent: Int = DEFAULT_UI_SCALE_PERCENT,
     val fontSizePercent: Int = DEFAULT_FONT_SIZE_PERCENT,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentColor: AccentColor = AccentColor.SYSTEM,
     val language: AppLanguageMode = AppLanguageMode.SYSTEM,
     val hideModuleFromRecentsEnabled: Boolean = false,
+    val hideModuleLauncherIconEnabled: Boolean = false,
+    val darkSplashSelectionMode: AppSelectionMode = AppSelectionMode.ALL_APPS,
+    val allowAllAppsFloatingWindowSelectionMode: AppSelectionMode =
+        AppSelectionMode.ALL_APPS,
+    val allowAllAppsSplitScreenSelectionMode: AppSelectionMode =
+        AppSelectionMode.ALL_APPS,
+    val darkSplashExcludedApps: Set<AppSelection> = emptySet(),
+    val darkSplashApps: Set<AppSelection> = emptySet(),
+    val allowAllAppsFloatingWindowApps: Set<AppSelection> = emptySet(),
+    val allowAllAppsSplitScreenApps: Set<AppSelection> = emptySet(),
+    val disableAppBrightnessEnabled: Boolean = false,
+    val disableAppBrightnessSelectionMode: AppSelectionMode = AppSelectionMode.ALL_APPS,
+    val disableAppBrightnessApps: Set<AppSelection> = emptySet(),
     val revision: Long = 0,
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
 ) {
+    val xiaobuFontWeightEnabled: Boolean
+        get() = xiaobuFontWeightMode != XiaobuFontWeightMode.OFF
+
+    fun selectionMode(key: AppSelectionKey): AppSelectionMode =
+        when (key) {
+            AppSelectionKey.DARK_SPLASH_APPS,
+            AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS,
+            -> darkSplashSelectionMode
+            AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                allowAllAppsFloatingWindowSelectionMode
+            AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                allowAllAppsSplitScreenSelectionMode
+            AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
+                disableAppBrightnessSelectionMode
+        }
+
+    fun withSelectionMode(
+        key: AppSelectionKey,
+        mode: AppSelectionMode,
+    ): EnhancementSettings =
+        when (key) {
+            AppSelectionKey.DARK_SPLASH_APPS,
+            AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS,
+            -> copy(darkSplashSelectionMode = mode)
+            AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                copy(allowAllAppsFloatingWindowSelectionMode = mode)
+            AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                copy(allowAllAppsSplitScreenSelectionMode = mode)
+            AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
+                copy(disableAppBrightnessSelectionMode = mode)
+        }
+
+    fun isAppSelected(
+        key: AppSelectionKey,
+        selection: AppSelection,
+    ): Boolean =
+        when (key) {
+            AppSelectionKey.DARK_SPLASH_APPS -> selection in darkSplashApps
+            AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS ->
+                selection in darkSplashExcludedApps
+            AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                selection in allowAllAppsFloatingWindowApps
+            AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                selection in allowAllAppsSplitScreenApps
+            AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
+                selection in disableAppBrightnessApps
+        }
+
+    fun appSelections(key: AppSelectionKey): Set<AppSelection> =
+        when (key) {
+            AppSelectionKey.DARK_SPLASH_APPS -> darkSplashApps
+            AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS -> darkSplashExcludedApps
+            AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                allowAllAppsFloatingWindowApps
+            AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                allowAllAppsSplitScreenApps
+            AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
+                disableAppBrightnessApps
+        }
+
+    fun isAppSelected(
+        key: AppSelectionKey,
+        packageName: String,
+        userId: Int? = null,
+    ): Boolean =
+        appSelections(key).any { selection ->
+            selection.packageName == packageName &&
+                (userId == null || selection.userId == userId)
+        }
+
+    fun withAppSelections(
+        key: AppSelectionKey,
+        selections: Set<AppSelection>,
+    ): EnhancementSettings =
+        when (key) {
+            AppSelectionKey.DARK_SPLASH_APPS ->
+                copy(darkSplashApps = selections)
+            AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS ->
+                copy(darkSplashExcludedApps = selections)
+            AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                copy(allowAllAppsFloatingWindowApps = selections)
+            AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                copy(allowAllAppsSplitScreenApps = selections)
+            AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
+                copy(disableAppBrightnessApps = selections)
+        }
+
     fun isFeatureEnabled(feature: EnhancementFeature): Boolean =
         when (feature) {
             EnhancementFeature.STATUS_BAR_SECONDS -> statusBarSecondsEnabled
             EnhancementFeature.STATUS_BAR_ICON_SORT -> statusBarIconSortEnabled
+            EnhancementFeature.HIDE_STATUS_BAR_CARRIER -> hideStatusBarCarrierEnabled
             EnhancementFeature.SKIP_INSTALLER_SCAN -> skipInstallerScanEnabled
             EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
                 removeInstallerDowngradeRestrictionEnabled
@@ -182,12 +347,51 @@ data class EnhancementSettings(
             EnhancementFeature.ALLOW_SCREEN_CAPTURE -> allowScreenCaptureEnabled
             EnhancementFeature.FORCE_DARK_ALL_APPS -> forceDarkAllAppsEnabled
             EnhancementFeature.DARK_SPLASH -> darkSplashEnabled
+            EnhancementFeature.DISABLE_APP_BRIGHTNESS -> disableAppBrightnessEnabled
             EnhancementFeature.XIAOBU_MATERIAL -> xiaobuMaterialEnabled
+            EnhancementFeature.XIAOBU_FONT_WEIGHT -> xiaobuFontWeightEnabled
+            EnhancementFeature.CORE_PATCH -> corePatchEnabled
             else -> false
         }
 
     fun isCorePatchEnabled(option: CorePatchOption): Boolean =
+        corePatchEnabled && option in corePatchOptions
+
+    fun isCorePatchOptionSelected(option: CorePatchOption): Boolean =
         option in corePatchOptions
+
+    fun isHideCarrierSurfaceEnabled(surface: HideCarrierSurface): Boolean =
+        when (surface) {
+            HideCarrierSurface.NOTIFICATION_CENTER ->
+                hideCarrierNotificationCenterEnabled
+            HideCarrierSurface.CONTROL_CENTER ->
+                hideCarrierControlCenterEnabled
+            HideCarrierSurface.LOCKSCREEN ->
+                hideCarrierLockscreenEnabled
+        }
+
+    fun withHideCarrierSurface(
+        surface: HideCarrierSurface,
+        hidden: Boolean,
+    ): EnhancementSettings =
+        when (surface) {
+            HideCarrierSurface.NOTIFICATION_CENTER ->
+                copy(hideCarrierNotificationCenterEnabled = hidden)
+            HideCarrierSurface.CONTROL_CENTER ->
+                copy(hideCarrierControlCenterEnabled = hidden)
+            HideCarrierSurface.LOCKSCREEN ->
+                copy(hideCarrierLockscreenEnabled = hidden)
+        }
+
+    fun withHideCarrierSurfaces(hidden: Set<HideCarrierSurface>): EnhancementSettings =
+        copy(
+            hideStatusBarCarrierEnabled = hidden.isNotEmpty(),
+            hideCarrierNotificationCenterEnabled =
+                HideCarrierSurface.NOTIFICATION_CENTER in hidden,
+            hideCarrierControlCenterEnabled =
+                HideCarrierSurface.CONTROL_CENTER in hidden,
+            hideCarrierLockscreenEnabled = HideCarrierSurface.LOCKSCREEN in hidden,
+        )
 
     fun withFeatureEnabled(
         feature: EnhancementFeature,
@@ -198,6 +402,8 @@ data class EnhancementSettings(
                 copy(statusBarSecondsEnabled = enabled)
             EnhancementFeature.STATUS_BAR_ICON_SORT ->
                 copy(statusBarIconSortEnabled = enabled)
+            EnhancementFeature.HIDE_STATUS_BAR_CARRIER ->
+                copy(hideStatusBarCarrierEnabled = enabled)
             EnhancementFeature.SKIP_INSTALLER_SCAN ->
                 copy(skipInstallerScanEnabled = enabled)
             EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
@@ -225,11 +431,32 @@ data class EnhancementSettings(
             EnhancementFeature.FORCE_DARK_ALL_APPS ->
                 copy(forceDarkAllAppsEnabled = enabled)
             EnhancementFeature.DARK_SPLASH -> copy(darkSplashEnabled = enabled)
+            EnhancementFeature.DISABLE_APP_BRIGHTNESS ->
+                copy(disableAppBrightnessEnabled = enabled)
             EnhancementFeature.XIAOBU_MATERIAL ->
                 copy(xiaobuMaterialEnabled = enabled)
-            EnhancementFeature.CORE_PATCH -> this
+            EnhancementFeature.XIAOBU_FONT_WEIGHT ->
+                withXiaobuFontWeightEnabled(enabled)
+            EnhancementFeature.CORE_PATCH ->
+                copy(corePatchEnabled = enabled)
             else -> this
         }
+
+    fun withXiaobuFontWeightMode(
+        mode: XiaobuFontWeightMode,
+    ): EnhancementSettings = copy(xiaobuFontWeightMode = mode)
+
+    fun withXiaobuFontWeightEnabled(enabled: Boolean): EnhancementSettings =
+        copy(
+            xiaobuFontWeightMode =
+                if (!enabled) {
+                    XiaobuFontWeightMode.OFF
+                } else if (xiaobuFontWeightMode == XiaobuFontWeightMode.OFF) {
+                    XiaobuFontWeightMode.KEYBOARD_AND_CANDIDATES
+                } else {
+                    xiaobuFontWeightMode
+                },
+        )
 
     fun withCorePatchOption(
         option: CorePatchOption,
@@ -237,7 +464,9 @@ data class EnhancementSettings(
     ): EnhancementSettings {
         if (
             enabled &&
-                option.requiredOptions.any { required -> required !in corePatchOptions }
+                option.requiredOptions.any { required ->
+                    required !in corePatchOptions
+                }
         ) {
             return this
         }
@@ -250,7 +479,10 @@ data class EnhancementSettings(
                 .filter { candidate -> option in candidate.requiredOptions }
                 .forEach(updated::remove)
         }
-        return copy(corePatchOptions = updated).normalized()
+        return copy(
+            corePatchEnabled = true,
+            corePatchOptions = updated,
+        ).normalized()
     }
 
     fun normalized(): EnhancementSettings {
@@ -284,8 +516,11 @@ data class EnhancementSettings(
                 normalizeXiaobuStyleOpacityPercent(xiaobuStyleOpacityPercent),
             xiaobuStyleBlurRadiusPx =
                 normalizeXiaobuStyleBlurRadiusPx(xiaobuStyleBlurRadiusPx),
+            xiaobuFontWeight = normalizeXiaobuFontWeight(xiaobuFontWeight),
             uiScalePercent = normalizeUiScalePercent(uiScalePercent),
             fontSizePercent = normalizeFontSizePercent(fontSizePercent),
+            networkSpeedRefreshIntervalMs =
+                normalizeNetworkSpeedRefreshIntervalMs(networkSpeedRefreshIntervalMs),
             schemaVersion = CURRENT_SCHEMA_VERSION,
         )
     }
@@ -354,6 +589,22 @@ fun normalizeXiaobuStyleBlurRadiusPx(value: Int): Int =
         XIAOBU_STYLE_VALUE_FOLLOW_NATIVE
     }
 
+fun normalizeXiaobuFontWeight(value: Int): Int =
+    normalizePercent(
+        value = value,
+        min = XIAOBU_FONT_WEIGHT_MIN,
+        max = XIAOBU_FONT_WEIGHT_MAX,
+        step = XIAOBU_FONT_WEIGHT_STEP,
+    )
+
+fun normalizeNetworkSpeedRefreshIntervalMs(value: Int): Int =
+    normalizePercent(
+        value = value,
+        min = NETWORK_SPEED_REFRESH_INTERVAL_MIN_MS,
+        max = NETWORK_SPEED_REFRESH_INTERVAL_MAX_MS,
+        step = NETWORK_SPEED_REFRESH_INTERVAL_STEP_MS,
+    )
+
 private fun normalizePercent(
     value: Int,
     min: Int,
@@ -385,7 +636,8 @@ data class DashboardSnapshot(
                 definition.availability == FeatureAvailability.READY &&
                     when (definition.feature) {
                         EnhancementFeature.CORE_PATCH ->
-                            settings.corePatchOptions.isNotEmpty()
+                            settings.corePatchEnabled &&
+                                settings.corePatchOptions.isNotEmpty()
                         else -> settings.isFeatureEnabled(definition.feature)
                     }
             }

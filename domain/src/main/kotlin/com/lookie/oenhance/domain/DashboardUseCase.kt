@@ -1,14 +1,19 @@
 package com.lookie.oenhance.domain
 
 import com.lookie.oenhance.contract.AccentColor
+import com.lookie.oenhance.contract.AppSelection
+import com.lookie.oenhance.contract.AppSelectionKey
+import com.lookie.oenhance.contract.AppSelectionMode
 import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.contract.XiaobuFontWeightMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,8 +64,10 @@ class DashboardUseCase(
         moduleRuntime.value = readModuleRuntime()
     }
 
-    fun refreshModuleScope() {
-        moduleScope.value = readModuleScope()
+    fun refreshModuleScope(): ModuleScopeSnapshot {
+        val snapshot = readModuleScope()
+        moduleScope.value = snapshot
+        return snapshot
     }
 
     fun requestScopes(
@@ -83,6 +90,10 @@ class DashboardUseCase(
         applyFeatureEnable(feature, enabled) {
             settingsRepository.setFeatureEnabled(feature, enabled)
         }
+
+    fun setHideCarrierSurfaces(hidden: Set<HideCarrierSurface>) {
+        settingsRepository.setHideCarrierSurfaces(hidden)
+    }
 
     fun setCorePatchOption(
         option: CorePatchOption,
@@ -108,6 +119,24 @@ class DashboardUseCase(
 
     fun setXiaobuStyleBlurRadiusPx(radiusPx: Int) {
         settingsRepository.setXiaobuStyleBlurRadiusPx(radiusPx)
+    }
+
+    fun setXiaobuFontWeightMode(
+        mode: XiaobuFontWeightMode,
+    ): FeatureMutationResult =
+        applyFeatureEnable(
+            EnhancementFeature.XIAOBU_FONT_WEIGHT,
+            mode != XiaobuFontWeightMode.OFF,
+        ) {
+            settingsRepository.setXiaobuFontWeightMode(mode)
+        }
+
+    fun setXiaobuFontWeight(weight: Int) {
+        settingsRepository.setXiaobuFontWeight(weight)
+    }
+
+    fun setNetworkSpeedRefreshIntervalMs(intervalMs: Int) {
+        settingsRepository.setNetworkSpeedRefreshIntervalMs(intervalMs)
     }
 
     fun setUiScalePercent(percent: Int) {
@@ -150,6 +179,24 @@ class DashboardUseCase(
 
     fun setHideModuleFromRecentsEnabled(enabled: Boolean) {
         settingsRepository.setHideModuleFromRecentsEnabled(enabled)
+    }
+
+    fun setHideModuleLauncherIconEnabled(enabled: Boolean) {
+        settingsRepository.setHideModuleLauncherIconEnabled(enabled)
+    }
+
+    fun setAppSelections(
+        key: AppSelectionKey,
+        selections: Set<AppSelection>,
+    ) {
+        settingsRepository.setAppSelections(key, selections)
+    }
+
+    fun setAppSelectionMode(
+        key: AppSelectionKey,
+        mode: AppSelectionMode,
+    ) {
+        settingsRepository.setAppSelectionMode(key, mode)
     }
 
     fun reset() {

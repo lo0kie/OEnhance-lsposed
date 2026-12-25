@@ -14,6 +14,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(statusBarSecondsEnabled = true),
                 EnhancementFeature.STATUS_BAR_ICON_SORT to
                     EnhancementSettings(statusBarIconSortEnabled = true),
+                EnhancementFeature.HIDE_STATUS_BAR_CARRIER to
+                    EnhancementSettings(hideStatusBarCarrierEnabled = true),
                 EnhancementFeature.SKIP_INSTALLER_SCAN to
                     EnhancementSettings(skipInstallerScanEnabled = true),
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION to
@@ -51,6 +53,73 @@ class EnhancementSettingsTest {
         enabledCases.forEach { (feature, settings) ->
             assertTrue(settings.isFeatureEnabled(feature))
             assertFalse(EnhancementSettings().isFeatureEnabled(feature))
+            assertTrue(
+                EnhancementSettings().withFeatureEnabled(feature, true)
+                    .isFeatureEnabled(feature),
+            )
+        }
+    }
+
+    @Test
+    fun `hide carrier locations are saved independently`() {
+        val settings =
+            EnhancementSettings().withHideCarrierSurfaces(
+                setOf(HideCarrierSurface.CONTROL_CENTER),
+            )
+
+        assertFalse(
+            settings.isHideCarrierSurfaceEnabled(
+                HideCarrierSurface.NOTIFICATION_CENTER,
+            ),
+        )
+        assertTrue(
+            settings.isHideCarrierSurfaceEnabled(
+                HideCarrierSurface.CONTROL_CENTER,
+            ),
+        )
+        assertFalse(
+            settings.isHideCarrierSurfaceEnabled(HideCarrierSurface.LOCKSCREEN),
+        )
+    }
+
+    @Test
+    fun `xiaobu font weight normalizes to hundreds and defaults to regular`() {
+        assertEquals(400, EnhancementSettings().xiaobuFontWeight)
+        assertEquals(100, normalizeXiaobuFontWeight(50))
+        assertEquals(900, normalizeXiaobuFontWeight(1200))
+        assertEquals(500, normalizeXiaobuFontWeight(460))
+        assertEquals(600, normalizeXiaobuFontWeight(550))
+    }
+
+    @Test
+    fun `network speed refresh interval defaults to one second and steps by 100`() {
+        assertEquals(1000, EnhancementSettings().networkSpeedRefreshIntervalMs)
+        assertEquals(500, normalizeNetworkSpeedRefreshIntervalMs(100))
+        assertEquals(500, normalizeNetworkSpeedRefreshIntervalMs(500))
+        assertEquals(600, normalizeNetworkSpeedRefreshIntervalMs(550))
+        assertEquals(1300, normalizeNetworkSpeedRefreshIntervalMs(1250))
+        assertEquals(5000, normalizeNetworkSpeedRefreshIntervalMs(5000))
+        assertEquals(5000, normalizeNetworkSpeedRefreshIntervalMs(9999))
+        assertEquals(
+            1400,
+            EnhancementSettings(networkSpeedRefreshIntervalMs = 1430)
+                .normalized()
+                .networkSpeedRefreshIntervalMs,
+        )
+    }
+
+    @Test
+    fun `empty hide carrier locations turn off the feature`() {
+        val enabled =
+            EnhancementSettings()
+                .withHideCarrierSurfaces(setOf(HideCarrierSurface.CONTROL_CENTER))
+                .withFeatureEnabled(EnhancementFeature.HIDE_STATUS_BAR_CARRIER, true)
+        val cleared = enabled.withHideCarrierSurfaces(emptySet())
+
+        assertTrue(enabled.isFeatureEnabled(EnhancementFeature.HIDE_STATUS_BAR_CARRIER))
+        assertFalse(cleared.isFeatureEnabled(EnhancementFeature.HIDE_STATUS_BAR_CARRIER))
+        HideCarrierSurface.entries.forEach { surface ->
+            assertFalse(cleared.isHideCarrierSurfaceEnabled(surface))
         }
     }
 
@@ -64,6 +133,107 @@ class EnhancementSettingsTest {
 
         assertTrue(settings.isFeatureEnabled(EnhancementFeature.SKIP_INSTALLER_SCAN))
         assertFalse(settings.isFeatureEnabled(EnhancementFeature.STATUS_BAR_SECONDS))
+    }
+
+    @Test
+    fun `app selection lists stay isolated per key and user`() {
+        val primary = AppSelection("com.example.app")
+        val clone = AppSelection("com.example.app", 999)
+        val settings =
+            EnhancementSettings()
+                .withAppSelections(
+                    AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS,
+                    setOf(primary),
+                ).withAppSelections(
+                    AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW,
+                    setOf(clone),
+                ).withAppSelections(
+                    AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN,
+                    setOf(primary),
+                )
+
+        assertEquals(
+            setOf(primary),
+            settings.appSelections(AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS),
+        )
+        assertEquals(
+            setOf(clone),
+            settings.appSelections(AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW),
+        )
+        assertEquals(
+            setOf(primary),
+            settings.appSelections(AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN),
+        )
+        assertTrue(
+            settings.isAppSelected(
+                AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW,
+                clone,
+            ),
+        )
+        assertFalse(
+            settings.isAppSelected(
+                AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW,
+                primary,
+            ),
+        )
+    }
+
+    @Test
+    fun `selection mode is independent per feature`() {
+        val settings =
+            EnhancementSettings()
+                .withSelectionMode(
+                    AppSelectionKey.DARK_SPLASH_APPS,
+                    AppSelectionMode.SELECTED_APPS,
+                ).withSelectionMode(
+                    AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN,
+                    AppSelectionMode.SELECTED_APPS,
+                )
+
+        assertEquals(
+            AppSelectionMode.SELECTED_APPS,
+            settings.selectionMode(AppSelectionKey.DARK_SPLASH_APPS),
+        )
+        assertEquals(
+            AppSelectionMode.ALL_APPS,
+            settings.selectionMode(AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW),
+        )
+        assertEquals(
+            AppSelectionMode.SELECTED_APPS,
+            settings.selectionMode(AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN),
+        )
+    }
+
+    @Test
+    fun `isAppSelected without userId matches cloned selection`() {
+        val clone = AppSelection("com.example.app", 999)
+        val settings =
+            EnhancementSettings().withAppSelections(
+                AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN,
+                setOf(clone),
+            )
+
+        assertTrue(
+            settings.isAppSelected(
+                AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN,
+                "com.example.app",
+                null,
+            ),
+        )
+        assertTrue(
+            settings.isAppSelected(
+                AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN,
+                "com.example.app",
+                999,
+            ),
+        )
+        assertFalse(
+            settings.isAppSelected(
+                AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN,
+                "com.example.app",
+                0,
+            ),
+        )
     }
 
     @Test
@@ -156,6 +326,7 @@ class EnhancementSettingsTest {
     fun `core patch options stay independent and default off`() {
         val settings =
             EnhancementSettings(
+                corePatchEnabled = true,
                 corePatchOptions = setOf(CorePatchOption.ALLOW_DOWNGRADE),
             )
 
@@ -167,6 +338,14 @@ class EnhancementSettingsTest {
         )
         assertFalse(
             EnhancementSettings().isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE),
+        )
+        assertFalse(
+            settings.copy(corePatchEnabled = false)
+                .isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE),
+        )
+        assertTrue(
+            settings.copy(corePatchEnabled = false)
+                .isCorePatchOptionSelected(CorePatchOption.ALLOW_DOWNGRADE),
         )
         assertFalse(
             settings.isFeatureEnabled(EnhancementFeature.ALLOW_SCREEN_CAPTURE),
@@ -191,7 +370,7 @@ class EnhancementSettingsTest {
                     true,
                 )
         assertFalse(
-            blocked.isCorePatchEnabled(CorePatchOption.BYPASS_SHARED_USER),
+            blocked.isCorePatchOptionSelected(CorePatchOption.BYPASS_SHARED_USER),
         )
 
         val enabled =
@@ -205,7 +384,7 @@ class EnhancementSettingsTest {
                     true,
                 )
         assertTrue(
-            enabled.isCorePatchEnabled(CorePatchOption.BYPASS_SHARED_USER),
+            enabled.isCorePatchOptionSelected(CorePatchOption.BYPASS_SHARED_USER),
         )
 
         val disabled =
@@ -214,8 +393,27 @@ class EnhancementSettingsTest {
                 false,
             )
         assertFalse(
-            disabled.isCorePatchEnabled(CorePatchOption.BYPASS_SHARED_USER),
+            disabled.isCorePatchOptionSelected(CorePatchOption.BYPASS_SHARED_USER),
         )
+    }
+
+    @Test
+    fun `core patch master switch gates options without losing selections`() {
+        val enabled =
+            EnhancementSettings()
+                .withFeatureEnabled(EnhancementFeature.CORE_PATCH, true)
+                .withCorePatchOption(CorePatchOption.ALLOW_DOWNGRADE, true)
+        assertTrue(enabled.corePatchEnabled)
+        assertTrue(enabled.isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE))
+
+        val disabled = enabled.withFeatureEnabled(EnhancementFeature.CORE_PATCH, false)
+        assertFalse(disabled.corePatchEnabled)
+        assertFalse(disabled.isFeatureEnabled(EnhancementFeature.CORE_PATCH))
+        assertFalse(disabled.isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE))
+        assertTrue(disabled.isCorePatchOptionSelected(CorePatchOption.ALLOW_DOWNGRADE))
+
+        val restored = disabled.withFeatureEnabled(EnhancementFeature.CORE_PATCH, true)
+        assertTrue(restored.isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE))
     }
 
     @Test

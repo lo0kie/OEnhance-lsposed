@@ -30,10 +30,11 @@ class XiaobuMaterialPolicyTest {
     }
 
     @Test
-    fun `smart corners respect master smart and app scope`() {
+    fun `always rounded keeps native corners and smart respects master and app scope`() {
         assertEquals(-1, radius(enabled = false, multiline = true))
         assertEquals(-1, radius(thirdPartyApp = false, multiline = true))
-        assertEquals(0, radius(smartCornersEnabled = false, multiline = true))
+        assertEquals(-1, radius(smartCornersEnabled = false, multiline = true))
+        assertEquals(-1, radius(smartCornersEnabled = false))
     }
 
     @Test

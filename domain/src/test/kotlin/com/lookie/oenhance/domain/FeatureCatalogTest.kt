@@ -23,8 +23,11 @@ class FeatureCatalogTest {
             FeatureDestination.STATUS_BAR_TIME_DISPLAY,
             statusBarSeconds.destination,
         )
-        assertFalse(corePatch.hasInlineSwitch)
+        assertTrue(corePatch.hasInlineSwitch)
         assertEquals(FeatureDestination.CORE_PATCH_PAGE, corePatch.destination)
+        val xiaobuMaterial = definitions.getValue(EnhancementFeature.XIAOBU_MATERIAL)
+        assertFalse(xiaobuMaterial.hasInlineSwitch)
+        assertEquals(FeatureDestination.XIAOBU_MATERIAL_PAGE, xiaobuMaterial.destination)
     }
 
     @Test
@@ -40,8 +43,7 @@ class FeatureCatalogTest {
             FeatureDestination.RECENT_TASK_MANAGEMENT,
             definitions.getValue(EnhancementFeature.SHOW_RECENT_MEMORY_INFO).destination,
         )
-        assertEquals(
-            FeatureDestination.SCREEN_CAPTURE_PAGE,
+        assertNull(
             definitions.getValue(EnhancementFeature.ALLOW_SCREEN_CAPTURE).destination,
         )
         assertNull(
@@ -58,6 +60,8 @@ class FeatureCatalogTest {
                 EnhancementFeature.STATUS_BAR_ICON_SORT to
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S to
+                    setOf(LsposedScope.SYSTEM_UI),
+                EnhancementFeature.HIDE_STATUS_BAR_CARRIER to
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.FORCE_DARK_ALL_APPS to
                     setOf(LsposedScope.SYSTEM_FRAMEWORK, LsposedScope.SETTINGS),
@@ -94,6 +98,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.XIAOBU_KEYBOARD),
                 EnhancementFeature.DARK_SPLASH to
                     setOf(LsposedScope.SYSTEM_UI),
+                EnhancementFeature.DISABLE_APP_BRIGHTNESS to
+                    setOf(LsposedScope.SYSTEM_FRAMEWORK),
             )
         assertEquals(
             expectedScopes,
@@ -113,6 +119,24 @@ class FeatureCatalogTest {
         assertEquals(
             LsposedScope.entries.toSet(),
             definitions.values.flatMap { definition -> definition.requiredScopes }.toSet(),
+        )
+        assertEquals(
+            mapOf(
+                EnhancementFeature.DARK_SPLASH to
+                    com.lookie.oenhance.contract.FeatureDestination.DARK_SPLASH_EXCLUDED_APPS,
+                EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW to
+                    com.lookie.oenhance.contract.FeatureDestination.ALLOW_ALL_APPS_FLOATING_WINDOW_APPS,
+                EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN to
+                    com.lookie.oenhance.contract.FeatureDestination.ALLOW_ALL_APPS_SPLIT_SCREEN_APPS,
+                EnhancementFeature.DISABLE_APP_BRIGHTNESS to
+                    com.lookie.oenhance.contract.FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS,
+            ),
+            listOf(
+                EnhancementFeature.DARK_SPLASH,
+                EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
+                EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
+                EnhancementFeature.DISABLE_APP_BRIGHTNESS,
+            ).associateWith { feature -> definitions.getValue(feature).destination },
         )
     }
 }

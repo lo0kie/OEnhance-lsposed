@@ -1,19 +1,26 @@
 package com.lookie.oenhance.domain
 
 import com.lookie.oenhance.contract.AccentColor
+import com.lookie.oenhance.contract.AppSelection
+import com.lookie.oenhance.contract.AppSelectionKey
+import com.lookie.oenhance.contract.AppSelectionMode
 import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
+import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.PlatformInfo
 import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.contract.XiaobuFontWeightMode
 import kotlinx.coroutines.flow.StateFlow
 
 interface SettingsRepository {
     val settings: StateFlow<EnhancementSettings>
 
     fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean)
+
+    fun setHideCarrierSurfaces(hidden: Set<HideCarrierSurface>)
 
     fun setCorePatchOption(option: CorePatchOption, enabled: Boolean)
 
@@ -24,6 +31,12 @@ interface SettingsRepository {
     fun setXiaobuStyleOpacityPercent(percent: Int)
 
     fun setXiaobuStyleBlurRadiusPx(radiusPx: Int)
+
+    fun setXiaobuFontWeightMode(mode: XiaobuFontWeightMode)
+
+    fun setXiaobuFontWeight(weight: Int)
+
+    fun setNetworkSpeedRefreshIntervalMs(intervalMs: Int)
 
     fun setUiScalePercent(percent: Int)
 
@@ -48,6 +61,18 @@ interface SettingsRepository {
     fun setLanguage(language: AppLanguageMode)
 
     fun setHideModuleFromRecentsEnabled(enabled: Boolean)
+
+    fun setHideModuleLauncherIconEnabled(enabled: Boolean)
+
+    fun setAppSelections(
+        key: AppSelectionKey,
+        selections: Set<AppSelection>,
+    )
+
+    fun setAppSelectionMode(
+        key: AppSelectionKey,
+        mode: AppSelectionMode,
+    )
 
     fun reset()
 }

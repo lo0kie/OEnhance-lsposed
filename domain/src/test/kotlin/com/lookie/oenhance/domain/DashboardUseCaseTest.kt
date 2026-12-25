@@ -2,15 +2,20 @@ package com.lookie.oenhance.domain
 
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
+import com.lookie.oenhance.contract.AppSelection
+import com.lookie.oenhance.contract.AppSelectionKey
+import com.lookie.oenhance.contract.AppSelectionMode
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureAvailability
 import com.lookie.oenhance.contract.FeatureCategory
+import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.PlatformInfo
 import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.contract.XiaobuFontWeightMode
 import com.lookie.oenhance.contract.normalizeFontSizePercent
 import com.lookie.oenhance.contract.normalizeUiScalePercent
 import com.lookie.oenhance.contract.normalizeXiaobuStyleBlurRadiusPx
@@ -51,6 +56,7 @@ class DashboardUseCaseTest {
             setOf(
                 EnhancementFeature.STATUS_BAR_SECONDS,
                 EnhancementFeature.STATUS_BAR_ICON_SORT,
+                EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
@@ -66,7 +72,9 @@ class DashboardUseCaseTest {
                 EnhancementFeature.ALLOW_SCREEN_CAPTURE,
                 EnhancementFeature.FORCE_DARK_ALL_APPS,
                 EnhancementFeature.XIAOBU_MATERIAL,
+                EnhancementFeature.XIAOBU_FONT_WEIGHT,
                 EnhancementFeature.DARK_SPLASH,
+                EnhancementFeature.DISABLE_APP_BRIGHTNESS,
                 EnhancementFeature.ICON_STYLE,
             ),
             features.toSet(),
@@ -217,6 +225,36 @@ class DashboardUseCaseTest {
     }
 
     @Test
+    fun `hide carrier surfaces are applied in one settings mutation`() {
+        val useCase =
+            DashboardUseCase(
+                repository,
+                PlatformInspector { platform },
+                allScopes,
+            )
+
+        useCase.setHideCarrierSurfaces(
+            setOf(
+                HideCarrierSurface.NOTIFICATION_CENTER,
+                HideCarrierSurface.LOCKSCREEN,
+            ),
+        )
+
+        assertTrue(
+            useCase.current().settings
+                .isHideCarrierSurfaceEnabled(HideCarrierSurface.NOTIFICATION_CENTER),
+        )
+        assertFalse(
+            useCase.current().settings
+                .isHideCarrierSurfaceEnabled(HideCarrierSurface.CONTROL_CENTER),
+        )
+        assertTrue(
+            useCase.current().settings
+                .isHideCarrierSurfaceEnabled(HideCarrierSurface.LOCKSCREEN),
+        )
+    }
+
+    @Test
     fun `feature toggles update settings and effective state`() {
         val useCase = DashboardUseCase(repository, PlatformInspector { platform }, allScopes)
 
@@ -299,6 +337,38 @@ class DashboardUseCaseTest {
     }
 
     @Test
+    fun `scope refresh returns and publishes the latest selected packages`() {
+        var selectedScopes = setOf(LsposedScope.SYSTEM_UI)
+        val scopeSource =
+            ModuleScopeSource {
+                ModuleScopeSnapshot(
+                    available = true,
+                    selectedScopes = selectedScopes,
+                )
+            }
+        val useCase =
+            DashboardUseCase(
+                repository,
+                PlatformInspector { platform },
+                scopeSource,
+            )
+
+        assertEquals(
+            setOf("com.android.systemui"),
+            useCase.refreshModuleScope().selectedPackages,
+        )
+
+        selectedScopes = setOf(LsposedScope.SETTINGS, LsposedScope.SYSTEM_UI)
+        val refreshed = useCase.refreshModuleScope()
+
+        assertEquals(
+            setOf("com.android.settings", "com.android.systemui"),
+            refreshed.selectedPackages,
+        )
+        assertEquals(refreshed.selectedPackages, useCase.current().scopePackages)
+    }
+
+    @Test
     fun `core patch options use the core patch feature scopes`() {
         val useCase =
             DashboardUseCase(
@@ -334,6 +404,20 @@ class DashboardUseCaseTest {
         assertFalse(settings.isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE))
         assertTrue(settings.isCorePatchEnabled(CorePatchOption.BYPASS_MIN_SDK))
         assertTrue(settings.allowScreenCaptureEnabled)
+        assertTrue(settings.corePatchEnabled)
+
+        useCase.setFeatureEnabled(EnhancementFeature.CORE_PATCH, false)
+        assertFalse(useCase.current().settings.corePatchEnabled)
+        assertFalse(
+            useCase.current().settings.isCorePatchEnabled(
+                CorePatchOption.BYPASS_MIN_SDK,
+            ),
+        )
+        assertTrue(
+            useCase.current().settings.isCorePatchOptionSelected(
+                CorePatchOption.BYPASS_MIN_SDK,
+            ),
+        )
     }
 
     @Test
@@ -352,6 +436,9 @@ class DashboardUseCaseTest {
         useCase.setCorePatchOption(CorePatchOption.ALLOW_DOWNGRADE, true)
 
         assertEquals(2, useCase.current().enabledFeatureCount)
+
+        useCase.setFeatureEnabled(EnhancementFeature.CORE_PATCH, false)
+        assertEquals(1, useCase.current().enabledFeatureCount)
     }
 
     @Test
@@ -371,6 +458,33 @@ class DashboardUseCaseTest {
         assertEquals(-1, settings.xiaobuStyleOpacityPercent)
         assertEquals(240, settings.xiaobuStyleBlurRadiusPx)
         assertFalse(settings.allowScreenCaptureEnabled)
+    }
+
+    @Test
+    fun `xiaobu font weight toggle and value persist independently`() {
+        val useCase = DashboardUseCase(repository, PlatformInspector { platform }, allScopes)
+
+        assertEquals(
+            FeatureMutationResult.Applied,
+            useCase.setXiaobuFontWeightMode(
+                XiaobuFontWeightMode.KEYBOARD_ONLY,
+            ),
+        )
+        useCase.setXiaobuFontWeight(460)
+
+        val settings = useCase.current().settings
+        assertFalse(settings.xiaobuMaterialEnabled)
+        assertTrue(settings.xiaobuFontWeightEnabled)
+        assertEquals(
+            XiaobuFontWeightMode.KEYBOARD_ONLY,
+            settings.xiaobuFontWeightMode,
+        )
+        assertEquals(500, settings.xiaobuFontWeight)
+
+        useCase.setFeatureEnabled(EnhancementFeature.XIAOBU_MATERIAL, true)
+        useCase.setXiaobuFontWeightMode(XiaobuFontWeightMode.OFF)
+        assertFalse(useCase.current().settings.xiaobuFontWeightEnabled)
+        assertTrue(useCase.current().settings.xiaobuMaterialEnabled)
     }
 
     @Test
@@ -412,6 +526,9 @@ private class FakeSettingsRepository : SettingsRepository {
     override fun setFeatureEnabled(feature: EnhancementFeature, enabled: Boolean) {
         state.value =
             when (feature) {
+                EnhancementFeature.HIDE_STATUS_BAR_CARRIER ->
+                    state.value.copy(hideStatusBarCarrierEnabled = enabled)
+
                 EnhancementFeature.STATUS_BAR_SECONDS ->
                     state.value.copy(statusBarSecondsEnabled = enabled)
 
@@ -462,22 +579,20 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.XIAOBU_MATERIAL ->
                     state.value.copy(xiaobuMaterialEnabled = enabled)
 
+                EnhancementFeature.CORE_PATCH ->
+                    state.value.copy(corePatchEnabled = enabled)
+
                 else -> state.value
             }
     }
 
+    override fun setHideCarrierSurfaces(hidden: Set<HideCarrierSurface>) {
+        state.value = state.value.withHideCarrierSurfaces(hidden)
+    }
+
     override fun setCorePatchOption(option: CorePatchOption, enabled: Boolean) {
         state.value =
-            state.value.copy(
-                corePatchOptions =
-                    state.value.corePatchOptions.toMutableSet().apply {
-                        if (enabled) {
-                            add(option)
-                        } else {
-                            remove(option)
-                        }
-                    }.toSet(),
-            )
+            state.value.withCorePatchOption(option, enabled)
     }
 
     override fun setStatusBarIconOrder(
@@ -534,6 +649,29 @@ private class FakeSettingsRepository : SettingsRepository {
             )
     }
 
+    override fun setXiaobuFontWeightMode(mode: XiaobuFontWeightMode) {
+        state.value = state.value.withXiaobuFontWeightMode(mode)
+    }
+
+    override fun setXiaobuFontWeight(weight: Int) {
+        state.value =
+            state.value.copy(
+                xiaobuFontWeight =
+                    com.lookie.oenhance.contract.normalizeXiaobuFontWeight(
+                        weight,
+                    ),
+            )
+    }
+
+    override fun setNetworkSpeedRefreshIntervalMs(intervalMs: Int) {
+        state.value =
+            state.value.copy(
+                networkSpeedRefreshIntervalMs =
+                    com.lookie.oenhance.contract
+                        .normalizeNetworkSpeedRefreshIntervalMs(intervalMs),
+            )
+    }
+
     override fun setUiScalePercent(percent: Int) {
         state.value =
             state.value.copy(uiScalePercent = normalizeUiScalePercent(percent))
@@ -558,6 +696,24 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override fun setHideModuleFromRecentsEnabled(enabled: Boolean) {
         state.value = state.value.copy(hideModuleFromRecentsEnabled = enabled)
+    }
+
+    override fun setHideModuleLauncherIconEnabled(enabled: Boolean) {
+        state.value = state.value.copy(hideModuleLauncherIconEnabled = enabled)
+    }
+
+    override fun setAppSelections(
+        key: AppSelectionKey,
+        selections: Set<AppSelection>,
+    ) {
+        state.value = state.value.withAppSelections(key, selections)
+    }
+
+    override fun setAppSelectionMode(
+        key: AppSelectionKey,
+        mode: AppSelectionMode,
+    ) {
+        state.value = state.value.withSelectionMode(key, mode)
     }
 
     override fun reset() {

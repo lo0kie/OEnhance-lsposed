@@ -20,6 +20,7 @@ class ScopeRestartContractTest {
                 "com.oplus.appplatform",
                 "com.oplus.screenrecorder",
                 "com.oplus.keyboard",
+                "system",
             ),
             ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES,
         )
@@ -30,7 +31,6 @@ class ScopeRestartContractTest {
         assertEquals(
             setOf(
                 "android",
-                "system",
                 MODULE_PACKAGE,
                 "org.lsposed.manager",
                 "org.lsposed.lspd",
@@ -52,7 +52,7 @@ class ScopeRestartContractTest {
                 .isEmpty(),
         )
         assertEquals(
-            ScopeRestartContract.APP_SCOPE_PACKAGES,
+            ScopeRestartContract.APP_SCOPE_PACKAGES + SYSTEM_FRAMEWORK_SCOPE,
             ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES,
         )
         assertTrue(
@@ -112,5 +112,94 @@ class ScopeRestartContractTest {
     @Test
     fun `empty restart selection stays empty`() {
         assertTrue(ScopeRestartContract.normalizeRestartPackages(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `scoped restart packages require a current LSPosed selection`() {
+        assertEquals(
+            listOf(
+                "com.android.settings",
+                "com.oplus.keyboard",
+            ),
+            ScopeRestartContract.normalizeScopedRestartPackages(
+                requestedPackageNames =
+                    listOf(
+                        "com.android.settings",
+                        "com.oplus.keyboard",
+                        "com.oplus.nas",
+                    ),
+                selectedScopePackages =
+                    setOf(
+                        "com.android.settings",
+                        "com.oplus.keyboard",
+                    ),
+            ),
+        )
+    }
+
+    @Test
+    fun `scoped restart packages exclude protected packages even when selected`() {
+        assertEquals(
+            listOf("system", "com.android.settings"),
+            ScopeRestartContract.normalizeScopedRestartPackages(
+                requestedPackageNames =
+                    listOf(
+                        "android",
+                        "system",
+                        MODULE_PACKAGE,
+                        "org.lsposed.manager",
+                        "com.android.settings",
+                    ),
+                selectedScopePackages =
+                    setOf(
+                        "android",
+                        "system",
+                        MODULE_PACKAGE,
+                        "org.lsposed.manager",
+                        "com.android.settings",
+                    ),
+            ),
+        )
+    }
+
+    @Test
+    fun `scoped restart packages are deduplicated in request order`() {
+        assertEquals(
+            listOf(
+                "com.oplus.keyboard",
+                "com.android.settings",
+            ),
+            ScopeRestartContract.normalizeScopedRestartPackages(
+                requestedPackageNames =
+                    listOf(
+                        "com.oplus.keyboard",
+                        "com.android.settings",
+                        "com.oplus.keyboard",
+                        "com.android.settings",
+                    ),
+                selectedScopePackages =
+                    setOf(
+                        "com.android.settings",
+                        "com.oplus.keyboard",
+                    ),
+            ),
+        )
+    }
+
+    @Test
+    fun `empty scoped restart inputs stay empty`() {
+        assertTrue(
+            ScopeRestartContract.normalizeScopedRestartPackages(
+                requestedPackageNames = emptyList(),
+                selectedScopePackages =
+                    ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES.toSet(),
+            ).isEmpty(),
+        )
+        assertTrue(
+            ScopeRestartContract.normalizeScopedRestartPackages(
+                requestedPackageNames = ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES,
+                selectedScopePackages = emptySet(),
+            ).isEmpty(),
+        )
     }
 }

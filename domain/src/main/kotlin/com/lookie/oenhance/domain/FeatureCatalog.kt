@@ -35,6 +35,12 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
+                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SYSTEM_UI),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.FORCE_DARK_ALL_APPS,
                 category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
                 availability = FeatureAvailability.READY,
@@ -49,7 +55,6 @@ class FeatureCatalog {
                 feature = EnhancementFeature.CORE_PATCH,
                 category = FeatureCategory.INSTALLER_AND_SECURITY,
                 availability = FeatureAvailability.READY,
-                hasInlineSwitch = false,
                 destination = FeatureDestination.CORE_PATCH_PAGE,
                 requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
@@ -69,12 +74,14 @@ class FeatureCatalog {
                 feature = EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
                 category = FeatureCategory.MULTITASKING,
                 availability = FeatureAvailability.READY,
+                destination = FeatureDestination.ALLOW_ALL_APPS_FLOATING_WINDOW_APPS,
                 requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
                 category = FeatureCategory.MULTITASKING,
                 availability = FeatureAvailability.READY,
+                destination = FeatureDestination.ALLOW_ALL_APPS_SPLIT_SCREEN_APPS,
                 requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
             FeatureDefinition(
@@ -126,7 +133,6 @@ class FeatureCatalog {
                 feature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
                 category = FeatureCategory.INSTALLER_AND_SECURITY,
                 availability = FeatureAvailability.READY,
-                destination = FeatureDestination.SCREEN_CAPTURE_PAGE,
                 requiredScopes =
                     setOf(
                         LsposedScope.SYSTEM_FRAMEWORK,
@@ -140,14 +146,29 @@ class FeatureCatalog {
                 feature = EnhancementFeature.XIAOBU_MATERIAL,
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,
+                hasInlineSwitch = false,
                 destination = FeatureDestination.XIAOBU_MATERIAL_PAGE,
+                requiredScopes = setOf(LsposedScope.XIAOBU_KEYBOARD),
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.XIAOBU_FONT_WEIGHT,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                availability = FeatureAvailability.PLANNED,
                 requiredScopes = setOf(LsposedScope.XIAOBU_KEYBOARD),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.DARK_SPLASH,
                 category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
                 availability = FeatureAvailability.READY,
+                destination = FeatureDestination.DARK_SPLASH_EXCLUDED_APPS,
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.DISABLE_APP_BRIGHTNESS,
+                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                availability = FeatureAvailability.READY,
+                destination = FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS,
+                requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.ICON_STYLE,

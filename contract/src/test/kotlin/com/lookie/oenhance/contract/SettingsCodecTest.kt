@@ -40,6 +40,10 @@ class SettingsCodecTest {
             EnhancementSettings(
                 statusBarSecondsEnabled = true,
                 statusBarIconSortEnabled = true,
+                hideStatusBarCarrierEnabled = true,
+                hideCarrierNotificationCenterEnabled = false,
+                hideCarrierControlCenterEnabled = true,
+                hideCarrierLockscreenEnabled = false,
                 statusBarIconOrder = listOf("wifi", "mobile", "battery"),
                 statusBarIconHiddenSlots = setOf("battery"),
                 statusBarIconOnlyVisibleEnabled = true,
@@ -52,6 +56,8 @@ class SettingsCodecTest {
                         CorePatchOption.USE_PREVIOUS_SIGNATURES,
                     ),
                 xiaobuMaterialEnabled = true,
+                xiaobuFontWeightMode = XiaobuFontWeightMode.KEYBOARD_ONLY,
+                xiaobuFontWeight = 500,
                 xiaobuStyleOpacityPercent = 137,
                 xiaobuStyleBlurRadiusPx = 240,
                 uiScalePercent = 137,
@@ -59,6 +65,19 @@ class SettingsCodecTest {
                 accentColor = AccentColor.GREEN,
                 language = AppLanguageMode.ZH_CN,
                 hideModuleFromRecentsEnabled = true,
+                hideModuleLauncherIconEnabled = true,
+                darkSplashExcludedApps =
+                    setOf(
+                        AppSelection("com.tencent.mm"),
+                        AppSelection("com.tencent.mm", 999),
+                    ),
+                allowAllAppsFloatingWindowApps =
+                    setOf(AppSelection("com.ss.android.ugc.aweme")),
+                allowAllAppsSplitScreenApps =
+                    setOf(
+                        AppSelection("com.teslacoilsw.launcher"),
+                        AppSelection("com.tencent.mobileqq", 999),
+                    ),
                 revision = 9,
             )
 
@@ -76,6 +95,140 @@ class SettingsCodecTest {
         assertEquals(original.normalized(), decoded)
         assertEquals(135, decoded.uiScalePercent)
         assertEquals(110, decoded.fontSizePercent)
+        assertEquals(500, decoded.xiaobuFontWeight)
+        assertEquals(
+            setOf(
+                AppSelection("com.tencent.mm"),
+                AppSelection("com.tencent.mm", 999),
+            ),
+            decoded.darkSplashExcludedApps,
+        )
+        assertEquals(
+            setOf(AppSelection("com.ss.android.ugc.aweme")),
+            decoded.allowAllAppsFloatingWindowApps,
+        )
+        assertEquals(
+            setOf(
+                AppSelection("com.teslacoilsw.launcher"),
+                AppSelection("com.tencent.mobileqq", 999),
+            ),
+            decoded.allowAllAppsSplitScreenApps,
+        )
+    }
+
+    @Test
+    fun `schema 26 ignores per app floating window and split screen lists`() {
+        val decoded =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to 26),
+                    strings =
+                        mapOf(
+                            KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_APPS to "0:com.example.app",
+                            KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_APPS to "0:com.example.app",
+                        ),
+                ),
+            )
+
+        assertTrue(decoded.allowAllAppsFloatingWindowApps.isEmpty())
+        assertTrue(decoded.allowAllAppsSplitScreenApps.isEmpty())
+    }
+
+    @Test
+    fun `carrier locations default to none selected`() {
+        val fresh = SettingsCodec.decode(TestSettingsSource())
+        assertFalse(fresh.hideStatusBarCarrierEnabled)
+        assertFalse(fresh.hideCarrierNotificationCenterEnabled)
+        assertFalse(fresh.hideCarrierControlCenterEnabled)
+        assertFalse(fresh.hideCarrierLockscreenEnabled)
+
+        val previousSchema =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to 31),
+                    booleans =
+                        mapOf(
+                            KEY_HIDE_STATUS_BAR_CARRIER_ENABLED to true,
+                            KEY_HIDE_CARRIER_NOTIFICATION_CENTER_ENABLED to true,
+                            KEY_HIDE_CARRIER_CONTROL_CENTER_ENABLED to true,
+                            KEY_HIDE_CARRIER_LOCKSCREEN_ENABLED to true,
+                        ),
+                ),
+            )
+        assertFalse(previousSchema.hideStatusBarCarrierEnabled)
+        assertFalse(previousSchema.hideCarrierNotificationCenterEnabled)
+        assertFalse(previousSchema.hideCarrierControlCenterEnabled)
+        assertFalse(previousSchema.hideCarrierLockscreenEnabled)
+    }
+
+    @Test
+    fun `schema 28 ignores xiaobu font weight settings`() {
+        val decoded =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to 28),
+                    booleans = mapOf(KEY_XIAOBU_FONT_WEIGHT_ENABLED to true),
+                    strings = mapOf(KEY_XIAOBU_FONT_WEIGHT to "300"),
+                ),
+            )
+
+        assertFalse(decoded.xiaobuFontWeightEnabled)
+        assertEquals(XIAOBU_FONT_WEIGHT_DEFAULT, decoded.xiaobuFontWeight)
+    }
+
+    @Test
+    fun `schema 33 migrates xiaobu font weight switch to candidates mode`() {
+        val decoded =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to 33),
+                    booleans = mapOf(KEY_XIAOBU_FONT_WEIGHT_ENABLED to true),
+                ),
+            )
+
+        assertEquals(
+            XiaobuFontWeightMode.KEYBOARD_AND_CANDIDATES,
+            decoded.xiaobuFontWeightMode,
+        )
+    }
+
+    @Test
+    fun `network speed refresh interval defaults for old schema and round trips on current`() {
+        val previous =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints =
+                        mapOf(
+                            KEY_SCHEMA_VERSION to 32,
+                            KEY_NETWORK_SPEED_REFRESH_INTERVAL_MS to 2500,
+                        ),
+                ),
+            )
+        assertEquals(NETWORK_SPEED_REFRESH_INTERVAL_DEFAULT_MS, previous.networkSpeedRefreshIntervalMs)
+
+        val encoded =
+            SettingsCodec.encode(
+                EnhancementSettings(
+                    networkSpeedRefresh1sEnabled = true,
+                    networkSpeedRefreshIntervalMs = 2400,
+                ),
+            )
+        val decoded =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    booleans = encoded.booleans,
+                    ints = encoded.ints,
+                    longs = encoded.longs,
+                    strings = encoded.strings,
+                ),
+            )
+        assertTrue(decoded.networkSpeedRefresh1sEnabled)
+        assertEquals(2400, decoded.networkSpeedRefreshIntervalMs)
+        assertEquals(
+            2400,
+            SettingsCodec.encodeForHooks(decoded)
+                .ints[KEY_NETWORK_SPEED_REFRESH_INTERVAL_MS],
+        )
     }
 
     @Test
@@ -100,6 +253,67 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `core patch defaults to minimal effective option`() {
+        val defaults = EnhancementSettings()
+
+        assertFalse(defaults.corePatchEnabled)
+        assertEquals(
+            setOf(CorePatchOption.ALLOW_DOWNGRADE),
+            defaults.corePatchOptions,
+        )
+        assertTrue(
+            defaults.copy(corePatchEnabled = true)
+                .isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE),
+        )
+    }
+
+    @Test
+    fun `legacy empty core patch selection migrates to minimal default`() {
+        val decoded =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to 34),
+                    booleans = mapOf(KEY_CORE_PATCH_ENABLED to true),
+                ),
+            )
+
+        assertTrue(decoded.corePatchEnabled)
+        assertEquals(
+            setOf(CorePatchOption.ALLOW_DOWNGRADE),
+            decoded.corePatchOptions,
+        )
+        assertTrue(
+            decoded.isCorePatchEnabled(CorePatchOption.ALLOW_DOWNGRADE),
+        )
+    }
+
+    @Test
+    fun `explicit core patch selections are preserved during migration`() {
+        val legacyWithSelection =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to 34),
+                    booleans =
+                        mapOf(
+                            CorePatchOption.BYPASS_MIN_SDK.preferenceKey to true,
+                        ),
+                ),
+            )
+        assertEquals(
+            setOf(CorePatchOption.BYPASS_MIN_SDK),
+            legacyWithSelection.corePatchOptions,
+        )
+
+        val explicitlyCleared =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to CURRENT_SCHEMA_VERSION),
+                ),
+            )
+        assertTrue(explicitlyCleared.corePatchOptions.isEmpty())
+    }
+
+    @Test
     fun `hook wire payload excludes module only appearance settings`() {
         val encoded =
             SettingsCodec.encodeForHooks(
@@ -115,16 +329,39 @@ class SettingsCodecTest {
             setOf(
                 KEY_STATUS_BAR_ICON_ORDER,
                 KEY_STATUS_BAR_ICON_HIDDEN,
+                KEY_DARK_SPLASH_EXCLUDED_APPS,
+                KEY_DARK_SPLASH_APPS,
+                KEY_DARK_SPLASH_SELECTION_MODE,
+                KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_SELECTION_MODE,
+                KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_SELECTION_MODE,
+                KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_APPS,
+                KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_APPS,
+                KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE,
+                KEY_DISABLE_APP_BRIGHTNESS_APPS,
+                KEY_XIAOBU_FONT_WEIGHT_MODE,
             ),
             encoded.strings.keys,
         )
         assertFalse(KEY_UI_SCALE_PERCENT in encoded.ints)
         assertFalse(KEY_HIDE_MODULE_FROM_RECENTS_ENABLED in encoded.booleans)
+        assertFalse(KEY_HIDE_MODULE_LAUNCHER_ICON_ENABLED in encoded.booleans)
         assertFalse(KEY_STATUS_BAR_ICON_ONLY_VISIBLE_ENABLED in encoded.booleans)
         assertTrue(KEY_XIAOBU_STYLE_OPACITY_PERCENT in encoded.ints)
         assertEquals(
             true,
             encoded.booleans[KEY_ALLOW_SCREEN_CAPTURE_ENABLED],
+        )
+        assertEquals(
+            false,
+            encoded.booleans[KEY_HIDE_CARRIER_NOTIFICATION_CENTER_ENABLED],
+        )
+        assertEquals(
+            false,
+            encoded.booleans[KEY_HIDE_CARRIER_CONTROL_CENTER_ENABLED],
+        )
+        assertEquals(
+            false,
+            encoded.booleans[KEY_HIDE_CARRIER_LOCKSCREEN_ENABLED],
         )
     }
 

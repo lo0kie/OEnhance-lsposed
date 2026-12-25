@@ -10,10 +10,22 @@ const val KEY_STATUS_BAR_ICON_MOVED = "status_bar_icon_moved"
 const val KEY_STATUS_BAR_ICON_HIDDEN = "status_bar_icon_hidden"
 const val KEY_STATUS_BAR_ICON_ONLY_VISIBLE_ENABLED =
     "status_bar_icon_only_visible_enabled"
+const val KEY_HIDE_STATUS_BAR_CARRIER_ENABLED = "hide_status_bar_carrier_enabled"
+const val KEY_HIDE_CARRIER_NOTIFICATION_CENTER_ENABLED =
+    "hide_carrier_notification_center_enabled"
+const val KEY_HIDE_CARRIER_CONTROL_CENTER_ENABLED =
+    "hide_carrier_control_center_enabled"
+const val KEY_HIDE_CARRIER_LOCKSCREEN_ENABLED =
+    "hide_carrier_lockscreen_enabled"
 const val KEY_SKIP_INSTALLER_SCAN_ENABLED = "skip_installer_scan_enabled"
 const val KEY_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_ENABLED =
     "remove_installer_downgrade_restriction_enabled"
 const val KEY_NETWORK_SPEED_REFRESH_1S_ENABLED = "network_speed_refresh_1s_enabled"
+const val KEY_NETWORK_SPEED_REFRESH_INTERVAL_MS = "network_speed_refresh_interval_ms"
+const val NETWORK_SPEED_REFRESH_INTERVAL_MIN_MS = 500
+const val NETWORK_SPEED_REFRESH_INTERVAL_MAX_MS = 5000
+const val NETWORK_SPEED_REFRESH_INTERVAL_STEP_MS = 100
+const val NETWORK_SPEED_REFRESH_INTERVAL_DEFAULT_MS = 1000
 const val KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED =
     "remove_hearing_safety_reminder_enabled"
 const val KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED = "remove_vpn_network_warning_enabled"
@@ -29,19 +41,38 @@ const val KEY_RECENT_APP_ICON_DETAILS_ENABLED = "recent_app_icon_details_enabled
 const val KEY_ALLOW_SCREEN_CAPTURE_ENABLED = "allow_screen_capture_enabled"
 const val KEY_FORCE_DARK_ALL_APPS_ENABLED = "force_dark_all_apps_enabled"
 const val KEY_DARK_SPLASH_ENABLED = "dark_splash_enabled"
+const val KEY_CORE_PATCH_ENABLED = "core_patch_enabled"
 const val KEY_XIAOBU_MATERIAL_ENABLED = "xiaobu_material_enabled"
 const val KEY_XIAOBU_SMART_CORNERS_ENABLED = "xiaobu_smart_corners_enabled"
 const val KEY_XIAOBU_CUSTOM_STYLE_ENABLED = "xiaobu_custom_style_enabled"
 const val KEY_XIAOBU_STYLE_OPACITY_PERCENT = "xiaobu_style_opacity_percent"
 const val KEY_XIAOBU_STYLE_BLUR_RADIUS_PX = "xiaobu_style_blur_radius_px"
+const val KEY_XIAOBU_FONT_WEIGHT_ENABLED = "xiaobu_font_weight_enabled"
+const val KEY_XIAOBU_FONT_WEIGHT_MODE = "xiaobu_font_weight_mode"
+const val KEY_XIAOBU_FONT_WEIGHT = "xiaobu_font_weight"
 const val KEY_UI_SCALE_PERCENT = "ui_scale_percent"
 const val KEY_FONT_SIZE_PERCENT = "font_size_percent"
 const val KEY_THEME_MODE = "theme_mode"
 const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
 const val KEY_HIDE_MODULE_FROM_RECENTS_ENABLED = "hide_module_from_recents_enabled"
+const val KEY_HIDE_MODULE_LAUNCHER_ICON_ENABLED = "hide_module_launcher_icon_enabled"
+const val KEY_DARK_SPLASH_EXCLUDED_APPS = "dark_splash_excluded_apps"
+const val KEY_DARK_SPLASH_APPS = "dark_splash_apps"
+const val KEY_DARK_SPLASH_SELECTION_MODE = "dark_splash_selection_mode"
+const val KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_APPS =
+    "allow_all_apps_floating_window_apps"
+const val KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_SELECTION_MODE =
+    "allow_all_apps_floating_window_selection_mode"
+const val KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_APPS = "allow_all_apps_split_screen_apps"
+const val KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_SELECTION_MODE =
+    "allow_all_apps_split_screen_selection_mode"
+const val KEY_DISABLE_APP_BRIGHTNESS_ENABLED = "disable_app_brightness_enabled"
+const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
+const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
+    "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 23
+const val CURRENT_SCHEMA_VERSION = 36
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(
@@ -142,6 +173,10 @@ const val XIAOBU_STYLE_OPACITY_STEP_PERCENT = 5
 const val XIAOBU_STYLE_BLUR_MIN_PX = 0
 const val XIAOBU_STYLE_BLUR_MAX_PX = 300
 const val XIAOBU_STYLE_BLUR_STEP_PX = 10
+const val XIAOBU_FONT_WEIGHT_MIN = 100
+const val XIAOBU_FONT_WEIGHT_MAX = 900
+const val XIAOBU_FONT_WEIGHT_STEP = 100
+const val XIAOBU_FONT_WEIGHT_DEFAULT = 400
 
 const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 const val LAUNCHER_PACKAGE = "com.android.launcher"
@@ -155,3 +190,4 @@ const val OPLUS_SCREEN_RECORDER_PACKAGE = "com.oplus.screenrecorder"
 const val XIAOBU_KEYBOARD_PACKAGE = "com.oplus.keyboard"
 const val SYSTEM_FRAMEWORK_SCOPE = "system"
 const val SYSTEM_FRAMEWORK_PACKAGE = "android"
+const val SETTINGS_UPDATED_ACTION = "com.lookie.oenhance.action.SETTINGS_UPDATED"
