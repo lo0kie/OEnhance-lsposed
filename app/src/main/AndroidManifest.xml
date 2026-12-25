@@ -5,6 +5,7 @@
     <uses-permission android:name="oplus.permission.settings.CHECK_LAUNCH_FOR_EXPORT" />
     <uses-permission android:name="oplus.permission.settings.LAUNCH_FOR_EXPORT" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" />
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />

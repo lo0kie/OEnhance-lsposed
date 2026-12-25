@@ -1,14 +1,20 @@
 package com.lookie.oenhance.ui
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.os.UserManager
+import android.provider.Settings
 import android.util.LruCache
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,6 +48,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lookie.oenhance.contract.AppPickerNameOrder
 import com.lookie.oenhance.contract.AppSelection
 import com.lookie.oenhance.contract.AppSelectionKey
@@ -110,6 +120,26 @@ fun AppPickerScreen(
 ) {
     val context = LocalContext.current
     val loader = remember(context) { AppPickerLoader(context.applicationContext) }
+    var canReadAppList by remember { mutableStateOf(hasAppListPermission(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    canReadAppList = hasAppListPermission(context)
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val readAppListPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            canReadAppList = granted || hasAppListPermission(context)
+        }
+    val appDetailsLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            canReadAppList = hasAppListPermission(context)
+        }
     var allApps by remember { mutableStateOf(emptyList<AppPickerItem>()) }
     var hasLoaded by remember { mutableStateOf(false) }
     var selectedSnapshot by remember { mutableStateOf(selected) }
@@ -126,7 +156,13 @@ fun AppPickerScreen(
     val scrollBehavior = COUIScrollBehavior()
     val latestSelected by rememberUpdatedState(selected)
 
-    LaunchedEffect(loader, selectionKey, refreshKey) {
+    LaunchedEffect(Unit) {
+        if (!canReadAppList) {
+            readAppListPermissionLauncher.launch(READ_APPS_PERMISSION)
+        }
+    }
+    LaunchedEffect(loader, selectionKey, refreshKey, canReadAppList) {
+        if (!canReadAppList) return@LaunchedEffect
         try {
             val loaded = withContext(Dispatchers.IO) { loader.load() }
             val snapshot = latestSelected
@@ -276,6 +312,25 @@ fun AppPickerScreen(
             )
         },
     ) { paddingValues, _ ->
+        if (!canReadAppList) {
+            EmptyState(
+                title = I18n.get(Strings.UI_APP_PICKER_PERMISSION_TITLE),
+                subtitle = I18n.get(Strings.UI_APP_PICKER_PERMISSION_SUMMARY),
+                actionText = I18n.get(Strings.UI_APP_PICKER_PERMISSION_ACTION),
+                onActionClick = {
+                    appDetailsLauncher.launch(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.parse("package:${context.packageName}")
+                        },
+                    )
+                },
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+            )
+            return@OEnhancePageScaffold
+        }
         if (!hasLoaded) {
             Box(
                 modifier =
@@ -513,6 +568,19 @@ private fun AppPickerRow(
             style = COUITheme.textStyles.bodyS,
             color = COUITheme.colorScheme.labelSecondary,
         )
+    }
+}
+
+private const val READ_APPS_PERMISSION = "com.android.permission.GET_INSTALLED_APPS"
+
+private fun hasAppListPermission(context: Context): Boolean {
+    val hasOplusPermission =
+        runCatching { context.packageManager.getPermissionInfo(READ_APPS_PERMISSION, 0) }.isSuccess
+    return if (hasOplusPermission) {
+        context.checkSelfPermission(READ_APPS_PERMISSION) == PackageManager.PERMISSION_GRANTED
+    } else {
+        context.checkSelfPermission(Manifest.permission.QUERY_ALL_PACKAGES) ==
+            PackageManager.PERMISSION_GRANTED
     }
 }
 
