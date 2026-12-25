@@ -8,8 +8,10 @@ import com.lookie.oenhance.inject.HostReflection
 import com.lookie.oenhance.inject.OEnhanceHooker
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
+import com.lookie.oenhance.inject.FeatureSpec
 
 internal class InstallerDowngradeHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION)
     private val feature = EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION
     private val applied = AtomicBoolean(false)
     private val failureLogged = AtomicBoolean(false)
@@ -84,7 +86,7 @@ internal class InstallerDowngradeHook : OEnhanceHooker() {
 
     private fun isEnabled(): Boolean =
         try {
-            reader.isEffective(feature)
+            session.isEffective(feature)
         } catch (error: Throwable) {
             if (failureLogged.compareAndSet(false, true)) {
                 OEnhanceLog.w("读取安装器降级限制开关失败，保留原生行为", error)

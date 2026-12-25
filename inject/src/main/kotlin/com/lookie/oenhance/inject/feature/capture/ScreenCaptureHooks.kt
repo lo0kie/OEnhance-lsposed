@@ -14,20 +14,24 @@ import com.lookie.oenhance.inject.OEnhanceHooker
 import java.lang.reflect.Method
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
+import com.lookie.oenhance.inject.FeatureSpec
 
 internal class ScreenCaptureSystemServerHook(
     private val platform: CapturePlatformProfile =
         CapturePlatformProfile.current(),
 ) : OEnhanceHooker() {
-    private val gate =
-        CachedBooleanSetting(SETTING_TTL_MILLIS) {
-            reader.isAllowScreenCaptureEnabled()
-        }
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.ALLOW_SCREEN_CAPTURE)
+    @Volatile private var settingsAllowScreenCapture: Boolean = false
+
+    override fun onSettingsChanged(previous: com.lookie.oenhance.contract.EnhancementSettings?, current: com.lookie.oenhance.contract.EnhancementSettings) {
+        settingsAllowScreenCapture = current.allowScreenCaptureEnabled
+    }
+
+    private fun captureAllowed(): Boolean = settingsAllowScreenCapture && session.isAllowScreenCaptureEnabled()
     private val applied = AtomicBoolean(false)
     private val failures = AtomicBoolean(false)
 
     override fun onHookHost() {
-        gate.invalidate()
         val loader = hostLoader
         deoptimizeSecurityCallers(loader)
         installWindowStateHook(loader)
@@ -41,17 +45,7 @@ internal class ScreenCaptureSystemServerHook(
     }
 
     override fun restoreNativeState() {
-        gate.invalidate()
         OEnhanceLog.i("系统框架已注销截屏录屏 Hook 并恢复原生限制")
-    }
-
-    override fun onSettingsChanged(
-        previous: com.lookie.oenhance.contract.EnhancementSettings?,
-        current: com.lookie.oenhance.contract.EnhancementSettings,
-    ) {
-        if (previous?.allowScreenCaptureEnabled != current.allowScreenCaptureEnabled) {
-            gate.invalidate()
-        }
     }
 
     private fun deoptimizeSecurityCallers(loader: ClassLoader) {
@@ -117,7 +111,7 @@ internal class ScreenCaptureSystemServerHook(
             "WindowState.isSecureLocked",
             method,
         ) { param ->
-            if (!gate.value()) {
+            if (!captureAllowed()) {
                 param.callOriginal()
             } else {
                 logApplied("WindowState.isSecureLocked")
@@ -141,7 +135,7 @@ internal class ScreenCaptureSystemServerHook(
                     "ActivityTaskManagerService.registerScreenCaptureObserver",
                     method,
                 ) { param ->
-                    if (!gate.value()) {
+                    if (!captureAllowed()) {
                         param.callOriginal()
                     } else {
                         logApplied("registerScreenCaptureObserver")
@@ -166,7 +160,7 @@ internal class ScreenCaptureSystemServerHook(
                     "WindowManagerService.registerScreenRecordingCallback",
                     method,
                 ) { param ->
-                    if (!gate.value()) {
+                    if (!captureAllowed()) {
                         param.callOriginal()
                     } else {
                         logApplied("registerScreenRecordingCallback")
@@ -202,7 +196,7 @@ internal class ScreenCaptureSystemServerHook(
                 "${type.simpleName}.containsSecureLayers",
                 method,
             ) { param ->
-                if (!gate.value()) {
+                if (!captureAllowed()) {
                     param.callOriginal()
                 } else {
                     logApplied("containsSecureLayers")
@@ -225,7 +219,7 @@ internal class ScreenCaptureSystemServerHook(
                         "OplusLongshotMainWindow.hasSecure",
                         method,
                     ) { param ->
-                        if (!gate.value()) {
+                        if (!captureAllowed()) {
                             param.callOriginal()
                         } else {
                             logApplied("OplusLongshotMainWindow.hasSecure")
@@ -246,7 +240,7 @@ internal class ScreenCaptureSystemServerHook(
             }
         methods.forEach { method ->
             install("$className.${method.name}", method) { param ->
-                if (gate.value()) {
+                if (captureAllowed()) {
                     param.args.firstOrNull()?.let { captureArgs ->
                         applyCapturePolicy(captureArgs)
                     }
@@ -268,7 +262,7 @@ internal class ScreenCaptureSystemServerHook(
                     candidate.parameterTypes[0] == Int::class.javaPrimitiveType
                 } ?: return@forEach
             install("$className.setSecureContentPolicy", method) { param ->
-                if (gate.value() && (param.args.getOrNull(0) as? Int) != CAPTURE_POLICY) {
+                if (captureAllowed() && (param.args.getOrNull(0) as? Int) != CAPTURE_POLICY) {
                     param.args[0] = CAPTURE_POLICY
                     logApplied("setSecureContentPolicy")
                 }
@@ -292,7 +286,7 @@ internal class ScreenCaptureSystemServerHook(
                     "SurfaceControl.Transaction.setSkipScreenshot(server)",
                     method,
                 ) { param ->
-                    if (gate.value()) {
+                    if (captureAllowed()) {
                         param.args[1] = false
                     }
                     param.callOriginal()
@@ -331,7 +325,7 @@ internal class ScreenCaptureSystemServerHook(
                     install("$displayControllerLabel.$methodName", method) { param ->
                         val uniqueId = param.args.getOrNull(0) as? String
                         if (
-                            gate.value() &&
+                            captureAllowed() &&
                                 !isCastDisplay(uniqueId, null) &&
                                 !secureDisplayDisabledByProperty() &&
                                 !isLegacyInternalVirtualDisplayCaller(
@@ -370,7 +364,7 @@ internal class ScreenCaptureSystemServerHook(
                         "$className.createVirtualDisplayLocked",
                         method,
                     ) { param ->
-                        if (gate.value()) {
+                        if (captureAllowed()) {
                             applySecureVirtualDisplayFlag(param.args, layout)
                         }
                         param.callOriginal()
@@ -441,7 +435,7 @@ internal class ScreenCaptureSystemServerHook(
             } ?: return
         install("ActivityManagerService.checkPermission", method) { param ->
             if (
-                gate.value() &&
+                captureAllowed() &&
                     param.args.getOrNull(0) == "android.permission.CAPTURE_BLACKOUT_CONTENT"
             ) {
                 param.args[0] = "android.permission.READ_FRAME_BUFFER"
@@ -600,7 +594,6 @@ internal class ScreenCaptureSystemServerHook(
     }
 
     private companion object {
-        const val SETTING_TTL_MILLIS = 250L
         const val CAPTURE_POLICY = 1
         const val LAMBDA_SCAN_LIMIT = 20
         const val PROP_DISABLE_SECURE_DISPLAY =
@@ -636,15 +629,33 @@ internal class ScreenCaptureClientHook(
     private val platform: CapturePlatformProfile =
         CapturePlatformProfile.current(),
 ) : OEnhanceHooker() {
-    private val gate =
-        CachedBooleanSetting(SETTING_TTL_MILLIS) {
-            reader.isAllowScreenCaptureEnabled()
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.ALLOW_SCREEN_CAPTURE)
+    @Volatile private var settingsAllowScreenCapture: Boolean = false
+
+    override fun onSettingsChanged(previous: com.lookie.oenhance.contract.EnhancementSettings?, current: com.lookie.oenhance.contract.EnhancementSettings) {
+        settingsAllowScreenCapture = current.allowScreenCaptureEnabled
+        if (!current.allowScreenCaptureEnabled) restoreStrippedWindowFlags()
+    }
+
+    private fun restoreStrippedWindowFlags() {
+        val windows = synchronized(strippedWindows) { strippedWindows.toList().also { strippedWindows.clear() } }
+        windows.forEach { window ->
+            try {
+                window.javaClass.getMethod("addFlags", Int::class.javaPrimitiveType)
+                    .invoke(window, FLAG_SECURE)
+            } catch (_: Throwable) {}
         }
+    }
+
+    private fun captureAllowed(): Boolean = settingsAllowScreenCapture && session.isAllowScreenCaptureEnabled()
+    private val strippedWindows =
+        java.util.Collections.synchronizedSet(
+            java.util.Collections.newSetFromMap(java.util.WeakHashMap<Any, Boolean>()),
+        )
     private val applied = AtomicBoolean(false)
     private val failures = AtomicBoolean(false)
 
     override fun onHookHost() {
-        gate.invalidate()
         val loader = hostLoader
         when (packageName) {
             OPLUS_SCREENSHOT_PACKAGE -> {
@@ -674,17 +685,7 @@ internal class ScreenCaptureClientHook(
     }
 
     override fun restoreNativeState() {
-        gate.invalidate()
         OEnhanceLog.i("当前应用已注销截屏录屏 Hook 并恢复原生限制")
-    }
-
-    override fun onSettingsChanged(
-        previous: com.lookie.oenhance.contract.EnhancementSettings?,
-        current: com.lookie.oenhance.contract.EnhancementSettings,
-    ) {
-        if (previous?.allowScreenCaptureEnabled != current.allowScreenCaptureEnabled) {
-            gate.invalidate()
-        }
     }
 
     private fun installGenericApplicationHooks(loader: ClassLoader) {
@@ -697,8 +698,9 @@ internal class ScreenCaptureClientHook(
                 }
                 .forEach { method ->
                     install("Window.addFlags", method) { param ->
-                        if (gate.value()) {
+                        if (captureAllowed()) {
                             val flags = param.args[0] as Int
+                            if (flags and FLAG_SECURE != 0) strippedWindows.add(param.instance)
                             param.args[0] = flags and FLAG_SECURE.inv()
                         }
                         param.callOriginal()
@@ -713,10 +715,11 @@ internal class ScreenCaptureClientHook(
                 }
                 .forEach { method ->
                     install("Window.setFlags", method) { param ->
-                        if (gate.value()) {
+                        if (captureAllowed()) {
                             val flags = param.args[0] as Int
                             val mask = param.args[1] as Int
                             if (mask and FLAG_SECURE != 0) {
+                                strippedWindows.add(param.instance)
                                 param.args[0] =
                                     flags and FLAG_SECURE.inv()
                                 param.args[1] = mask or FLAG_SECURE
@@ -738,7 +741,7 @@ internal class ScreenCaptureClientHook(
                 }
             if (method != null) {
                 install("SurfaceControl.Builder.setSecure", method) { param ->
-                    if (gate.value()) {
+                    if (captureAllowed()) {
                         param.args[0] = false
                     }
                     param.callOriginal()
@@ -755,7 +758,7 @@ internal class ScreenCaptureClientHook(
                 }
                 .forEach { method ->
                     install("SurfaceControl.Transaction.setSecure", method) { param ->
-                        if (gate.value()) {
+                        if (captureAllowed()) {
                             param.args[1] = false
                         }
                         param.callOriginal()
@@ -772,7 +775,7 @@ internal class ScreenCaptureClientHook(
                         "SurfaceControl.Transaction.setSkipScreenshot",
                         method,
                     ) { param ->
-                        if (gate.value()) {
+                        if (captureAllowed()) {
                             param.args[1] = false
                         }
                         param.callOriginal()
@@ -791,7 +794,7 @@ internal class ScreenCaptureClientHook(
                 }
             if (method != null) {
                 install("SurfaceView.setSecure", method) { param ->
-                    if (gate.value()) {
+                    if (captureAllowed()) {
                         param.args[0] = false
                     }
                     param.callOriginal()
@@ -810,7 +813,7 @@ internal class ScreenCaptureClientHook(
                 }
             if (method != null) {
                 install("Activity.setRecentsScreenshotEnabled", method) { param ->
-                    if (gate.value()) {
+                    if (captureAllowed()) {
                         param.args[0] = true
                     }
                     param.callOriginal()
@@ -834,7 +837,7 @@ internal class ScreenCaptureClientHook(
                 }
             if (method != null) {
                 install("OplusScreenCapture.Builder.setUid", method) { param ->
-                    if (gate.value()) {
+                    if (captureAllowed()) {
                         param.args[0] = -1L
                     }
                     param.callOriginal()
@@ -868,7 +871,7 @@ internal class ScreenCaptureClientHook(
                 }
             if (method != null) {
                 install("${type.simpleName}.containsSecureLayers", method) { param ->
-                    if (!gate.value()) {
+                    if (!captureAllowed()) {
                         param.callOriginal()
                     } else {
                         logApplied("containsSecureLayers")
@@ -889,7 +892,7 @@ internal class ScreenCaptureClientHook(
             }
             .forEach { method ->
                 install("$className.${method.name}", method) { param ->
-                    if (gate.value()) {
+                    if (captureAllowed()) {
                         param.args.firstOrNull()?.let(::applyCapturePolicy)
                     }
                     param.callOriginal()
@@ -910,7 +913,7 @@ internal class ScreenCaptureClientHook(
                         val listenerName =
                             param.args.getOrNull(0)?.javaClass?.name
                         if (
-                            gate.value() &&
+                            captureAllowed() &&
                                 tag == "com.oplus.screenrecordersecure" &&
                                 listenerName?.startsWith(
                                     "com.oplus.screenrecorder.",
@@ -986,38 +989,7 @@ internal class ScreenCaptureClientHook(
             .getOrNull()
 
     private companion object {
-        const val SETTING_TTL_MILLIS = 250L
         const val FLAG_SECURE = 0x00002000
         const val CAPTURE_POLICY = 1
-    }
-}
-
-private class CachedBooleanSetting(
-    private val ttlMillis: Long,
-    private val load: () -> Boolean,
-) {
-    @Volatile private var checkedAt = 0L
-    @Volatile private var cached = false
-
-    fun value(): Boolean {
-        val now = SystemClock.elapsedRealtime()
-        if (checkedAt != 0L && now - checkedAt < ttlMillis) {
-            return cached
-        }
-        synchronized(this) {
-            val current = SystemClock.elapsedRealtime()
-            if (checkedAt != 0L && current - checkedAt < ttlMillis) {
-                return cached
-            }
-            cached = runCatching(load).getOrDefault(false)
-            checkedAt = current
-            return cached
-        }
-    }
-
-    fun invalidate() {
-        synchronized(this) {
-            checkedAt = 0L
-        }
     }
 }

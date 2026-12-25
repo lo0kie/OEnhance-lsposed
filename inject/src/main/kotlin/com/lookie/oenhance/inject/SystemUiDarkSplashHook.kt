@@ -3,17 +3,28 @@ package com.lookie.oenhance.inject
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.drawable.Drawable
+import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.OEnhanceLog
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SystemUiDarkSplashHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.DARK_SPLASH)
     private val colorApplied = AtomicBoolean(false)
     private val imageApplied = AtomicBoolean(false)
     private val deferredPackages = ConcurrentHashMap.newKeySet<String>()
+    @Volatile private var currentSettings = EnhancementSettings()
+
+    override fun onSettingsChanged(
+        previous: EnhancementSettings?,
+        current: EnhancementSettings,
+    ) {
+        currentSettings = current
+    }
 
     override fun onHookHost() {
+        currentSettings = session.snapshot()
         var discovered = 0
         var installed = 0
 
@@ -75,7 +86,7 @@ internal class SystemUiDarkSplashHook : OEnhanceHooker() {
                         builder?.let { instance ->
                             HostReflection.readField(instance, "mActivityInfo") as? ActivityInfo
                         }
-                    if (shouldDeferToColorOs(context, activityInfo)) {
+                    if (shouldSkip(context, activityInfo)) {
                         return@intercept param.callOriginal()
                     }
                     val dark = original?.let(DarkSplashColorPolicy::darken)
@@ -104,7 +115,7 @@ internal class SystemUiDarkSplashHook : OEnhanceHooker() {
                     val original = param.callOriginal()
                     if (original !is Drawable) return@intercept original
                     val context = param.args.getOrNull(0) as? Context
-                    if (shouldDeferToColorOs(context)) return@intercept original
+                    if (shouldSkip(context)) return@intercept original
                     val dark =
                         runCatching { SplashSurfaceDarkener.darken(original) }
                             .onFailure { error ->
@@ -127,26 +138,41 @@ internal class SystemUiDarkSplashHook : OEnhanceHooker() {
             }
             .getOrDefault(false)
 
-    private fun shouldDeferToColorOs(
+    private fun shouldSkip(
         context: Context?,
         activityInfo: ActivityInfo? = null,
     ): Boolean {
+        val uiMode =
+            context?.resources?.configuration?.uiMode
+                ?: return true
+        if (!DarkSplashTargetPolicy.isNightMode(uiMode)) return true
         val applicationInfo =
-            activityInfo?.applicationInfo ?: context?.applicationInfo ?: return false
-        val uiMode = context?.resources?.configuration?.uiMode ?: return false
-        val defer =
-            DarkSplashTargetPolicy.shouldDeferToColorOs(
+            activityInfo?.applicationInfo ?: context.applicationInfo ?: return true
+        val excluded =
+            DarkSplashTargetPolicy.isExcluded(
+                settings = currentSettings,
+                context = context,
+                activityInfo = activityInfo,
+            )
+        val handle =
+            DarkSplashTargetPolicy.shouldHandle(
                 uiMode = uiMode,
                 applicationFlags = applicationInfo.flags,
                 packageName = applicationInfo.packageName,
+                excluded = excluded,
             )
-        if (defer && deferredPackages.add(applicationInfo.packageName)) {
+        if (
+            !handle &&
+                !excluded &&
+                DarkSplashTargetPolicy.isNightMode(uiMode) &&
+                deferredPackages.add(applicationInfo.packageName)
+        ) {
             OEnhanceLog.i(
                 "SystemUI 启动画面由 ColorOS 原生深色流程处理，跳过重复改写：" +
                     applicationInfo.packageName,
             )
         }
-        return defer
+        return !handle
     }
 
     private fun loadHostClass(name: String): Class<*>? =

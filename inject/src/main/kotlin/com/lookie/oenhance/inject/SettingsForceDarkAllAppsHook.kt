@@ -8,6 +8,7 @@ import java.lang.reflect.Constructor
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SettingsForceDarkAllAppsHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.FORCE_DARK_ALL_APPS)
     private val feature = EnhancementFeature.FORCE_DARK_ALL_APPS
     private val populationFailureLogged = AtomicBoolean(false)
 
@@ -41,7 +42,7 @@ internal class SettingsForceDarkAllAppsHook : OEnhanceHooker() {
 
         hookMethod(getAppMap).intercept { param ->
             val original = param.callOriginal()
-            if (!reader.isEffective(feature)) return@intercept original
+            if (!session.isEffective(feature)) return@intercept original
             val context = param.args.getOrNull(0) as? Context
             val appMap = param.args.getOrNull(1)
             if (context != null && appMap != null) {

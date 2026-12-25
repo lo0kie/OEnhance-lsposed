@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
+import com.lookie.oenhance.contract.AppSelectionKey
+import com.lookie.oenhance.contract.AppSelectionMode
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
 import java.lang.reflect.Field
@@ -11,14 +13,17 @@ import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW)
     private val feature = EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW
     private val applied = AtomicBoolean(false)
     private val failureLogged = AtomicBoolean(false)
     private var taskClass: Class<*>? = null
     private var taskBaseIntent: Method? = null
     private var taskRealActivity: Field? = null
+    private var taskUserId: Field? = null
     private var activityRecordClass: Class<*>? = null
     private var activityRecordPackage: Field? = null
+    private var activityRecordUserId: Field? = null
 
     override fun onHookHost() {
         val loader = hostLoader
@@ -45,7 +50,7 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
                         hookMethod(method).intercept { param ->
                             var targetPackage: String? = null
                             try {
-                                if (reader.isEffective(feature)) {
+                                if (session.isEffective(feature)) {
                                     targetPackage = allowedTargetPackage(method, param.args)
                                 }
                             } catch (error: Throwable) {
@@ -98,6 +103,7 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
                 HostReflection.findMethod(type, ColorOsTargets.WINDOW_TASK_BASE_INTENT_METHOD, 0)
             taskRealActivity =
                 HostReflection.findField(type, ColorOsTargets.WINDOW_TASK_REAL_ACTIVITY_FIELD)
+            taskUserId = findUserIdField(type)
         }
         activityRecordClass =
             runCatching { loader.loadClass(ColorOsTargets.WINDOW_ACTIVITY_RECORD_CLASS) }
@@ -115,6 +121,7 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
                     ColorOsTargets.WINDOW_ACTIVITY_RECORD_PACKAGE_FIELD,
                 )
             }
+        activityRecordUserId = activityRecordClass?.let(::findUserIdField)
     }
 
     private fun findSupportMethods(type: Class<*>): List<Method> {
@@ -137,39 +144,53 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
         args: Array<Any?>,
     ): String? {
         val probe = TargetPackageProbe()
+        val methodUserId = readMethodUserId(method, args)
         for (slot in MethodParameterLayouts.get(method)) {
             val arg = args.getOrNull(slot.index) ?: continue
             val type = slot.type
             when {
                 type == Intent::class.java -> {
                     val intent = arg as Intent
-                    probe.addPackage(intent.component?.packageName)
-                    probe.addPackage(runCatching { intent.getPackage() }.getOrNull())
+                    probe.addPackage(intent.component?.packageName, methodUserId)
+                    probe.addPackage(
+                        runCatching { intent.getPackage() }.getOrNull(),
+                        methodUserId,
+                    )
                 }
 
                 type == ActivityInfo::class.java -> {
-                    probe.addPackage((arg as ActivityInfo).packageName)
+                    val info = arg as ActivityInfo
+                    probe.addPackage(
+                        info.packageName,
+                        activityInfoUserId(info) ?: methodUserId,
+                    )
                 }
 
                 taskClass?.isAssignableFrom(type) == true -> {
+                    val userId = readUserId(arg, taskUserId) ?: methodUserId
                     taskBaseIntent?.let { getter ->
                         val intent = runCatching { getter.invoke(arg) as? Intent }.getOrNull()
                         if (intent != null) {
-                            probe.addPackage(intent.component?.packageName)
-                            probe.addPackage(runCatching { intent.getPackage() }.getOrNull())
+                            probe.addPackage(intent.component?.packageName, userId)
+                            probe.addPackage(
+                                runCatching { intent.getPackage() }.getOrNull(),
+                                userId,
+                            )
                         }
                     }
                     taskRealActivity?.let { field ->
                         val component =
                             runCatching { field.get(arg) as? ComponentName }.getOrNull()
-                        probe.addPackage(component?.packageName)
+                        probe.addPackage(component?.packageName, userId)
                     }
                 }
 
                 activityRecordClass?.isAssignableFrom(type) == true -> {
+                    val userId = readUserId(arg, activityRecordUserId) ?: methodUserId
                     activityRecordPackage?.let { field ->
                         probe.addPackage(
                             runCatching { field.get(arg) as? String }.getOrNull(),
+                            userId,
                         )
                     }
                 }
@@ -177,7 +198,7 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
                 type == String::class.java -> {
                     val raw = arg as String
                     if (slot.firstString || raw.contains('/')) {
-                        probe.addPackage(packageFromTargetString(raw))
+                        probe.addPackage(packageFromTargetString(raw), methodUserId)
                     }
                 }
 
@@ -185,17 +206,49 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
                     val bundle = arg as Bundle
                     val topActivity =
                         runCatching { bundle.getString("topActivityName") }.getOrNull()
-                    probe.addPackage(packageFromTargetString(topActivity))
+                    probe.addPackage(packageFromTargetString(topActivity), methodUserId)
                 }
             }
         }
         return probe.result()
     }
 
-    private fun TargetPackageProbe.addPackage(raw: String?) {
+    private fun readMethodUserId(
+        method: Method,
+        args: Array<Any?>,
+    ): Int? {
+        for (slot in MethodParameterLayouts.get(method)) {
+            if (slot.type != Int::class.javaPrimitiveType) continue
+            val value = args.getOrNull(slot.index) as? Int ?: continue
+            if (value >= 0) return value
+        }
+        for (slot in MethodParameterLayouts.get(method)) {
+            val arg = args.getOrNull(slot.index) ?: continue
+            when {
+                slot.type == ActivityInfo::class.java ->
+                    activityInfoUserId(arg as ActivityInfo)?.let { return it }
+                taskClass?.isAssignableFrom(slot.type) == true ->
+                    readUserId(arg, taskUserId)?.let { return it }
+                activityRecordClass?.isAssignableFrom(slot.type) == true ->
+                    readUserId(arg, activityRecordUserId)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun TargetPackageProbe.addPackage(
+        raw: String?,
+        userId: Int?,
+    ) {
         val packageName = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return
         if (isExcludedPackage(packageName)) excluded = true
-        if (firstUsable == null && isUsablePackage(packageName)) firstUsable = packageName
+        if (
+            firstUsable == null &&
+                isUsablePackage(packageName) &&
+                isAllowedByScope(packageName, userId)
+        ) {
+            firstUsable = packageName
+        }
     }
 
     private class TargetPackageProbe {
@@ -217,12 +270,51 @@ internal class SystemServerFlexibleWindowSupportHook : OEnhanceHooker() {
         packageName == ColorOsTargets.INTENT_RESOLVER_PACKAGE ||
             packageName == ColorOsTargets.GOOGLE_INTENT_RESOLVER_PACKAGE
 
+    private fun isSelectedPackage(
+        packageName: String,
+        userId: Int?,
+    ): Boolean =
+        session.isAppSelected(
+            AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW,
+            packageName,
+            userId,
+        )
+
+    private fun isAllowedByScope(
+        packageName: String,
+        userId: Int?,
+    ): Boolean =
+        when (session.snapshot().allowAllAppsFloatingWindowSelectionMode) {
+            AppSelectionMode.ALL_APPS -> true
+            AppSelectionMode.SELECTED_APPS -> isSelectedPackage(packageName, userId)
+        }
+
+    private fun findUserIdField(type: Class<*>): Field? =
+        HostReflection.findField(type, "mUserId")
+            ?: HostReflection.findField(type, "userId")
+
+    private fun readUserId(
+        instance: Any?,
+        field: Field?,
+    ): Int? {
+        if (instance == null || field == null) return null
+        if (!field.declaringClass.isInstance(instance)) return null
+        return runCatching { field.get(instance) as? Int }.getOrNull()
+    }
+
+    private fun activityInfoUserId(info: ActivityInfo): Int? {
+        val uid = info.applicationInfo?.uid ?: return null
+        if (uid < 0) return null
+        return uid / PER_USER_RANGE
+    }
+
     override fun restoreNativeState() {
         OEnhanceLog.i("悬浮小窗已恢复系统原生应用限制")
     }
 
     private companion object {
         const val SYSTEM_PACKAGE = "android"
+        const val PER_USER_RANGE = 100000
         val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
         val TARGET_CLASSES =
             listOf(

@@ -3,7 +3,8 @@ package com.lookie.oenhance.inject
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import com.highcapable.yukihookapi.hook.param.HookParam
+import com.lookie.oenhance.contract.AppSelectionKey
+import com.lookie.oenhance.contract.AppSelectionMode
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
 import java.lang.reflect.Field
@@ -12,6 +13,7 @@ import java.lang.reflect.Modifier
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN)
     private val feature = EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN
     private val applied = AtomicBoolean(false)
     private val failureLogged = AtomicBoolean(false)
@@ -19,8 +21,10 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
     private var taskBaseIntent: Method? = null
     private var taskRealActivity: Field? = null
     private var taskTopVisibleActivity: Method? = null
+    private var taskUserId: Field? = null
     private var activityRecordClass: Class<*>? = null
     private var activityRecordPackage: Field? = null
+    private var activityRecordUserId: Field? = null
     private var taskFragmentAtmService: Field? = null
     private var activityRecordAtmService: Field? = null
     private var serviceAtms: Field? = null
@@ -256,7 +260,7 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
                     var targetPackage: String? = null
                     try {
                         if (isFeatureEnabled() && systemSplitEnabled() == true) {
-                            targetPackage = allowedReaderPackage(param.args)
+                            targetPackage = allowedReaderPackage(method, param.args)
                         }
                     } catch (error: Throwable) {
                         logFailure(label, error)
@@ -282,10 +286,17 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
                     if (original != true) return@intercept original
                     val activityName = param.args.getOrNull(0) as? String
                     try {
+                        val packageName =
+                            activityName?.let(::packageFromTargetString)
                         if (
                             isFeatureEnabled() &&
-                                !activityName.isNullOrBlank() &&
-                                !isExcludedActivityName(activityName)
+                                packageName != null &&
+                            isUsablePackage(packageName) &&
+                                !isExcludedPackage(packageName) &&
+                                isAllowedByScope(
+                                    packageName,
+                                    readMethodUserId(method, param.args),
+                                )
                         ) {
                             logApplied(activityName, "isInForbidActivityList")
                             false
@@ -318,6 +329,7 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
                 HostReflection.findField(type, ColorOsTargets.WINDOW_TASK_REAL_ACTIVITY_FIELD)
             taskTopVisibleActivity =
                 HostReflection.findMethod(type, ColorOsTargets.WINDOW_TASK_TOP_VISIBLE_ACTIVITY, 0)
+            taskUserId = findUserIdField(type)
         }
         activityRecordClass =
             runCatching { loader.loadClass(ColorOsTargets.WINDOW_ACTIVITY_RECORD_CLASS) }
@@ -332,6 +344,7 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
                     ColorOsTargets.WINDOW_ACTIVITY_RECORD_PACKAGE_FIELD,
                 )
             }
+        activityRecordUserId = activityRecordClass?.let(::findUserIdField)
         taskFragmentAtmService =
             runCatching { loader.loadClass(ColorOsTargets.WINDOW_TASK_FRAGMENT_CLASS) }
                 .getOrNull()
@@ -418,11 +431,15 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
         args: Array<Any?>,
     ): String? {
         val probe = TargetPackageProbe()
+        val methodUserId = readMethodUserId(method, args)
         if (instance != null) {
             when {
                 taskClass?.isInstance(instance) == true -> taskPackages(instance, probe)
                 activityRecordClass?.isInstance(instance) == true -> {
-                    probe.addPackage(readPackage(instance))
+                    probe.addPackage(
+                        readPackage(instance),
+                        readUserId(instance, activityRecordUserId),
+                    )
                 }
             }
         }
@@ -431,11 +448,15 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
             val type = slot.type
             when {
                 type == Intent::class.java -> {
-                    addIntentPackages(arg as Intent, probe)
+                    addIntentPackages(arg as Intent, probe, methodUserId)
                 }
 
                 type == ActivityInfo::class.java -> {
-                    probe.addPackage((arg as ActivityInfo).packageName)
+                    val info = arg as ActivityInfo
+                    probe.addPackage(
+                        info.packageName,
+                        activityInfoUserId(info) ?: methodUserId,
+                    )
                 }
 
                 taskClass?.isAssignableFrom(type) == true -> {
@@ -443,13 +464,16 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
                 }
 
                 activityRecordClass?.isAssignableFrom(type) == true -> {
-                    probe.addPackage(readPackage(arg))
+                    probe.addPackage(
+                        readPackage(arg),
+                        readUserId(arg, activityRecordUserId) ?: methodUserId,
+                    )
                 }
 
                 type == String::class.java -> {
                     val raw = arg as String
                     if (slot.firstString || raw.contains('/')) {
-                        probe.addPackage(packageFromTargetString(raw))
+                        probe.addPackage(packageFromTargetString(raw), methodUserId)
                     }
                 }
             }
@@ -457,32 +481,57 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
         return probe.result()
     }
 
+    private fun readMethodUserId(
+        method: Method,
+        args: Array<Any?>,
+    ): Int? {
+        for (slot in MethodParameterLayouts.get(method)) {
+            if (slot.type != Int::class.javaPrimitiveType) continue
+            val value = args.getOrNull(slot.index) as? Int ?: continue
+            if (value >= 0) return value
+        }
+        for (slot in MethodParameterLayouts.get(method)) {
+            val arg = args.getOrNull(slot.index) ?: continue
+            when {
+                slot.type == ActivityInfo::class.java ->
+                    activityInfoUserId(arg as ActivityInfo)?.let { return it }
+                taskClass?.isAssignableFrom(slot.type) == true ->
+                    readUserId(arg, taskUserId)?.let { return it }
+                activityRecordClass?.isAssignableFrom(slot.type) == true ->
+                    readUserId(arg, activityRecordUserId)?.let { return it }
+            }
+        }
+        return null
+    }
+
     private fun taskPackages(
         task: Any,
         probe: TargetPackageProbe,
     ) {
+        val userId = readUserId(task, taskUserId)
         taskBaseIntent?.let { getter ->
             val intent = runCatching { getter.invoke(task) as? Intent }.getOrNull()
             if (intent != null) {
-                addIntentPackages(intent, probe)
+                addIntentPackages(intent, probe, userId)
             }
         }
         taskRealActivity?.let { field ->
             val component = readObjectField(field, task) as? ComponentName
-            probe.addPackage(component?.packageName)
+            probe.addPackage(component?.packageName, userId)
         }
         taskTopVisibleActivity?.let { getter ->
             val record = runCatching { getter.invoke(task) }.getOrNull()
-            probe.addPackage(readPackage(record))
+            probe.addPackage(readPackage(record), userId)
         }
     }
 
     private fun addIntentPackages(
         intent: Intent,
         probe: TargetPackageProbe,
+        userId: Int?,
     ) {
-        probe.addPackage(intent.component?.packageName)
-        probe.addPackage(runCatching { intent.getPackage() }.getOrNull())
+        probe.addPackage(intent.component?.packageName, userId)
+        probe.addPackage(runCatching { intent.getPackage() }.getOrNull(), userId)
     }
 
     private fun readPackage(record: Any?): String? {
@@ -490,20 +539,41 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
         return readObjectField(field, record) as? String
     }
 
-    private fun allowedReaderPackage(args: Array<Any?>): String? {
+    private fun allowedReaderPackage(
+        method: Method,
+        args: Array<Any?>,
+    ): String? {
         val first = args.getOrNull(0) as? String
         val second = args.getOrNull(1) as? String
+        val userId = readMethodUserId(method, args)
         val firstPackage = first?.let(::packageFromTargetString)
-        if (firstPackage != null && isAllowedTargetPackage(firstPackage)) return firstPackage
+        if (
+            firstPackage != null &&
+                isAllowedTargetPackage(firstPackage, userId)
+        ) {
+            return firstPackage
+        }
         val secondPackage = second?.let(::packageFromTargetString)
-        if (secondPackage != null && isAllowedTargetPackage(secondPackage)) return secondPackage
+        if (
+            secondPackage != null &&
+                isAllowedTargetPackage(secondPackage, userId)
+        ) {
+            return secondPackage
+        }
         return null
     }
 
-    private fun TargetPackageProbe.addPackage(raw: String?) {
+    private fun TargetPackageProbe.addPackage(
+        raw: String?,
+        userId: Int?,
+    ) {
         val packageName = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return
         if (isExcludedPackage(packageName)) excluded = true
-        if (firstUsable == null && isAllowedTargetPackage(packageName)) {
+        if (
+            firstUsable == null &&
+                isUsablePackage(packageName) &&
+                isAllowedByScope(packageName, userId)
+        ) {
             firstUsable = packageName
         }
     }
@@ -517,11 +587,42 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
 
     private fun packageFromTargetString(raw: String?): String? {
         val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return value.substringBefore('/').trim().takeIf { it.isNotEmpty() }
+        val slash = value.indexOf('/')
+        if (slash >= 0) {
+            return value.substring(0, slash).trim().takeIf { it.isNotEmpty() }
+        }
+        return EXCLUDED_PACKAGES
+            .filter { packageName -> value.startsWith("$packageName.") }
+            .maxByOrNull { it.length }
+            ?: PACKAGE_PREFIX.matchEntire(value)?.groupValues?.get(1)
     }
 
-    private fun isAllowedTargetPackage(packageName: String): Boolean =
-        isUsablePackage(packageName) && !isExcludedPackage(packageName)
+    private fun isAllowedTargetPackage(
+        packageName: String,
+        userId: Int? = null,
+    ): Boolean =
+        isUsablePackage(packageName) &&
+            !isExcludedPackage(packageName) &&
+            isAllowedByScope(packageName, userId)
+
+    private fun isSelectedPackage(
+        packageName: String,
+        userId: Int?,
+    ): Boolean =
+        session.isAppSelected(
+            AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN,
+            packageName,
+            userId,
+        )
+
+    private fun isAllowedByScope(
+        packageName: String,
+        userId: Int?,
+    ): Boolean =
+        when (session.snapshot().allowAllAppsSplitScreenSelectionMode) {
+            AppSelectionMode.ALL_APPS -> true
+            AppSelectionMode.SELECTED_APPS -> isSelectedPackage(packageName, userId)
+        }
 
     private fun isUsablePackage(packageName: String): Boolean =
         packageName == SYSTEM_PACKAGE || PACKAGE_NAME.matches(packageName)
@@ -529,12 +630,26 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
     private fun isExcludedPackage(packageName: String): Boolean =
         packageName in EXCLUDED_PACKAGES
 
-    private fun isExcludedActivityName(activityName: String): Boolean =
-        EXCLUDED_PACKAGES.any { packageName ->
-            activityName == packageName || activityName.startsWith("$packageName.")
-        }
+    private fun findUserIdField(type: Class<*>): Field? =
+        HostReflection.findField(type, "mUserId")
+            ?: HostReflection.findField(type, "userId")
 
-    private fun isFeatureEnabled(): Boolean = reader.isEffective(feature)
+    private fun readUserId(
+        instance: Any?,
+        field: Field?,
+    ): Int? {
+        if (instance == null || field == null) return null
+        if (!field.declaringClass.isInstance(instance)) return null
+        return runCatching { field.get(instance) as? Int }.getOrNull()
+    }
+
+    private fun activityInfoUserId(info: ActivityInfo): Int? {
+        val uid = info.applicationInfo?.uid ?: return null
+        if (uid < 0) return null
+        return uid / PER_USER_RANGE
+    }
+
+    private fun isFeatureEnabled(): Boolean = session.isEffective(feature)
 
     private fun systemSplitEnabled(): Boolean? {
         val getInstance = flexibleWindowServiceGetInstance ?: return null
@@ -578,7 +693,10 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
 
     private companion object {
         const val SYSTEM_PACKAGE = "android"
+        const val PER_USER_RANGE = 100000
         val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
+        val PACKAGE_PREFIX =
+            Regex("([A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+)\\.[A-Za-z][A-Za-z0-9_$]*")
         val EXCLUDED_PACKAGES =
             setOf(
                 SYSTEM_PACKAGE,

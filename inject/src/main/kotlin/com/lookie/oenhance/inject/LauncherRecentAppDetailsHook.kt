@@ -17,6 +17,7 @@ import java.util.Collections
 import java.util.WeakHashMap
 
 internal class LauncherRecentAppDetailsHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.RECENT_APP_ICON_DETAILS)
     private val feature = EnhancementFeature.RECENT_APP_ICON_DETAILS
     private val iconListeners =
         Collections.synchronizedMap(
@@ -466,7 +467,7 @@ internal class LauncherRecentAppDetailsHook : OEnhanceHooker() {
         }
 
         override fun onLongClick(view: View): Boolean {
-            if (!reader.isEffective(feature)) return false
+            if (!session.isEffective(feature)) return false
             val currentPackage = packageName ?: return false
             val intent =
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -494,7 +495,7 @@ internal class LauncherRecentAppDetailsHook : OEnhanceHooker() {
         }
 
         override fun onLongClick(view: View): Boolean {
-            if (!reader.isEffective(feature)) return false
+            if (!session.isEffective(feature)) return false
             val currentPackage = packageName ?: return false
             val intent =
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {

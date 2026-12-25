@@ -55,6 +55,55 @@ class HookRegistryTest {
     }
 
     @Test
+    fun `xiaobu material selects version isolated adapter`() {
+        val legacy =
+            HookRegistry.plan(
+                profile(XIAOBU_KEYBOARD_PACKAGE, "app", 37).copy(
+                    components =
+                        mapOf(
+                            XIAOBU_KEYBOARD_PACKAGE to
+                                ComponentVersion(
+                                    packageName = XIAOBU_KEYBOARD_PACKAGE,
+                                    versionCode = 1519025,
+                                    versionName = "1.9.25.17-mkt",
+                                ),
+                        ),
+                ),
+            )
+        val v10 =
+            HookRegistry.plan(
+                profile(XIAOBU_KEYBOARD_PACKAGE, "app", 37).copy(
+                    components =
+                        mapOf(
+                            XIAOBU_KEYBOARD_PACKAGE to
+                                ComponentVersion(
+                                    packageName = XIAOBU_KEYBOARD_PACKAGE,
+                                    versionCode = 1520023,
+                                    versionName = "1.10.23.17-mkt",
+                                ),
+                        ),
+                ),
+            )
+        val legacyAdapters =
+            legacy.registrations
+                .filter { it.specification.featureId == "xiaobu_material" }
+                .map { it.specification.adapterId }
+        val v10Adapters =
+            v10.registrations
+                .filter { it.specification.featureId == "xiaobu_material" }
+                .map { it.specification.adapterId }
+
+        assertEquals(listOf("xiaobu-material-coloros17"), legacyAdapters)
+        assertEquals(listOf("xiaobu-material-coloros17-v10"), v10Adapters)
+    }
+
+    @Test
+    fun `launcher multi trigger profiles are version isolated`() {
+        assertEquals("w", LauncherMultiTriggerProfiles.select(170030012).refreshMethod)
+        assertEquals("o", LauncherMultiTriggerProfiles.select(170060003).refreshMethod)
+    }
+
+    @Test
     fun `system server selects api37 capture adapter and core patch installers`() {
         val plan = HookRegistry.plan(profile("android", "system", 37))
         val adapters = plan.registrations.map { it.specification.adapterId }
@@ -84,7 +133,7 @@ class HookRegistryTest {
     }
 
     @Test
-    fun `every registered adapter declares its activation policy`() {
+    fun `every registered adapter declares its feature and adapter id`() {
         val profiles =
             listOf(
                 profile("android", "system", 37),
@@ -104,8 +153,8 @@ class HookRegistryTest {
             assertTrue(
                 host.packageName,
                 registrations.all { registration ->
-                    registration.specification.alwaysActive ||
-                        registration.specification.activationFeature != null
+                    registration.specification.featureId.isNotBlank() &&
+                        registration.specification.adapterId.isNotBlank()
                 },
             )
         }
@@ -127,13 +176,13 @@ class HookRegistryTest {
                 it.specification.featureId == "recent_app_icon_details"
             }
 
-        assertTrue(scopeRestart.specification.alwaysActive)
+        assertTrue(scopeRestart.instantiate(profile("android", "system", 37)).featureSpec.alwaysActive)
         assertTrue(
-            recentMemory.specification.activationFeature ==
+            recentMemory.instantiate(profile(LAUNCHER_PACKAGE, "app", 37)).featureSpec.feature ==
                 EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
         )
         assertTrue(
-            recentAppDetails.specification.activationFeature ==
+            recentAppDetails.instantiate(profile(LAUNCHER_PACKAGE, "app", 37)).featureSpec.feature ==
                 EnhancementFeature.RECENT_APP_ICON_DETAILS,
         )
     }
@@ -147,7 +196,10 @@ class HookRegistryTest {
             }
 
         assertTrue(
-            darkModeList.specification.activationFeature ==
+            darkModeList
+                .instantiate(profile(SETTINGS_PACKAGE, "app", 37))
+                .featureSpec
+                .feature ==
                 EnhancementFeature.FORCE_DARK_ALL_APPS,
         )
     }
@@ -161,7 +213,10 @@ class HookRegistryTest {
             }
 
         assertTrue(
-            darkSplash.specification.activationFeature ==
+            darkSplash
+                .instantiate(profile(SYSTEM_UI_PACKAGE, "app", 37))
+                .featureSpec
+                .feature ==
                 EnhancementFeature.DARK_SPLASH,
         )
         assertTrue(darkSplash.processScope == HookProcessScope.App(SYSTEM_UI_PACKAGE))
@@ -177,11 +232,31 @@ class HookRegistryTest {
             }
 
         assertTrue(
-            statusBarIconSort.specification.activationFeature ==
-                EnhancementFeature.STATUS_BAR_ICON_SORT,
+            statusBarIconSort.specification.featureId == "status_bar_icon_sort",
         )
         assertTrue(
             statusBarIconSort.processScope ==
+                HookProcessScope.App(SYSTEM_UI_PACKAGE),
+        )
+    }
+
+    @Test
+    fun `system ui hide carrier uses its own switch and process scope`() {
+        val systemUi = HookRegistry.plan(profile(SYSTEM_UI_PACKAGE, "app", 37))
+        val hideCarrier =
+            systemUi.registrations.single {
+                it.specification.adapterId == "system-ui-hide-carrier-api33"
+            }
+
+        assertTrue(
+            hideCarrier
+                .instantiate(profile(SYSTEM_UI_PACKAGE, "app", 37))
+                .featureSpec
+                .feature ==
+                EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
+        )
+        assertTrue(
+            hideCarrier.processScope ==
                 HookProcessScope.App(SYSTEM_UI_PACKAGE),
         )
     }

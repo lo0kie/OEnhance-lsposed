@@ -8,13 +8,11 @@ internal object CorePatchProfiles {
         HookAdapterSpec(
             featureId = "core_patch",
             adapterId = "corepatch-system-server-api33-plus",
-            activationFeature = EnhancementFeature.CORE_PATCH,
         )
 
     val sharedUser =
         HookAdapterSpec(
             featureId = "core_patch",
             adapterId = "corepatch-shared-user-api33-plus",
-            activationFeature = EnhancementFeature.CORE_PATCH,
         )
 }

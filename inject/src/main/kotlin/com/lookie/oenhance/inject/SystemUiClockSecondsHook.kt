@@ -4,6 +4,7 @@ import android.content.Context
 import com.lookie.oenhance.contract.OEnhanceLog
 
 internal class SystemUiClockSecondsHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS)
     private val feature = com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS
 
     override fun onHookHost() {
@@ -29,7 +30,7 @@ internal class SystemUiClockSecondsHook : OEnhanceHooker() {
             return
         }
         hookMethod(onUserOrModeChanged).intercept { param ->
-            val enabled = reader.isEffective(feature)
+            val enabled = session.isEffective(feature)
             val userId = param.args.getOrNull(0) as? Int
             val mode = param.args.getOrNull(1) as? Int
             OEnhanceLog.d { "SystemUI 时间模式变化：userId=$userId, mode=$mode" }
@@ -95,7 +96,7 @@ internal class SystemUiClockSecondsHook : OEnhanceHooker() {
             }
         if (longPress != null) {
             hookMethod(longPress).intercept { param ->
-                if (!reader.isEffective(feature)) return@intercept param.callOriginal()
+                if (!session.isEffective(feature)) return@intercept param.callOriginal()
                 val controller = param.instanceOrNull<Any>()
                 val mode =
                     runCatching {

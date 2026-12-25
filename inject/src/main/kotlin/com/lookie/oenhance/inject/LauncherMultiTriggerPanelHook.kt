@@ -17,7 +17,25 @@ import java.lang.reflect.Modifier
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
+internal data class LauncherMultiTriggerProfile(
+    val refreshMethod: String,
+)
+
+internal object LauncherMultiTriggerProfiles {
+    /** 17.6.3（versionCode 170060003）起 MultiTriggerPanelView 的混淆编号整体重排。 */
+    const val RENAMED_MIN_VERSION_CODE = 170060003L
+
+    val legacy = LauncherMultiTriggerProfile(refreshMethod = "w")
+    val current = LauncherMultiTriggerProfile(refreshMethod = ColorOsTargets.LAUNCHER_MULTI_TRIGGER_PANEL_REFRESH)
+
+    fun select(versionCode: Long?): LauncherMultiTriggerProfile =
+        if (versionCode != null && versionCode < RENAMED_MIN_VERSION_CODE) legacy else current
+}
+
+internal class LauncherMultiTriggerPanelHook(
+    private val profile: LauncherMultiTriggerProfile = LauncherMultiTriggerProfiles.current,
+) : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN)
     private val feature = EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN
     private val hiddenLogged = AtomicBoolean(false)
     private val selectionBlockedLogged = AtomicBoolean(false)
@@ -130,19 +148,20 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
             HostReflection.findField(
                 panelType,
                 ColorOsTargets.LAUNCHER_MULTI_TRIGGER_ENTRIES_FIELD,
-            ) ?: findFieldByType(panelType) { List::class.java.isAssignableFrom(it) }
+            )?.takeIf { List::class.java.isAssignableFrom(it.type) }
+                ?: findFieldByType(panelType) { List::class.java.isAssignableFrom(it) }
         entriesField = entries
 
         val controller =
             HostReflection.findField(
                 panelType,
                 ColorOsTargets.LAUNCHER_MULTI_TRIGGER_CONTROLLER_FIELD,
-            ) ?: findControllerField(panelType)
+            )?.takeIf { looksLikeController(it.type) } ?: findControllerField(panelType)
         val background =
             HostReflection.findField(
                 panelType,
                 ColorOsTargets.LAUNCHER_MULTI_TRIGGER_BACKGROUND_FIELD,
-            ) ?: findBackgroundField(panelType)
+            )?.takeIf { looksLikeBackground(it.type) } ?: findBackgroundField(panelType)
         controllerField = controller
         backgroundField = background
 
@@ -167,7 +186,7 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
             val refresh =
                 HostReflection.findMethod(
                     panelType,
-                    ColorOsTargets.LAUNCHER_MULTI_TRIGGER_PANEL_REFRESH,
+                    profile.refreshMethod,
                     parameterCount = 0,
                 ) { method -> method.returnType == Void.TYPE }
             if (refresh != null) {
@@ -372,7 +391,7 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
             featureEnabled = false
             return false
         }
-        val enabled = reader.isEffective(feature)
+        val enabled = session.isEffective(feature)
         featureEnabled = enabled
         return enabled
     }
@@ -398,6 +417,16 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
                     method.parameterTypes[3] == Int::class.javaPrimitiveType &&
                     method.returnType == Int::class.javaPrimitiveType
             }
+                ?: geometryType.declaredMethods.firstOrNull { method ->
+                    !method.isSynthetic &&
+                        !method.isBridge &&
+                        method.parameterCount == 4 &&
+                        method.parameterTypes[0] == Float::class.javaPrimitiveType &&
+                        method.parameterTypes[1] == Int::class.javaPrimitiveType &&
+                        method.parameterTypes[2] == Int::class.javaPrimitiveType &&
+                        method.parameterTypes[3] == Int::class.javaPrimitiveType &&
+                        method.returnType == Int::class.javaPrimitiveType
+                }
         val updateRects =
             geometryType.declaredMethods.firstOrNull { method ->
                 !method.isSynthetic &&
@@ -411,6 +440,17 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
                     method.parameterTypes[4] == Int::class.javaPrimitiveType &&
                     method.returnType == Void.TYPE
             }
+                ?: geometryType.declaredMethods.firstOrNull { method ->
+                    !method.isSynthetic &&
+                        !method.isBridge &&
+                        method.parameterCount == 5 &&
+                        method.parameterTypes[0] == Boolean::class.javaPrimitiveType &&
+                        method.parameterTypes[1] == Boolean::class.javaPrimitiveType &&
+                        method.parameterTypes[2] == Resources::class.java &&
+                        method.parameterTypes[3] == Int::class.javaPrimitiveType &&
+                        method.parameterTypes[4] == Int::class.javaPrimitiveType &&
+                        method.returnType == Void.TYPE
+                }
         var installed = 0
         if (selectArea != null) {
             hookMethod(selectArea).intercept { param ->
@@ -853,29 +893,34 @@ internal class LauncherMultiTriggerPanelHook : OEnhanceHooker() {
         return values.getOrNull(ordinal)
     }
 
-    private fun findControllerField(panelType: Class<*>): Field? {
-        val selection = selectionType ?: return null
-        return panelType.declaredFields.firstOrNull { field ->
-            field.type.declaredMethods.any { method ->
-                method.name == ColorOsTargets.LAUNCHER_CONTROLLER_IS_SUPPORTED &&
-                    method.parameterCount == 1 &&
-                    method.parameterTypes[0] == selection &&
-                    method.returnType == Boolean::class.javaPrimitiveType
-            }
-        }?.also { field -> field.accessible() }
+    private fun looksLikeController(type: Class<*>): Boolean {
+        val selection = selectionType ?: return false
+        return type.declaredMethods.any { method ->
+            method.name == ColorOsTargets.LAUNCHER_CONTROLLER_IS_SUPPORTED &&
+                method.parameterCount == 1 &&
+                method.parameterTypes[0] == selection &&
+                method.returnType == Boolean::class.javaPrimitiveType
+        }
     }
+
+    private fun looksLikeBackground(type: Class<*>): Boolean =
+        !type.name.startsWith("android.") &&
+            !type.name.startsWith("java.") &&
+            type.declaredMethods.any { method ->
+                method.name == ColorOsTargets.LAUNCHER_BACKGROUND_ON_DRAW &&
+                    method.parameterCount == 1
+            } &&
+            type.declaredFields.any { member ->
+                List::class.java.isAssignableFrom(member.type)
+            }
+
+    private fun findControllerField(panelType: Class<*>): Field? =
+        panelType.declaredFields.firstOrNull { field -> looksLikeController(field.type) }
+            ?.also { field -> field.accessible() }
 
     private fun findBackgroundField(panelType: Class<*>): Field? =
         panelType.declaredFields.firstOrNull { field ->
-            val type = field.type
-            type != panelType &&
-                type.declaredMethods.any { method ->
-                    method.name == ColorOsTargets.LAUNCHER_BACKGROUND_ON_DRAW &&
-                        method.parameterCount == 1
-                } &&
-                type.declaredFields.any { member ->
-                    List::class.java.isAssignableFrom(member.type)
-                }
+            field.type != panelType && looksLikeBackground(field.type)
         }?.also { field -> field.accessible() }
 
     private fun findFieldByType(

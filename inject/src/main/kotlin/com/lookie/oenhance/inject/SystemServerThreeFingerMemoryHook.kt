@@ -6,6 +6,7 @@ import com.lookie.oenhance.contract.OEnhanceLog
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SystemServerThreeFingerMemoryHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY)
     private val feature = EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY
 
     override fun onHookHost() {
@@ -37,7 +38,7 @@ internal class SystemServerThreeFingerMemoryHook : OEnhanceHooker() {
         hookMethod(handleThreeSwipeUp).intercept { param ->
             val isTouchPad = (param.args.getOrNull(1) as? Int) == 1
             val settings =
-                runCatching { reader.snapshot() }
+                runCatching { session.snapshot() }
                     .onFailure { error ->
                         if (readFailed.compareAndSet(false, true)) {
                             OEnhanceLog.w(
@@ -52,7 +53,7 @@ internal class SystemServerThreeFingerMemoryHook : OEnhanceHooker() {
                 blocked.set(false)
                 if (!effective && !isTouchPad && disabledLogged.compareAndSet(false, true)) {
                     OEnhanceLog.w(
-                        "三指上滑小布记忆未生效：available=${reader.isAvailable()}, " +
+                        "三指上滑小布记忆未生效：available=${session.isAvailable()}, " +
                             "feature=${settings?.disableThreeFingerAiMemoryEnabled}",
                     )
                 }

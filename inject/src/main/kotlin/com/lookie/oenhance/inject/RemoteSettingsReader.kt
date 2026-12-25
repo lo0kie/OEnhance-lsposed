@@ -2,12 +2,14 @@ package com.lookie.oenhance.inject
 
 import android.os.SystemClock
 import com.highcapable.yukihookapi.hook.xposed.preference.YukiHookPreferences
+import com.lookie.oenhance.contract.AppSelectionKey
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.SettingsCodec
 import com.lookie.oenhance.contract.SettingsValueSource
+import com.lookie.oenhance.contract.XiaobuFontWeightMode
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class RemoteSettingsReader(
@@ -17,10 +19,18 @@ internal class RemoteSettingsReader(
     private val lock = Any()
 
     @Volatile private var cached: CachedSnapshot? = null
+    @Volatile private var lastAutomaticCacheInvalidationAt = 0L
 
     fun snapshot(): EnhancementSettings = cached?.settings ?: refresh()
 
     fun refresh(): EnhancementSettings {
+        if (
+            SystemClock.elapsedRealtime() - lastAutomaticCacheInvalidationAt >=
+                REMOTE_PREFERENCE_CACHE_TTL_MILLIS
+        ) {
+            lastAutomaticCacheInvalidationAt = SystemClock.elapsedRealtime()
+            invalidateLibXposedPreferenceCaches()
+        }
         if (!preferences.isAvailable) {
             cached = null
             return EnhancementSettings()
@@ -101,10 +111,71 @@ internal class RemoteSettingsReader(
         return result
     }
 
+    fun forceReloadFromService() {
+        lastAutomaticCacheInvalidationAt = SystemClock.elapsedRealtime()
+        invalidateLibXposedPreferenceCaches()
+        refresh()
+    }
+
+    private fun invalidateLibXposedPreferenceCaches() {
+        runCatching {
+                val hostClass =
+                    Class.forName(
+                        "com.highcapable.yukihookapi.runtime.libxposed.LibXposedPreferences\$Host",
+                    )
+                val apiField =
+                    hostClass.getDeclaredField("xposedApi").apply { isAccessible = true }
+                var cursor: Any? = apiField.get(null)
+                var cleared = false
+                repeat(4) {
+                    val type = cursor?.javaClass ?: return@repeat
+                    val cacheField = findDeclaredField(type, "f")
+                    if (cacheField != null) {
+                        cacheField.isAccessible = true
+                        (cacheField.get(cursor) as? MutableMap<*, *>)?.clear()
+                        cleared = true
+                        return@repeat
+                    }
+                    val baseField = findDeclaredField(type, "mBase") ?: return@repeat
+                    baseField.isAccessible = true
+                    cursor = baseField.get(cursor)
+                }
+                check(cleared) { "找不到 XposedInterface 的远程偏好缓存字段" }
+                val hostCacheField =
+                    hostClass.getDeclaredField("preferences").apply { isAccessible = true }
+                (hostCacheField.get(null) as? MutableMap<*, *>)?.clear()
+            }
+            .onFailure { error ->
+                OEnhanceLog.w("刷新远程配置缓存失败", error)
+            }
+    }
+
+    private fun findDeclaredField(
+        type: Class<*>,
+        name: String,
+    ): java.lang.reflect.Field? {
+        var current: Class<*>? = type
+        while (current != null) {
+            try {
+                return current.getDeclaredField(name)
+            } catch (_: NoSuchFieldException) {
+                current = current.superclass
+            }
+        }
+        return null
+    }
+
     fun isAvailable(): Boolean = preferences.isAvailable
 
     fun isEffective(feature: EnhancementFeature): Boolean =
         snapshot().isFeatureEnabled(feature)
+
+    fun isAppSelected(
+        key: AppSelectionKey,
+        packageName: String,
+        userId: Int?,
+    ): Boolean =
+        snapshot().isAppSelected(key, packageName, userId)
 
     fun isAllowScreenCaptureEnabled(): Boolean =
         snapshot().allowScreenCaptureEnabled
@@ -113,13 +184,15 @@ internal class RemoteSettingsReader(
         snapshot().isCorePatchEnabled(option)
 
     fun xiaobuMaterialSnapshot(): XiaobuMaterialSnapshot {
-        val settings = snapshot()
+        val settings = refresh()
         return XiaobuMaterialSnapshot(
             enabled = settings.xiaobuMaterialEnabled,
             smartCornersEnabled = settings.xiaobuSmartCornersEnabled,
             customStyleEnabled = settings.xiaobuCustomStyleEnabled,
             styleOpacityPercent = settings.xiaobuStyleOpacityPercent,
             styleBlurRadiusPx = settings.xiaobuStyleBlurRadiusPx,
+            fontWeightMode = settings.xiaobuFontWeightMode,
+            fontWeight = settings.xiaobuFontWeight,
         )
     }
 
@@ -131,6 +204,7 @@ internal class RemoteSettingsReader(
 
     private companion object {
         const val LEGACY_CACHE_TTL_MILLIS = 250L
+        const val REMOTE_PREFERENCE_CACHE_TTL_MILLIS = 5_000L
     }
 }
 
@@ -167,4 +241,9 @@ internal data class XiaobuMaterialSnapshot(
     val customStyleEnabled: Boolean = true,
     val styleOpacityPercent: Int = -1,
     val styleBlurRadiusPx: Int = -1,
-)
+    val fontWeightMode: XiaobuFontWeightMode = XiaobuFontWeightMode.OFF,
+    val fontWeight: Int = com.lookie.oenhance.contract.XIAOBU_FONT_WEIGHT_DEFAULT,
+) {
+    val fontWeightEnabled: Boolean
+        get() = fontWeightMode != XiaobuFontWeightMode.OFF
+}

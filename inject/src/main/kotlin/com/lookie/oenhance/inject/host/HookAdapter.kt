@@ -69,6 +69,4 @@ internal data class HookAdapterSpec(
     val featureId: String,
     val adapterId: String,
     val compatibility: HookCompatibility = HookCompatibility(),
-    val activationFeature: EnhancementFeature? = null,
-    val alwaysActive: Boolean = false,
 )

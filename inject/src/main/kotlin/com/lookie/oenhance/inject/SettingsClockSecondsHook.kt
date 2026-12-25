@@ -8,6 +8,7 @@ import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.Strings
 
 internal class SettingsClockSecondsHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS)
     private val feature = com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS
 
     override fun onHookHost() {
@@ -49,7 +50,7 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
 
         hookMethod(getItems).intercept { param ->
             val result = param.callOriginal()
-            if (!reader.isEffective(feature)) return@intercept result
+            if (!session.isEffective(feature)) return@intercept result
             runCatching {
                     appendPersistentItem(result)
                     OEnhanceLog.d { "已追加持续显示秒选项" }
@@ -59,7 +60,7 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
         }
 
         hookMethod(getCheckedItem).intercept { param ->
-            if (!reader.isEffective(feature)) return@intercept param.callOriginal()
+            if (!session.isEffective(feature)) return@intercept param.callOriginal()
             val mode =
                 runCatching {
                         val controllerContext = resolveContext(param.instanceOrNull<Any>(), null)
@@ -81,7 +82,7 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
 
         hookMethod(onMenuSelection).intercept { param ->
             val selection = param.args.getOrNull(1) as? Int
-            if (!reader.isEffective(feature) || selection != ColorOsTargets.CLOCK_PERSISTENT_INDEX) {
+            if (!session.isEffective(feature) || selection != ColorOsTargets.CLOCK_PERSISTENT_INDEX) {
                 return@intercept param.callOriginal()
             }
             OEnhanceLog.i("用户在设置页选择持续显示秒")

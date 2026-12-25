@@ -52,6 +52,7 @@ private object SecureSettingsReader {
 }
 
 internal class LauncherRecentTasksHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.SHOW_RECENT_MEMORY_INFO)
     @Volatile private var activeManager = WeakReference<Any>(null)
     private val clearAllPanels =
         Collections.newSetFromMap(WeakHashMap<View, Boolean>())
@@ -158,7 +159,7 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
         }
         val applied = AtomicBoolean(false)
         syncMemoryInfo = {
-            if (reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)) {
+            if (session.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)) {
                 activeManager.get()?.let { instance ->
                     applyEnabledState(instance, allowField, detailField)
                 }
@@ -174,7 +175,7 @@ internal class LauncherRecentTasksHook : OEnhanceHooker() {
             val instance = param.instanceOrNull<Any>() ?: return@intercept result
             activeManager = WeakReference(instance)
             val enabled =
-                reader.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)
+                session.isEffective(EnhancementFeature.SHOW_RECENT_MEMORY_INFO)
             if (enabled) {
                 applyEnabledState(instance, allowField, detailField)
             }

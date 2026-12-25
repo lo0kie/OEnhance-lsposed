@@ -7,6 +7,7 @@ import com.lookie.oenhance.contract.OEnhanceLog
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class VpnWarningDialogHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.REMOVE_VPN_NETWORK_WARNING)
     private val feature = com.lookie.oenhance.contract.EnhancementFeature.REMOVE_VPN_NETWORK_WARNING
 
     override fun onHookHost() {
@@ -30,7 +31,7 @@ internal class VpnWarningDialogHook : OEnhanceHooker() {
         val suppressed = AtomicBoolean(false)
         hookMethod(onCreate).intercept { param ->
             val activity = param.instanceOrNull<Activity>()
-            if (activity == null || !reader.isEffective(feature)) {
+            if (activity == null || !session.isEffective(feature)) {
                 return@intercept param.callOriginal()
             }
             val intent: Intent = activity.intent ?: return@intercept param.callOriginal()

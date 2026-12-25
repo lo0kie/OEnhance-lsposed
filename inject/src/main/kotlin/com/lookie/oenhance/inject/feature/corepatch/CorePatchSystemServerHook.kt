@@ -11,8 +11,10 @@ import java.security.MessageDigest
 import java.security.cert.Certificate
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import com.lookie.oenhance.inject.FeatureSpec
 
 internal class CorePatchSystemServerHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.CORE_PATCH)
     private val applied = ConcurrentHashMap<CorePatchOption, AtomicBoolean>()
     private val failures = ConcurrentHashMap<String, AtomicBoolean>()
     private val permissionSignatureReentry = ThreadLocal<Boolean>()
@@ -902,7 +904,7 @@ internal class CorePatchSystemServerHook : OEnhanceHooker() {
 
     private fun isEnabled(option: CorePatchOption): Boolean =
         try {
-            reader.isCorePatchEnabled(option)
+            session.isCorePatchEnabled(option)
         } catch (error: Throwable) {
             logFailure(option, "读取开关", error)
             false

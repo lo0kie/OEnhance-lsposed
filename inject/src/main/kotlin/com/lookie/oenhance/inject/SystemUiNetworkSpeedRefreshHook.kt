@@ -1,11 +1,11 @@
 package com.lookie.oenhance.inject
 
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.normalizeNetworkSpeedRefreshIntervalMs
 import java.util.concurrent.atomic.AtomicBoolean
 
-private const val NETWORK_SPEED_REFRESH_1S_DELAY_MS = 1000L
-
 internal class SystemUiNetworkSpeedRefreshHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.NETWORK_SPEED_REFRESH_1S)
     private val feature = com.lookie.oenhance.contract.EnhancementFeature.NETWORK_SPEED_REFRESH_1S
 
     override fun onHookHost() {
@@ -31,13 +31,21 @@ internal class SystemUiNetworkSpeedRefreshHook : OEnhanceHooker() {
         val applied = AtomicBoolean(false)
         hookMethod(scheduleUpdate).intercept { param ->
             val delay = param.args.getOrNull(0) as? Long
-            if (delay == null || delay <= 0L || !reader.isEffective(feature)) {
+            if (delay == null || delay <= 0L) {
                 return@intercept param.callOriginal()
             }
-            if (applied.compareAndSet(false, true)) {
-                OEnhanceLog.i("状态栏网速刷新间隔已调整为 1 秒")
+            val settings = session.snapshot()
+            if (!settings.isFeatureEnabled(feature)) {
+                return@intercept param.callOriginal()
             }
-            param.args[0] = NETWORK_SPEED_REFRESH_1S_DELAY_MS
+            val intervalMs =
+                normalizeNetworkSpeedRefreshIntervalMs(
+                    settings.networkSpeedRefreshIntervalMs,
+                )
+            if (applied.compareAndSet(false, true)) {
+                OEnhanceLog.i("状态栏网速刷新间隔已调整为 $intervalMs 毫秒")
+            }
+            param.args[0] = intervalMs.toLong()
             param.callOriginal()
         }
         OEnhanceLog.i("状态栏网速刷新 Hook 安装完成")

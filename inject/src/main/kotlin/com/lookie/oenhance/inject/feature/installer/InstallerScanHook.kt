@@ -6,8 +6,10 @@ import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.inject.ColorOsTargets
 import com.lookie.oenhance.inject.HostReflection
 import com.lookie.oenhance.inject.OEnhanceHooker
+import com.lookie.oenhance.inject.FeatureSpec
 
 internal class InstallerScanHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.SKIP_INSTALLER_SCAN)
     private val feature = com.lookie.oenhance.contract.EnhancementFeature.SKIP_INSTALLER_SCAN
 
     override fun onHookHost() {
@@ -29,7 +31,7 @@ internal class InstallerScanHook : OEnhanceHooker() {
             return
         }
         hookMethod(scanEntry).intercept { param ->
-            if (!reader.isEffective(feature)) return@intercept param.callOriginal()
+            if (!session.isEffective(feature)) return@intercept param.callOriginal()
             val activity =
                 param.instanceOrNull<Activity>() ?: run {
                     OEnhanceLog.w("扫描入口宿主不是 Activity，保留原生流程")

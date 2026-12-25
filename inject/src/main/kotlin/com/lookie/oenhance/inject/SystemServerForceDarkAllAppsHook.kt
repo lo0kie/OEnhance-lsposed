@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SystemServerForceDarkAllAppsHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.FORCE_DARK_ALL_APPS)
     private val feature = EnhancementFeature.FORCE_DARK_ALL_APPS
     private val packageDecisions = ConcurrentHashMap<String, Boolean>()
     private val firstAvailableLogged = AtomicBoolean(false)
@@ -123,7 +124,7 @@ internal class SystemServerForceDarkAllAppsHook : OEnhanceHooker() {
     }
 
     private fun featureActive(): Boolean =
-        runCatching { reader.isEffective(feature) }.getOrDefault(false)
+        runCatching { session.isEffective(feature) }.getOrDefault(false)
 
     private fun systemNightMode(): Boolean {
         val uiMode =

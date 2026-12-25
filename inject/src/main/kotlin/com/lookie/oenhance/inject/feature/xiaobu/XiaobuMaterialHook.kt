@@ -2,11 +2,8 @@ package com.lookie.oenhance.inject.feature.xiaobu
 
 import android.content.pm.ApplicationInfo
 import android.inputmethodservice.InputMethodService
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
-import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import com.lookie.oenhance.contract.MODULE_PACKAGE
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -15,17 +12,22 @@ import com.lookie.oenhance.contract.XiaobuMaterialPolicy
 import com.lookie.oenhance.inject.HostReflection
 import com.lookie.oenhance.inject.OEnhanceHooker
 import com.lookie.oenhance.inject.XiaobuMaterialSnapshot
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewGroup
 import java.lang.ref.WeakReference
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
+import com.lookie.oenhance.inject.FeatureSpec
 
 internal class XiaobuMaterialHook(
     private val targets: XiaobuHostProfile = XiaobuHostProfiles.current,
 ) : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.XIAOBU_MATERIAL)
     private val config =
         CachedXiaobuConfig {
-            reader.xiaobuMaterialSnapshot()
+            session.xiaobuMaterialSnapshot()
         }
     private val liveValueHookInstalled = AtomicBoolean(false)
     private val materialApplied = AtomicBoolean(false)
@@ -128,7 +130,10 @@ internal class XiaobuMaterialHook(
             }
         install("InputMethodService.onCreate", method) { param ->
             val service = param.instanceOrNull<InputMethodService>()
-            val result = param.callOriginal()
+            // libxposed 102 下 ORIGIN 调用框架虚方法会重新分派到宿主子类 onCreate，
+            // 子类的 super.onCreate() 再次命中本 Hook 导致无限递归和 StackOverflowError；
+            // callSpecial 直接非虚执行 InputMethodService.onCreate，打断递归。
+            val result = param.callSpecial()
             if (service != null) {
                 ime = WeakReference(service)
                 installLiveValueHookIfPossible()
@@ -214,16 +219,17 @@ internal class XiaobuMaterialHook(
         val sdkType =
             loadOptionalClass(loader, targets.sdkClass)
                 ?: return
+        val sdkVersionMethod = targets.sdkVersionMethod ?: return
         val sdkVersion =
             HostReflection.findMethod(
                 sdkType,
-                "v",
+                sdkVersionMethod,
                 parameterCount = 0,
             ) { method ->
                 method.returnType == Int::class.javaPrimitiveType
             }
         if (sdkVersion != null) {
-            install("${targets.sdkClass}.v()", sdkVersion) { param ->
+            install("${targets.sdkClass}.$sdkVersionMethod()", sdkVersion) { param ->
                 val override =
                     config.value().enabled && isMaterialCallStack()
                 val result =
@@ -268,7 +274,8 @@ internal class XiaobuMaterialHook(
                 "getValue",
                 parameterCount = 0,
             ) { method ->
-                method.returnType == Boolean::class.javaPrimitiveType
+                method.returnType == Boolean::class.javaPrimitiveType ||
+                    method.returnType == Any::class.java
             } ?: return
         if (!liveValueHookInstalled.compareAndSet(false, true)) return
         install("${live.javaClass.name}.getValue", getValue) { param ->
@@ -292,15 +299,18 @@ internal class XiaobuMaterialHook(
         val writer =
             HostReflection.findMethod(
                 writerType,
-                "i",
+                targets.styleWriterMethod,
                 parameterCount = 0,
             ) { method ->
                 method.returnType == Void.TYPE
             }
         if (writer == null) {
-            logFailure("${targets.styleWriterClass}.i()", null)
+            logFailure("${targets.styleWriterClass}.${targets.styleWriterMethod}()", null)
         } else {
-            install("${targets.styleWriterClass}.i()", writer) { param ->
+            install(
+                "${targets.styleWriterClass}.${targets.styleWriterMethod}()",
+                writer,
+            ) { param ->
                 val spec = currentStyleOverride()
                 val previous = activeStyle.get()
                 activeStyle.set(spec)
@@ -429,16 +439,19 @@ internal class XiaobuMaterialHook(
         val writer =
             HostReflection.findMethod(
                 writerType,
-                "a",
+                targets.cornerWriterMethod,
                 parameterCount = 0,
             ) { method ->
                 method.returnType == Void.TYPE
             }
         if (writer == null) {
-            logFailure("${targets.cornerWriterClass}.a()", null)
+            logFailure("${targets.cornerWriterClass}.${targets.cornerWriterMethod}()", null)
             return
         }
-        install("${targets.cornerWriterClass}.a()", writer) { param ->
+        install(
+            "${targets.cornerWriterClass}.${targets.cornerWriterMethod}()",
+            writer,
+        ) { param ->
             val editor =
                 ime.get()?.currentInputEditorInfo
             val radius = smartCornerRadius(editor, config.value())
@@ -706,6 +719,7 @@ internal class XiaobuMaterialHook(
                 "说点什么",
             )
     }
+
 }
 
 private class CachedXiaobuConfig(

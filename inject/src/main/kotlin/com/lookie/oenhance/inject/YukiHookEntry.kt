@@ -54,7 +54,7 @@ import java.util.concurrent.atomic.AtomicBoolean
         XIAOBU_KEYBOARD_PACKAGE,
     ],
     staticScope = true,
-    hotReload = YukiHookLibXposedEntry.HotReload.AUTO,
+    hotReload = YukiHookLibXposedEntry.HotReload.NONE,
 )
 object YukiHookEntry : YukiHookXposedModule {
     override fun onInit() {
@@ -106,6 +106,9 @@ object YukiHookEntry : YukiHookXposedModule {
                     userId = hostUserId,
                 )
             OEnhanceLog.i("宿主档案：${profile.summary()}")
+            SettingsRefreshBridge.register(hostSystemContext) {
+                ProcessSettings.reloadFromService()
+            }
             val plan = HookRegistry.plan(profile)
             fun install(
                 registration: HookRegistration,
@@ -178,6 +181,7 @@ object YukiHookEntry : YukiHookXposedModule {
 }
 
 internal abstract class OEnhanceHooker : YukiBaseHooker() {
+    internal abstract val featureSpec: FeatureSpec
     private var adapterSpec: HookAdapterSpec? = null
     private var hostProfile: HostProfile? = null
     private var reportCollector: HookInstallReportCollector? = null
@@ -192,8 +196,12 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
         preferences(REMOTE_PREFERENCES_GROUP)
     }
 
-    protected val reader: RemoteSettingsReader by lazy(LazyThreadSafetyMode.NONE) {
+    private val settingsReader: RemoteSettingsReader by lazy(LazyThreadSafetyMode.NONE) {
         ProcessSettings.attach(runtimePreferences)
+    }
+
+    protected val session: FeatureSession by lazy(LazyThreadSafetyMode.NONE) {
+        FeatureSession(featureSpec, settingsReader)
     }
 
     protected val hostLoader: ClassLoader
@@ -329,7 +337,7 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
         prepareActivationRuntime(specification)
         runtimeHandle =
             FeatureRuntimeMonitor.register(
-                reader = reader,
+                reader = settingsReader,
                 refresh = ::refreshFeatureSettings,
             )
         if (activeResources != null) {
@@ -381,13 +389,7 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
     }
 
     private fun shouldActivate(settings: EnhancementSettings): Boolean {
-        val specification = adapterSpec ?: return false
-        if (specification.alwaysActive) return true
-        val feature = specification.activationFeature ?: return false
-        return when (feature) {
-            EnhancementFeature.CORE_PATCH -> settings.corePatchOptions.isNotEmpty()
-            else -> settings.isFeatureEnabled(feature)
-        }
+        return featureSpec.isActive(settings)
     }
 
     private fun refreshFeatureSettings(settings: EnhancementSettings) {

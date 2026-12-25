@@ -8,6 +8,7 @@ import android.os.SystemClock
 import com.lookie.oenhance.contract.MODULE_PACKAGE
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ScopeRestartContract
+import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
 import java.io.File
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
@@ -16,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 internal class SystemServerScopeRestartHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(alwaysActive = true)
     private val worker =
         Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "OEnhanceScopeRestart").apply { isDaemon = true }
@@ -255,6 +257,11 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
                 OEnhanceLog.w("作用域应用重启任务没有通过白名单校验的目标包")
                 return
             }
+            if (SYSTEM_FRAMEWORK_SCOPE in targets) {
+                OEnhanceLog.i("已选中系统框架，只重启系统框架")
+                rebootSystem(loader)
+                return
+            }
             val token = Binder.clearCallingIdentity()
             try {
                 OEnhanceLog.i(
@@ -321,6 +328,43 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
             OEnhanceLog.e("作用域应用重启任务异常", error)
         } finally {
             requestPending.set(false)
+        }
+    }
+
+    private fun rebootSystem(loader: ClassLoader): Boolean {
+        val token = Binder.clearCallingIdentity()
+        try {
+            val binder =
+                loader
+                    .loadClass(SERVICE_MANAGER)
+                    .getMethod(METHOD_GET_SERVICE, String::class.java)
+                    .invoke(null, "power") as? IBinder
+            if (binder == null) {
+                OEnhanceLog.w("取不到 power 服务，无法重启系统")
+                return false
+            }
+            val manager =
+                loader
+                    .loadClass("android.os.IPowerManager\$Stub")
+                    .getMethod("asInterface", IBinder::class.java)
+                    .invoke(null, binder)
+            val reboot =
+                loader
+                    .loadClass("android.os.IPowerManager")
+                    .getMethod(
+                        "reboot",
+                        Boolean::class.javaPrimitiveType,
+                        String::class.java,
+                        Boolean::class.javaPrimitiveType,
+                    )
+            reboot.invoke(manager, false, "OEnhance 重启作用域", false)
+            OEnhanceLog.i("已调用系统重启接口")
+            return true
+        } catch (error: Throwable) {
+            OEnhanceLog.e("调用系统重启接口失败", error)
+            return false
+        } finally {
+            Binder.restoreCallingIdentity(token)
         }
     }
 

@@ -6,6 +6,7 @@ import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class SystemUiHearingSafetyHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER)
     private val feature = EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER
     private val applied = AtomicBoolean(false)
     private val failureLogged = AtomicBoolean(false)
@@ -79,7 +80,7 @@ internal class SystemUiHearingSafetyHook : OEnhanceHooker() {
 
     private fun isEnabled(label: String): Boolean =
         try {
-            reader.isEffective(feature)
+            session.isEffective(feature)
         } catch (error: Throwable) {
             if (failureLogged.compareAndSet(false, true)) {
                 OEnhanceLog.w("读取 SystemUI 听力安全开关失败，保持宿主原生行为：$label", error)

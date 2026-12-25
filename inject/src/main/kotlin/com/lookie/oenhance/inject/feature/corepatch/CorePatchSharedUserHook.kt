@@ -9,6 +9,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import com.lookie.oenhance.inject.FeatureSpec
 
 internal object CorePatchSignatureChecks {
     private val suppressed = ThreadLocal<Boolean>()
@@ -31,6 +32,7 @@ internal object CorePatchSignatureChecks {
 }
 
 internal class CorePatchSharedUserHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.CORE_PATCH)
     private val applied = ConcurrentHashMap<CorePatchOption, AtomicBoolean>()
     private val failures = ConcurrentHashMap<String, AtomicBoolean>()
 
@@ -245,7 +247,7 @@ internal class CorePatchSharedUserHook : OEnhanceHooker() {
 
     private fun isEnabled(option: CorePatchOption): Boolean =
         try {
-            reader.isCorePatchEnabled(option)
+            session.isCorePatchEnabled(option)
         } catch (error: Throwable) {
             logFailure(option, "读取开关", error)
             false

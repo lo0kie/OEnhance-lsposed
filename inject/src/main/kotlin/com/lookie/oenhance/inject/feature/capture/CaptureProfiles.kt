@@ -46,7 +46,6 @@ internal object CaptureProfiles {
             adapterId =
                 "capture-system-api${profile.platform.androidApi}",
             compatibility = profile.compatibility,
-            activationFeature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
         )
 
     fun clientSpec(
@@ -70,7 +69,6 @@ internal object CaptureProfiles {
                 profile.compatibility.copy(
                     components = listOfNotNull(component),
                 ),
-            activationFeature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
         )
     }
 }

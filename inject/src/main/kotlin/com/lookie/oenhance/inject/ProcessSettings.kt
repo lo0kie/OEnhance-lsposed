@@ -18,4 +18,8 @@ internal object ProcessSettings {
             reader = null
         }
     }
+
+    fun reloadFromService() {
+        reader?.forceReloadFromService()
+    }
 }

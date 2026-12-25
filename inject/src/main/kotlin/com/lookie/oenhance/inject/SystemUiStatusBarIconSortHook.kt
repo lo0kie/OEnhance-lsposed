@@ -35,6 +35,7 @@ private const val VIEW_STATE_X_TRANSLATION_FIELD = "mXTranslation"
 private const val STATUS_ICON_STATE_DISTANCE_FIELD = "distanceToViewEnd"
 
 internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
+    override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_ICON_SORT)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val baselines =
         Collections.synchronizedMap(WeakHashMap<Any, List<String>>())
@@ -99,7 +100,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         appliedLogged.set(false)
         viewOrderLogged.set(false)
         appliedVisualOrder = null
-        currentSettings = reader.snapshot()
+        currentSettings = session.snapshot()
         installVisibleSlotsResponder()
         val listClass =
             runCatching { hostLoader.loadClass(STATUS_BAR_ICON_LIST_CLASS) }
@@ -135,7 +136,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
                 val instance = param.instanceOrNull<Any>()
                 if (instance != null) {
                     register(instance, names)
-                    runCatching { sortList(instance, reader.snapshot()) }
+                    runCatching { sortList(instance, session.snapshot()) }
                         .onFailure(::logFailureOnce)
                 }
                 result
@@ -158,7 +159,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
                     ?: return@intercept param.callOriginal()
                 val before =
                     runCatching {
-                            sortList(instance, reader.snapshot())
+                            sortList(instance, session.snapshot())
                             slotNames(instance)
                         }
                         .onFailure(::logFailureOnce)
@@ -169,7 +170,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
                             val after = slotNames(instance)
                             if (after != before) {
                                 absorbInsertedSlots(instance, after)
-                                sortList(instance, reader.snapshot())
+                                sortList(instance, session.snapshot())
                                 return@intercept param.callOriginal()
                             }
                         }
@@ -265,7 +266,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         }
         postOnMain {
             if (disposed) return@postOnMain
-            applyToKnownLists(currentSettings ?: reader.refresh())
+            applyToKnownLists(currentSettings ?: session.refresh())
             probeController(0)
         }
         OEnhanceLog.i("状态栏图标排序 Hook 安装完成")
@@ -361,7 +362,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
                 .getOrNull()
                 ?: return
         registerList(list)
-        runCatching { sortList(list, reader.snapshot()) }
+        runCatching { sortList(list, session.snapshot()) }
             .onFailure(::logFailureOnce)
         OEnhanceLog.i("状态栏图标控制器已捕获：${controller.javaClass.simpleName}")
     }
