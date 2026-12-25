@@ -47,6 +47,12 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.HIDE_DESKTOP_TEXT,
+                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.LAUNCHER),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.FORCE_DARK_ALL_APPS,
                 category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
                 availability = FeatureAvailability.READY,
