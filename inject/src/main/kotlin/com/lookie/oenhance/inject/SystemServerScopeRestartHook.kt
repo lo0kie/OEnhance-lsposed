@@ -101,6 +101,7 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
         return candidates
             .filter { method -> method.name == selectedName }
             .sortedBy { method -> method.toGenericString() }
+            .take(1)
             .also { methods ->
                 OEnhanceLog.w(
                     "作用域应用重启广播入口：挂 $selectedName（${methods.size} 个重载；" +

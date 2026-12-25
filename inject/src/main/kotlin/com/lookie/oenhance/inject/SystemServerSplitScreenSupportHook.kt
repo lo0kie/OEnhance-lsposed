@@ -591,6 +591,7 @@ internal class SystemServerSplitScreenSupportHook : OEnhanceHooker() {
         if (slash >= 0) {
             return value.substring(0, slash).trim().takeIf { it.isNotEmpty() }
         }
+        if (value in EXCLUDED_PACKAGES || PACKAGE_NAME.matches(value)) return value
         return EXCLUDED_PACKAGES
             .filter { packageName -> value.startsWith("$packageName.") }
             .maxByOrNull { it.length }

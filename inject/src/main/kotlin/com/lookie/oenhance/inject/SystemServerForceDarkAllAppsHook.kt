@@ -73,47 +73,57 @@ internal class SystemServerForceDarkAllAppsHook : OEnhanceHooker() {
 
         if (getDataEntityMethod != null && fields != null) {
             hookMethod(getDataEntityMethod).intercept { param ->
-                val original = param.callOriginal()
-                val packageName = param.args.getOrNull(0) as? String
-                val instance = param.instanceOrNull<Any>()
-                if (
-                    original != null &&
-                        packageName != null &&
-                        featureActive() &&
-                        fields.isNightMode(original) &&
-                        !isExcludedPackage(packageName, instance) &&
-                        !fields.isRusApp(original) &&
-                        fields.configureAsAvailable(
-                            original,
-                            selectedState(instance, packageName, userSelections),
-                        )
-                ) {
-                    if (firstAvailableLogged.compareAndSet(false, true)) {
-                        OEnhanceLog.i("已为第三方应用补充系统暗色选项：$packageName")
+                try {
+                    val original = param.callOriginal()
+                    val packageName = param.args.getOrNull(0) as? String
+                    val instance = param.instanceOrNull<Any>()
+                    if (
+                        original != null &&
+                            packageName != null &&
+                            featureActive() &&
+                            fields.isNightMode(original) &&
+                            !isExcludedPackage(packageName, instance) &&
+                            !fields.isRusApp(original) &&
+                            fields.configureAsAvailable(
+                                original,
+                                selectedState(instance, packageName, userSelections),
+                            )
+                    ) {
+                        if (firstAvailableLogged.compareAndSet(false, true)) {
+                            OEnhanceLog.i("已为第三方应用补充系统暗色选项：$packageName")
+                        }
                     }
+                    original
+                } catch (error: Throwable) {
+                    OEnhanceLog.e("暗色模式数据 Hook 失败，保持原生行为", error)
+                    null
                 }
-                original
             }
         }
 
         if (isForceDarkMethod != null) {
             hookMethod(isForceDarkMethod).intercept { param ->
-                val original = param.callOriginal() as? Boolean ?: false
-                if (original) return@intercept true
-                val packageName = param.args.getOrNull(0) as? String
-                    ?: return@intercept original
-                val instance = param.instanceOrNull<Any>()
-                if (
-                    !featureActive() ||
-                        !systemNightMode() ||
-                        isExcludedPackage(packageName, instance)
-                ) {
-                    return@intercept original
+                try {
+                    val original = param.callOriginal() as? Boolean ?: false
+                    if (original) return@intercept true
+                    val packageName = param.args.getOrNull(0) as? String
+                        ?: return@intercept original
+                    val instance = param.instanceOrNull<Any>()
+                    if (
+                        !featureActive() ||
+                            !systemNightMode() ||
+                            isExcludedPackage(packageName, instance)
+                    ) {
+                        return@intercept original
+                    }
+                    val selection = selectedState(instance, packageName, userSelections)
+                    DarkModeInstalledAppPolicy.shouldUseDark(
+                        openByUser = selection.openByUser,
+                    )
+                } catch (error: Throwable) {
+                    OEnhanceLog.e("强制暗色 Hook 失败，保持原生行为", error)
+                    false
                 }
-                val selection = selectedState(instance, packageName, userSelections)
-                DarkModeInstalledAppPolicy.shouldUseDark(
-                    openByUser = selection.openByUser,
-                )
             }
         }
         OEnhanceLog.i("所有第三方应用暗色 Hook 安装完成")
