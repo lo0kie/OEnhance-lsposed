@@ -179,6 +179,12 @@ internal object HookRegistry {
         registrations +=
             app(
                 packageName = LAUNCHER_PACKAGE,
+                feature = "hide_desktop_text",
+                adapter = "launcher-hide-desktop-text-api33",
+            ) { LauncherHideDesktopTextHook() }
+        registrations +=
+            app(
+                packageName = LAUNCHER_PACKAGE,
                 feature = "multi_window_launcher",
                 adapter = "launcher-multi-trigger-api33",
             ) { host ->
