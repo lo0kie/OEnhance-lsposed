@@ -116,6 +116,21 @@ object SettingsCodec {
                 } else {
                     false
                 },
+            hideDesktopTextEnabled =
+                storedVersion >= 38 &&
+                    source.getBoolean(KEY_HIDE_DESKTOP_TEXT_ENABLED, false),
+            hideDesktopTextAppEnabled =
+                storedVersion >= 38 &&
+                    source.getBoolean(KEY_HIDE_DESKTOP_TEXT_APP_ENABLED, false),
+            hideDesktopTextFolderEnabled =
+                storedVersion >= 38 &&
+                    source.getBoolean(KEY_HIDE_DESKTOP_TEXT_FOLDER_ENABLED, false),
+            hideDesktopTextFolderAppEnabled =
+                storedVersion >= 38 &&
+                    source.getBoolean(KEY_HIDE_DESKTOP_TEXT_FOLDER_APP_ENABLED, false),
+            hideDesktopTextWidgetEnabled =
+                storedVersion >= 38 &&
+                    source.getBoolean(KEY_HIDE_DESKTOP_TEXT_WIDGET_ENABLED, false),
             hideBatteryChargingIconEnabled =
                 storedVersion >= 37 &&
                     source.getBoolean(
@@ -379,6 +394,16 @@ object SettingsCodec {
                     normalized.hideCarrierControlCenterEnabled,
                 KEY_HIDE_CARRIER_LOCKSCREEN_ENABLED to
                     normalized.hideCarrierLockscreenEnabled,
+                KEY_HIDE_DESKTOP_TEXT_ENABLED to
+                    normalized.hideDesktopTextEnabled,
+                KEY_HIDE_DESKTOP_TEXT_APP_ENABLED to
+                    normalized.hideDesktopTextAppEnabled,
+                KEY_HIDE_DESKTOP_TEXT_FOLDER_ENABLED to
+                    normalized.hideDesktopTextFolderEnabled,
+                KEY_HIDE_DESKTOP_TEXT_FOLDER_APP_ENABLED to
+                    normalized.hideDesktopTextFolderAppEnabled,
+                KEY_HIDE_DESKTOP_TEXT_WIDGET_ENABLED to
+                    normalized.hideDesktopTextWidgetEnabled,
                 KEY_HIDE_BATTERY_CHARGING_ICON_ENABLED to
                     normalized.hideBatteryChargingIconEnabled,
                 KEY_SKIP_INSTALLER_SCAN_ENABLED to

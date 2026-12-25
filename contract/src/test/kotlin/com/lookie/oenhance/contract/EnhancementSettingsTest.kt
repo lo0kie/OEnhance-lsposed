@@ -16,6 +16,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(statusBarIconSortEnabled = true),
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER to
                     EnhancementSettings(hideStatusBarCarrierEnabled = true),
+                EnhancementFeature.HIDE_DESKTOP_TEXT to
+                    EnhancementSettings(hideDesktopTextEnabled = true),
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON to
                     EnhancementSettings(hideBatteryChargingIconEnabled = true),
                 EnhancementFeature.SKIP_INSTALLER_SCAN to
@@ -122,6 +124,30 @@ class EnhancementSettingsTest {
         assertFalse(cleared.isFeatureEnabled(EnhancementFeature.HIDE_STATUS_BAR_CARRIER))
         HideCarrierSurface.entries.forEach { surface ->
             assertFalse(cleared.isHideCarrierSurfaceEnabled(surface))
+        }
+    }
+
+    @Test
+    fun `hide desktop text targets are saved independently`() {
+        val settings =
+            EnhancementSettings().withHideDesktopTextTargets(
+                setOf(
+                    HideDesktopTextTarget.FOLDER,
+                    HideDesktopTextTarget.WIDGET,
+                ),
+            )
+
+        assertTrue(settings.isFeatureEnabled(EnhancementFeature.HIDE_DESKTOP_TEXT))
+        assertTrue(settings.isHideDesktopTextTargetEnabled(HideDesktopTextTarget.FOLDER))
+        assertTrue(settings.isHideDesktopTextTargetEnabled(HideDesktopTextTarget.WIDGET))
+        assertFalse(settings.isHideDesktopTextTargetEnabled(HideDesktopTextTarget.APP))
+        assertFalse(
+            settings.isHideDesktopTextTargetEnabled(HideDesktopTextTarget.FOLDER_APP),
+        )
+        val cleared = settings.withHideDesktopTextTargets(emptySet())
+        assertFalse(cleared.isFeatureEnabled(EnhancementFeature.HIDE_DESKTOP_TEXT))
+        HideDesktopTextTarget.entries.forEach { target ->
+            assertFalse(cleared.isHideDesktopTextTargetEnabled(target))
         }
     }
 

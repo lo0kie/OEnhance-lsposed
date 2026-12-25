@@ -4,6 +4,7 @@ enum class EnhancementFeature {
     STATUS_BAR_SECONDS,
     STATUS_BAR_ICON_SORT,
     HIDE_STATUS_BAR_CARRIER,
+    HIDE_DESKTOP_TEXT,
     HIDE_BATTERY_CHARGING_ICON,
     SKIP_INSTALLER_SCAN,
     REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
@@ -139,6 +140,13 @@ enum class HideCarrierSurface {
     LOCKSCREEN,
 }
 
+enum class HideDesktopTextTarget {
+    APP,
+    FOLDER,
+    FOLDER_APP,
+    WIDGET,
+}
+
 enum class AppSelectionKey(
     val preferenceKey: String,
 ) {
@@ -187,6 +195,11 @@ data class EnhancementSettings(
     val hideCarrierNotificationCenterEnabled: Boolean = false,
     val hideCarrierControlCenterEnabled: Boolean = false,
     val hideCarrierLockscreenEnabled: Boolean = false,
+    val hideDesktopTextEnabled: Boolean = false,
+    val hideDesktopTextAppEnabled: Boolean = false,
+    val hideDesktopTextFolderEnabled: Boolean = false,
+    val hideDesktopTextFolderAppEnabled: Boolean = false,
+    val hideDesktopTextWidgetEnabled: Boolean = false,
     val hideBatteryChargingIconEnabled: Boolean = false,
     val skipInstallerScanEnabled: Boolean = false,
     val removeInstallerDowngradeRestrictionEnabled: Boolean = false,
@@ -327,6 +340,7 @@ data class EnhancementSettings(
             EnhancementFeature.STATUS_BAR_SECONDS -> statusBarSecondsEnabled
             EnhancementFeature.STATUS_BAR_ICON_SORT -> statusBarIconSortEnabled
             EnhancementFeature.HIDE_STATUS_BAR_CARRIER -> hideStatusBarCarrierEnabled
+            EnhancementFeature.HIDE_DESKTOP_TEXT -> hideDesktopTextEnabled
             EnhancementFeature.HIDE_BATTERY_CHARGING_ICON -> hideBatteryChargingIconEnabled
             EnhancementFeature.SKIP_INSTALLER_SCAN -> skipInstallerScanEnabled
             EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
@@ -396,6 +410,38 @@ data class EnhancementSettings(
             hideCarrierLockscreenEnabled = HideCarrierSurface.LOCKSCREEN in hidden,
         )
 
+    fun isHideDesktopTextTargetEnabled(target: HideDesktopTextTarget): Boolean =
+        when (target) {
+            HideDesktopTextTarget.APP -> hideDesktopTextAppEnabled
+            HideDesktopTextTarget.FOLDER -> hideDesktopTextFolderEnabled
+            HideDesktopTextTarget.FOLDER_APP -> hideDesktopTextFolderAppEnabled
+            HideDesktopTextTarget.WIDGET -> hideDesktopTextWidgetEnabled
+        }
+
+    fun withHideDesktopTextTarget(
+        target: HideDesktopTextTarget,
+        hidden: Boolean,
+    ): EnhancementSettings =
+        when (target) {
+            HideDesktopTextTarget.APP ->
+                copy(hideDesktopTextAppEnabled = hidden)
+            HideDesktopTextTarget.FOLDER ->
+                copy(hideDesktopTextFolderEnabled = hidden)
+            HideDesktopTextTarget.FOLDER_APP ->
+                copy(hideDesktopTextFolderAppEnabled = hidden)
+            HideDesktopTextTarget.WIDGET ->
+                copy(hideDesktopTextWidgetEnabled = hidden)
+        }
+
+    fun withHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>): EnhancementSettings =
+        copy(
+            hideDesktopTextEnabled = hidden.isNotEmpty(),
+            hideDesktopTextAppEnabled = HideDesktopTextTarget.APP in hidden,
+            hideDesktopTextFolderEnabled = HideDesktopTextTarget.FOLDER in hidden,
+            hideDesktopTextFolderAppEnabled = HideDesktopTextTarget.FOLDER_APP in hidden,
+            hideDesktopTextWidgetEnabled = HideDesktopTextTarget.WIDGET in hidden,
+        )
+
     fun withFeatureEnabled(
         feature: EnhancementFeature,
         enabled: Boolean,
@@ -407,6 +453,8 @@ data class EnhancementSettings(
                 copy(statusBarIconSortEnabled = enabled)
             EnhancementFeature.HIDE_STATUS_BAR_CARRIER ->
                 copy(hideStatusBarCarrierEnabled = enabled)
+            EnhancementFeature.HIDE_DESKTOP_TEXT ->
+                copy(hideDesktopTextEnabled = enabled)
             EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->
                 copy(hideBatteryChargingIconEnabled = enabled)
             EnhancementFeature.SKIP_INSTALLER_SCAN ->
