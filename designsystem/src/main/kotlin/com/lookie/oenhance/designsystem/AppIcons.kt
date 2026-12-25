@@ -16,6 +16,7 @@ import io.github.lyxnx.compose.ui.tablericons.filled.Settings as FilledSettings
 import io.github.lyxnx.compose.ui.tablericons.filled.Square as FilledSquare
 import io.github.lyxnx.compose.ui.tablericons.outline.AlertTriangleOff
 import io.github.lyxnx.compose.ui.tablericons.outline.AppWindow
+import io.github.lyxnx.compose.ui.tablericons.outline.AppsOff
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowDown
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowUp
@@ -29,6 +30,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Cpu
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.EarOff
 import io.github.lyxnx.compose.ui.tablericons.outline.EyeOff
+import io.github.lyxnx.compose.ui.tablericons.outline.CellSignalOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
 import io.github.lyxnx.compose.ui.tablericons.outline.Home
@@ -99,9 +101,12 @@ enum class AppGlyph {
     SEARCH_EMPTY,
     SELECT_ALL,
     HIDE_FROM_RECENTS,
+    HIDE_LAUNCHER_ICON,
     STATUS_BAR_ICON_SORT,
+    HIDE_STATUS_BAR_CARRIER,
     ARROW_UP,
     ARROW_DOWN,
+    UPSTREAM_REFERENCE,
 }
 
 @Composable
@@ -182,7 +187,10 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
         AppGlyph.SELECT_ALL -> TablerIcons.Outline.SelectAll
         AppGlyph.HIDE_FROM_RECENTS -> TablerIcons.Outline.EyeOff
+        AppGlyph.HIDE_LAUNCHER_ICON -> TablerIcons.Outline.AppsOff
+        AppGlyph.HIDE_STATUS_BAR_CARRIER -> TablerIcons.Outline.CellSignalOff
         AppGlyph.STATUS_BAR_ICON_SORT -> TablerIcons.Outline.ArrowsSort
         AppGlyph.ARROW_UP -> TablerIcons.Outline.ArrowUp
         AppGlyph.ARROW_DOWN -> TablerIcons.Outline.ArrowDown
+        AppGlyph.UPSTREAM_REFERENCE -> TablerIcons.Outline.InfoCircle
     }

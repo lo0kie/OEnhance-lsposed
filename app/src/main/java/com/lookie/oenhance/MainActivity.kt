@@ -207,6 +207,8 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
+                    onHideCarrierSurfacesChange =
+                        container.dashboardUseCase::setHideCarrierSurfaces,
                     onStatusBarIconOrderChange =
                         container.dashboardUseCase::setStatusBarIconOrder,
                     onStatusBarIconOnlyVisibleChange =
@@ -222,6 +224,10 @@ class MainActivity : ComponentActivity() {
                         container.dashboardUseCase::setXiaobuStyleOpacityPercent,
                     onXiaobuStyleBlurChange =
                         container.dashboardUseCase::setXiaobuStyleBlurRadiusPx,
+                    onXiaobuFontWeightModeChange =
+                        container.dashboardUseCase::setXiaobuFontWeightMode,
+                    onXiaobuFontWeightChange =
+                        container.dashboardUseCase::setXiaobuFontWeight,
                     onUiScalePercentChange = container.dashboardUseCase::setUiScalePercent,
                     onFontSizePercentChange = container.dashboardUseCase::setFontSizePercent,
                     onThemeModeChange = container.dashboardUseCase::setThemeMode,
@@ -229,6 +235,12 @@ class MainActivity : ComponentActivity() {
                     onLanguageChange = container.dashboardUseCase::setLanguage,
                     onHideModuleFromRecentsChange =
                         container.dashboardUseCase::setHideModuleFromRecentsEnabled,
+                    onHideModuleLauncherIconChange =
+                        container.dashboardUseCase::setHideModuleLauncherIconEnabled,
+                    onNetworkSpeedIntervalChange =
+                        container.dashboardUseCase::setNetworkSpeedRefreshIntervalMs,
+                    onAppSelectionsChange = container.dashboardUseCase::setAppSelections,
+                    onAppSelectionModeChange = container.dashboardUseCase::setAppSelectionMode,
                     onReset = container.dashboardUseCase::reset,
                     onRestartScopeApps = { packageNames ->
                         showMessage(restartScopeApps(packageNames))

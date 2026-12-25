@@ -14,7 +14,9 @@ class AppContainer(context: Context) {
     private val settingsRepository =
         SharedPreferencesSettingsRepository(applicationContext, settingsPublisher)
 
-    val scopeRestartController = ScopeRestartController(applicationContext)
+    private val moduleScopeSource = YukiHookModuleScopeSource()
+    val scopeRestartController =
+        ScopeRestartController(applicationContext, moduleScopeSource)
     internal val logChannelClient = YukiHookLogChannelClient(applicationContext)
     internal val statusBarVisibleIconsClient =
         YukiHookStatusBarVisibleIconsClient(applicationContext)
@@ -26,7 +28,7 @@ class AppContainer(context: Context) {
         DashboardUseCase(
             settingsRepository = settingsRepository,
             platformInspector = AndroidPlatformInspector(applicationContext),
-            moduleScopeSource = YukiHookModuleScopeSource(),
+            moduleScopeSource = moduleScopeSource,
             moduleScopeManager = moduleScopeManager,
             moduleRuntimeSource = moduleRuntimeSource,
             statusBarVisibleIconsSource = statusBarVisibleIconsClient,

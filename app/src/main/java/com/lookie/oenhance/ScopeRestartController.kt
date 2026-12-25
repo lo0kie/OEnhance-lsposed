@@ -5,14 +5,39 @@ import android.content.Intent
 import com.lookie.oenhance.contract.MODULE_PACKAGE
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ScopeRestartContract
+import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
+import com.lookie.oenhance.domain.ModuleScopeSource
 
-class ScopeRestartController(context: Context) {
+class ScopeRestartController(
+    context: Context,
+    private val moduleScopeSource: ModuleScopeSource,
+) {
     private val applicationContext = context.applicationContext
 
     fun restart(packageNames: Collection<String>): Boolean {
-        val packages = ScopeRestartContract.normalizeRestartPackages(packageNames)
+        val scopeSnapshot =
+            runCatching(moduleScopeSource::read)
+                .onFailure { error ->
+                    OEnhanceLog.w("重启作用域应用前读取 LSPosed 作用域失败", error)
+                }
+                .getOrNull()
+        if (scopeSnapshot == null || !scopeSnapshot.available) {
+            OEnhanceLog.w("无法读取当前 LSPosed 作用域，拒绝发送重启作用域应用指令")
+            return false
+        }
+        val normalized =
+            ScopeRestartContract.normalizeScopedRestartPackages(
+                packageNames,
+                scopeSnapshot.selectedPackages,
+            )
+        val packages =
+            if (SYSTEM_FRAMEWORK_SCOPE in normalized) {
+                listOf(SYSTEM_FRAMEWORK_SCOPE)
+            } else {
+                normalized
+            }
         if (packages.isEmpty()) {
-            OEnhanceLog.w("没有可发送的重启作用域应用")
+            OEnhanceLog.w("没有当前仍在 LSPosed 勾选且可重启的作用域应用")
             return false
         }
         return runCatching {
