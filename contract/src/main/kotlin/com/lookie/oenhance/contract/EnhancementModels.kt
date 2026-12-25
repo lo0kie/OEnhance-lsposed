@@ -502,10 +502,18 @@ data class EnhancementSettings(
             statusBarIconOrder = normalizedOrder,
             statusBarIconMovedSlots =
                 statusBarIconMovedSlots
-                    .filterTo(linkedSetOf()) { slot ->
-                        val index = normalizedOrder.indexOf(slot)
-                        index >= 0 &&
-                            DEFAULT_STATUS_BAR_ICON_ORDER.indexOf(slot) != index
+                    .mapNotNullTo(linkedSetOf()) { slot ->
+                        val canonical = canonicalStatusBarIconSlot(slot)
+                        val actual =
+                            normalizedOrder.firstOrNull { candidate ->
+                                canonicalStatusBarIconSlot(candidate) == canonical
+                            } ?: return@mapNotNullTo null
+                        val index = normalizedOrder.indexOf(actual)
+                        val defaultIndex =
+                            DEFAULT_STATUS_BAR_ICON_ORDER.indexOfFirst { candidate ->
+                                canonicalStatusBarIconSlot(candidate) == canonical
+                            }
+                        if (index >= 0 && defaultIndex != index) actual else null
                     },
             statusBarIconHiddenSlots =
                 statusBarIconHiddenSlots
