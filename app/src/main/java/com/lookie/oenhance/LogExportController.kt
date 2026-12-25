@@ -53,45 +53,55 @@ internal class LogExportController(
         onCollectionProgress(LogExportProgress(0, logChannelClient.hostCount))
         onStageChanged(LogExportStage.COLLECTING)
         executor.execute {
-            val header = buildHeader(runtime)
-            val local = OEnhanceLog.lines()
-            val remote =
-                logChannelClient.collect { progress ->
-                    mainHandler.post { onCollectionProgress(progress) }
-                }
-            val body = buildString {
-                append(header)
-                append("\n==== 设置进程 ====\n")
-                append(local.joinToString("\n"))
-                append("\n")
-                remote.forEach { (process, lines) ->
-                    append("\n==== $process ====\n")
-                    append(lines.joinToString("\n"))
-                    append("\n")
-                }
-                OEnhanceLog.lastStack()?.let { stack ->
-                    append("\n==== 设置进程最近一次异常 ====\n")
-                    append(stack)
-                    append("\n")
-                }
-            }
-            mainHandler.post {
-                pendingBody = body
-                onStageChanged(null)
-                val intent =
-                    Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TITLE, logFileName())
+            try {
+                val header = buildHeader(runtime)
+                val local = OEnhanceLog.lines()
+                val remote =
+                    logChannelClient.collect { progress ->
+                        mainHandler.post { onCollectionProgress(progress) }
                     }
-                runCatching { launcher.launch(intent) }
-                    .onFailure {
-                        pendingBody = null
-                        exporting.set(false)
-                        onStageChanged(null)
-                        OEnhanceLog.w("日志导出拉起保存选择器失败", it)
-                        onResult(false, I18n.get(Strings.UI_LOG_EXPORT_FAILED))
+                val body = buildString {
+                    append(header)
+                    append("\n==== 设置进程 ====\n")
+                    append(local.joinToString("\n"))
+                    append("\n")
+                    remote.forEach { (process, lines) ->
+                        append("\n==== $process ====\n")
+                        append(lines.joinToString("\n"))
+                        append("\n")
                     }
+                    OEnhanceLog.lastStack()?.let { stack ->
+                        append("\n==== 设置进程最近一次异常 ====\n")
+                        append(stack)
+                        append("\n")
+                    }
+                }
+                mainHandler.post {
+                    pendingBody = body
+                    onStageChanged(null)
+                    val intent =
+                        Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TITLE, logFileName())
+                        }
+                    runCatching { launcher.launch(intent) }
+                        .onFailure {
+                            pendingBody = null
+                            exporting.set(false)
+                            onStageChanged(null)
+                            OEnhanceLog.w("日志导出拉起保存选择器失败", it)
+                            onResult(false, I18n.get(Strings.UI_LOG_EXPORT_FAILED))
+                        }
+                }
+            } catch (error: Throwable) {
+                mainHandler.post {
+                    pendingBody = null
+                    exporting.set(false)
+                    onStageChanged(null)
+                    OEnhanceLog.w("日志导出准备失败", error)
+                    onResult(false, I18n.get(Strings.UI_LOG_EXPORT_FAILED))
+                }
             }
         }
     }

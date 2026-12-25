@@ -23,13 +23,18 @@ internal class YukiHookStatusBarVisibleIconsClient(
     init {
         namespace.with {
             wait<String>(StatusBarVisibleIconsWire.RESPONSE_KEY) { raw ->
-                val decoded = StatusBarVisibleIconsWire.decode(raw)
-                if (decoded != mutableSlots.value) {
-                    mutableSlots.value = decoded
-                    OEnhanceLog.i(
-                        "状态栏当前显示图标已更新：count=${decoded.size}",
-                    )
-                }
+                runCatching {
+                        val decoded = StatusBarVisibleIconsWire.decode(raw)
+                        if (decoded != mutableSlots.value) {
+                            mutableSlots.value = decoded
+                            OEnhanceLog.i(
+                                "状态栏当前显示图标已更新：count=${decoded.size}",
+                            )
+                        }
+                    }
+                    .onFailure { error ->
+                        OEnhanceLog.w("状态栏可见图标数据解析失败", error)
+                    }
             }
         }
     }

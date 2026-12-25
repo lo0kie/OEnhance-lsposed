@@ -36,7 +36,10 @@ internal class YukiHookLogChannelClient(context: Context) {
         namespaces.forEach { (hostPackage, namespace) ->
             namespace.with {
                 wait<String>(RESPONSE_KEY) { raw ->
-                    handleResponse(hostPackage, raw)
+                    runCatching { handleResponse(hostPackage, raw) }
+                        .onFailure { error ->
+                            OEnhanceLog.w("日志通道响应处理失败：$hostPackage", error)
+                        }
                 }
             }
         }
@@ -46,18 +49,23 @@ internal class YukiHookLogChannelClient(context: Context) {
         namespaces.forEach { (hostPackage, namespace) ->
             namespace.with {
                 checkVersionMatch { matched ->
-                    val changed =
-                        synchronized(versionLock) {
-                            versionMatches.put(hostPackage, matched) != matched
+                    runCatching {
+                            val changed =
+                                synchronized(versionLock) {
+                                    versionMatches.put(hostPackage, matched) != matched
+                                }
+                            if (changed) {
+                                if (matched) {
+                                    OEnhanceLog.i("日志通道版本匹配：$hostPackage")
+                                } else {
+                                    OEnhanceLog.w("日志通道版本不匹配，忽略旧模块数据：$hostPackage")
+                                }
+                                onVersionStateChanged?.invoke()
+                            }
                         }
-                    if (changed) {
-                        if (matched) {
-                            OEnhanceLog.i("日志通道版本匹配：$hostPackage")
-                        } else {
-                            OEnhanceLog.w("日志通道版本不匹配，忽略旧模块数据：$hostPackage")
+                        .onFailure { error ->
+                            OEnhanceLog.w("日志通道版本状态回调失败：$hostPackage", error)
                         }
-                        onVersionStateChanged?.invoke()
-                    }
                 }
             }
         }
