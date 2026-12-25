@@ -60,6 +60,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.ShieldCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SunMoon
 import io.github.lyxnx.compose.ui.tablericons.outline.Typography
+import io.github.lyxnx.compose.ui.tablericons.outline.TextColor
 import io.github.lyxnx.compose.ui.tablericons.outline.ZoomIn
 
 enum class AppGlyph {
@@ -110,6 +111,7 @@ enum class AppGlyph {
     HIDE_LAUNCHER_ICON,
     STATUS_BAR_ICON_SORT,
     HIDE_STATUS_BAR_CARRIER,
+    HIDE_DESKTOP_TEXT,
     HIDE_BATTERY_CHARGING_ICON,
     ARROW_UP,
     ARROW_DOWN,
@@ -199,6 +201,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.HIDE_FROM_RECENTS -> TablerIcons.Outline.EyeOff
         AppGlyph.HIDE_LAUNCHER_ICON -> TablerIcons.Outline.AppsOff
         AppGlyph.HIDE_STATUS_BAR_CARRIER -> TablerIcons.Outline.CellSignalOff
+        AppGlyph.HIDE_DESKTOP_TEXT -> TablerIcons.Outline.TextColor
         AppGlyph.HIDE_BATTERY_CHARGING_ICON -> TablerIcons.Outline.BatteryOff
         AppGlyph.STATUS_BAR_ICON_SORT -> TablerIcons.Outline.ArrowsSort
         AppGlyph.ARROW_UP -> TablerIcons.Outline.ArrowUp
