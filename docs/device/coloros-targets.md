@@ -86,8 +86,9 @@ Hook 行为：
 
 Hook 行为：
 
-- 功能生效且延迟大于 0 时，把 `postUpdateNetworkSpeedDelay` 的延迟参数改为 `1000` 毫秒后继续执行原方法
+- 功能生效且延迟大于 0 时，把 `postUpdateNetworkSpeedDelay` 的延迟参数改为用户设置的刷新间隔（默认 `1000` 毫秒，可调范围 `500`–`5000` 毫秒，步进 `100` 毫秒）后继续执行原方法
 - 延迟为 `0` 的即时刷新（网络切换、屏幕变化等）保持原样
+- 刷新间隔来自远程配置键 `network_speed_refresh_interval_ms`，读取时会再次归一化到合法范围
 - 关闭功能或找不到入口时保持原生 4 秒刷新并记录日志
 
 ## 听力安全提醒
@@ -129,6 +130,7 @@ Hook 行为：
 - 在几何刷新 `ohb#e(...)` 后，把原分屏占用的宽度重新分配给小窗（三入口面板则与小窗、胶囊共同分摊）：剩余入口等宽铺满原面板总跨度，保持原间距并整体居中；展开态与收缩态矩形沿主轴同步对齐到新槽位中心，布局内容随 `nhb.a` 自动居中
 - 在 `ohb#a(...)` 返回轴码后，将原分屏/间隙列重新映射到最近的剩余入口列，使空出的整块区域都能选中剩余入口，不再留下不可选死区
 - 功能关闭时恢复原生显示与可选状态；找不到入口时保持原生行为并记录日志
+- 版本差异：launcher 17.3.12（versionCode 170030012，一加 12）的混淆编号不同——入口列表 `n`、控制器 `O`（`MultiTriggerAnimController`）、背景 `q`（`MultiRectangleBackgroundView`），面板刷新入口为 `w()`，几何参数类为 `TriggerPanelParams`（`c(SelectionOptions)` 取轴码，`b(int)` 返回 `TriggerPanelParams$b` 的 `a/b/c` RectF，几何刷新为 `k(boolean, boolean, Resources, int, int)`）。字段/几何按类型与签名匹配动态兜底；刷新入口按 launcher versionCode 选择（170060003 起 `o()`，此前 `w()`）
 
 ## 最近任务应用图标详情
 
@@ -159,16 +161,19 @@ Hook 行为：
 
 ## 允许所有应用浮窗
 
+- 入口模式：功能开关开启后点击功能项弹出「全部应用 / 指定应用」单选弹窗，选「指定应用」进入多选应用页；`allowAllAppsFloatingWindowSelectionMode` 默认 `ALL_APPS`，`SELECTED_APPS` 时仅对 `allowAllAppsFloatingWindowApps` 生效
 - 宿主进程：`system_server`（LSPosed 作用域 `system`）
 - 准入类：`com.android.server.wm.FlexibleWindowUtils`、`com.android.server.wm.FlexibleTaskController`、`com.android.server.wm.FlexibleWindowManagerService`
 - 入口：三个类中所有名为 `isSupportFlexibleWindow`、返回 `boolean` 的重载，共覆盖 `Task`、`Intent + ActivityInfo`、`ActivityRecord`、包名/组件名字符串及 `Bundle` 扩展等调用形态
 - 目标解析：依次从 `Intent`/`ActivityInfo`、`Task#getBaseIntent`、`Task.realActivity`、`ActivityRecord.packageName`、目标字符串和扩展 `Bundle` 的 `topActivityName` 提取候选包名
 - Hook 行为：功能生效且目标包可确认时直接返回 `true`，不再进入系统的应用兼容名单、折叠屏重映射或「此应用尚未支持浮窗」提示；功能关闭、目标未知或找不到入口时调用原方法
 - 例外：`com.android.intentresolver` 与 `com.google.android.intentresolver` 始终保留原生结果，避免系统分享与内容选择界面被强行改为浮窗
+- 用户匹配：参数未提供 userId 时按包名匹配任意已选用户（含分身），提供 userId 时按 `(userId, packageName)` 精确匹配
 - 边界：只改变单应用是否允许以自由浮窗打开的准入判定，不修改 `getMaxWinNum`、多小窗数量上限或系统全局的小窗开关状态
 
 ## 允许所有应用分屏
 
+- 入口模式：与浮窗一致，`allowAllAppsSplitScreenSelectionMode` 默认 `ALL_APPS`，`SELECTED_APPS` 时仅对 `allowAllAppsSplitScreenApps` 生效
 - 宿主进程：`system_server`（LSPosed 作用域 `system`）
 - 能力判定：`TaskFragment.supportsMultiWindowInDisplayArea`、`ActivityRecord.supportsMultiWindowInDisplayArea`、`Task.supportsSplitScreenWindowingModeInDisplayArea`、`ActivityRecord.supportsSplitScreenWindowingModeInDisplayArea`
 - 准入判定：`com.android.server.wm.OplusSplitScreenManagerService#supportsMultiWindowInDisplayArea(ActivityInfo)`
@@ -176,29 +181,33 @@ Hook 行为：
 - 目标解析：从 Task 的 `getBaseIntent()`、`realActivity`、顶部可见 Activity，以及 ActivityRecord/ActivityInfo 的包名提取目标应用
 - Hook 行为：功能生效且系统本身支持多窗口/分屏时，为目标应用解除 `resizeMode`、最小尺寸、ColorOS 分屏黑名单与禁用 Activity 限制，使最近任务和系统分屏入口都能完成能力判定
 - 边界：保留系统全局分屏开关，以及桌面、SystemUI、IntentResolver 与 `android` 的原有行为；不修改分屏布局、窗口尺寸计算或系统设置项
+- 用户匹配：黑名单与禁用 Activity 入口未提供 userId 时按包名匹配任意已选用户，避免分身应用在能力判定放行后仍被 ColorOS 名单拦截
 - 回退：功能关闭、目标未知、系统不支持或找不到入口时调用原方法，保持 ColorOS 原生行为
 
 ## 重启作用域应用
 
-- 当前菜单状态：右上角菜单「重启作用域应用」打开 COUI 多选弹窗，列出 YukiHook 读取到的全部当前作用域包名
+- 当前菜单状态：右上角菜单「重启作用域应用」打开 COUI 多选弹窗，列出全部受支持的可重启作用域应用；打开弹窗时通过 YukiHook 重新读取 LSPosed 当前作用域，未勾选项置灰并显示「未勾选」标签
+- 作用域校验：列表、全选和提交都只接受「可重启白名单 ∩ 当前 LSPosed 已勾选包」；查询不可用时显示错误并禁用操作，模块 App 发送广播前再次读取当前作用域并按同一交集过滤，防止使用陈旧状态
 - 控制广播：`io.github.lo0kie.oenhance.RESTART_SCOPE_APPS`，由模块 App 显式发送到 `io.github.lo0kie.oenhance`
 - 系统入口：优先挂 `ActivityManagerService.broadcastIntentWithFeature(...)` 的全部重载；旧版本不存在时才退回 `broadcastIntent(...)`，避免同一条广播被两个入口重复处理
 - 来源校验：在 AMS 回调线程同步读取 `Binder.getCallingUid()`，通过 `package` 服务当前用户下的 `getPackageUid("io.github.lo0kie.oenhance", 0, userId)` 校验调用方就是模块 App；广播还必须带有模块包名。模块 UID 按用户缓存 30 秒，解析失败缓存 5 秒，来源不符日志最多每 30 秒记录一次，避免伪造广播放大包服务与日志开销
-- 选择协议：Intent extra `io.github.lo0kie.oenhance.extra.RESTART_SCOPE_PACKAGES` 携带用户勾选的包名列表；App 发送前过滤并去重，空选择不发送广播
-- 可重启作用域白名单：`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`
-- 保护边界：弹窗仍展示当前作用域内的全部包名，但 `android`、`system`、模块自身、`org.lsposed.manager`、`org.lsposed.lspd`、`lspd`、`system_server`、`zygote`、`zygote64` 以及其他未受支持的包均禁用；注入侧在投递任务前和执行任务前两次按白名单过滤，只处理选中且受支持的包
+- 选择协议：Intent extra `io.github.lo0kie.oenhance.extra.RESTART_SCOPE_PACKAGES` 携带用户勾选且发送前仍在 LSPosed 作用域内的包名列表；App 过滤并去重，空选择不发送广播
+- 可重启作用域白名单：`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`、`system`
+- 保护边界：`android`、模块自身、`org.lsposed.manager`、`org.lsposed.lspd`、`lspd`、`system_server`、`zygote`、`zygote64` 以及其他未受支持的包不进入可重启候选；注入侧在投递任务前和执行任务前两次按白名单过滤，只处理选中且受支持的包
+- 系统框架：勾选「系统框架」（`system`）时立即弹窗提醒将要重启系统；确认后以系统框架身份结束 `system_server` 进程，由系统重启框架
 - 执行方式：命中后投递到独立工作线程，`Binder.clearCallingIdentity()` 取得 UID 1000 的系统框架身份；逐包调用 Android 17 的 `ActivityManagerService.forceStopPackage(String, int)`，并在 `finally` 中还原调用身份
 - 用户范围：只处理发起广播的模块 App 所处 Android 用户；目标包、模块 UID 与后续进程补杀都使用同一 `userId`
 - 常驻进程补杀：调用 `forceStopPackage` 前先记录目标旧进程的 PID 与 `/proc/<pid>/stat` 的 starttime；停止后只补杀这些旧身份，且每次杀前重新核对进程名为包名或以 `"包名:"` 开头、`/proc/<pid>/status` 的 UID 等于当前用户下该目标包的 UID、starttime 未变化。跳过 `Process.myPid()`，最多三轮尝试，不追杀伤后新拉起的 PID，也避免 PID 复用误伤
 - 生效条件：依赖 `system` 作用域内新 Hook 已由系统框架进程装载；未装载时广播发送本身仍可能成功，但注入侧不会执行任何动作
-- 边界说明：整条链路只停止并重置用户勾选且通过白名单校验的应用作用域进程，不调用设备重启、软重启、电源或 LSPD 控制；常驻或按需服务由系统按正常策略重新拉起，前端只提示「已发送重启指令」，实际处理结果记录在模块日志中
+- 边界说明：除用户明确勾选「系统框架」的确认路径外，整条链路只停止并重置用户勾选且通过白名单校验的应用作用域进程，不调用设备重启、软重启、电源或 LSPD 控制；常驻或按需服务由系统按正常策略重新拉起，前端只提示「已发送重启指令」，实际处理结果记录在模块日志中
 
-## 启动画面强制暗色
+## 启动画面随深色模式
 
+- 入口模式：`darkSplashSelectionMode` 默认 `ALL_APPS`（沿用旧版 `darkSplashExcludedApps` 排除名单）；`SELECTED_APPS` 时按 `darkSplashApps` 白名单仅处理勾选应用，入口弹窗与另两项一致
 - 宿主进程：SystemUI（`com.android.systemui`）
 - 系统入口：`com.android.wm.shell.startingsurface.SplashscreenContentDrawer$SplashViewBuilder#setWindowBGColor(int)` 与 `SplashscreenContentDrawer$SplashScreenWindowAttrs#getWindowBgImage(Context)`
-- 深色化范围：只处理 SystemUI 生成的系统启动画面；不安装应用进程 Hook，不修改 Activity、Application 自己声明的启动页面或窗口背景
-- 判定：底色或缓存背景具备可见 alpha、相对亮度高于阈值时才转换；夜间模式下的系统应用（含系统设置）由 ColorOS 原生 `makeDark` 处理，模块跳过以免重复改写，已经为深色或透明的颜色保持原样
+- 深色化范围：只在系统夜间模式下处理 SystemUI 生成的系统启动画面；亮色模式保持原生；不安装应用进程 Hook，不修改 Activity、Application 自己声明的启动页面或窗口背景
+- 判定：先检查 `Configuration.uiMode` 为 `UI_MODE_NIGHT_YES`，再要求底色或缓存背景具备可见 alpha、相对亮度高于阈值时才转换；夜间模式下的系统应用（含系统设置）由 ColorOS 原生 `makeDark` 处理，模块跳过以免重复改写，已经为深色或透明的颜色保持原样
 - 颜色：窗口纯色按原色相生成低亮度版本，中性浅色使用固定深色；缓存 Drawable 使用暗色翻转矩阵把亮色映射为深色、暗色映射为浅色，并在克隆后设置滤镜，避免修改宿主复用的原始对象
 - 生命周期：功能开启时安装两个背景入口；关闭后通用功能生命周期立即移除 Hook，之后生成的启动画面恢复系统原生颜色
 - 回退：类或方法缺失、背景无法采样或处理异常时返回原始结果并记录日志，不中断 SystemUI

@@ -95,11 +95,11 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 
 `FeatureLifecycleRegistry` 负责模块代次级回收，`FeatureResourceScope` 负责单个激活周期的资源顺序与幂等释放。功能之间不共享清理列表。
 
-## 系统启动画面深色化
+## 系统启动画面随深色模式
 
 `dark_splash` 是纯 `com.android.systemui` 作用域功能，所需作用域在功能目录中声明，关闭后由通用生命周期注销 Hook。它不注册任何应用进程作用域，也不 Hook Activity 的 `setContentView`、应用窗口背景或应用自绘启动页，因此不会改写应用自己声明的启动界面。
 
-SystemUI 侧只处理系统启动画面的两个背景入口：`SplashViewBuilder#setWindowBGColor(int)` 的浅色底色会按原色相转换为低亮度颜色；`SplashScreenWindowAttrs#getWindowBgImage(Context)` 返回的浅色缓存背景会先克隆，再应用 DarkSplash 同类的暗色翻转矩阵，使亮色变深、暗色变浅并保留色相差异。夜间模式下，ColorOS 会对系统应用再执行一次原生 `makeDark`；模块按应用包名和系统应用标记跳过这些启动画面，避免颜色矩阵与原生流程叠加后把深色重新翻亮。浅色判定、颜色转换、翻转矩阵、透明色和已为深色的跳过规则位于纯 Kotlin 策略中并可独立测试。启动图标、签名、绘制顺序与窗口动画保持原生，修改只影响当前功能开启后新生成的系统启动画面。
+SystemUI 侧只在系统处于夜间模式（`UI_MODE_NIGHT_YES`）时处理系统启动画面的两个背景入口；系统亮色模式直接放行原生结果。`SplashViewBuilder#setWindowBGColor(int)` 的浅色底色会按原色相转换为低亮度颜色；`SplashScreenWindowAttrs#getWindowBgImage(Context)` 返回的浅色缓存背景会先克隆，再应用 DarkSplash 同类的暗色翻转矩阵，使亮色变深、暗色变浅并保留色相差异。夜间模式下，ColorOS 会对系统应用再执行一次原生 `makeDark`；模块按应用包名和系统应用标记跳过这些启动画面，避免颜色矩阵与原生流程叠加后把深色重新翻亮。夜间模式判定、浅色判定、颜色转换、翻转矩阵、透明色和已为深色的跳过规则位于纯 Kotlin 策略中并可独立测试。启动图标、签名、绘制顺序与窗口动画保持原生，修改只影响当前功能开启后新生成的系统启动画面。
 
 ## 配置协议
 

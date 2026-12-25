@@ -53,6 +53,14 @@ SDK_CHECK_BOUNDARIES = {
     INJECT_SOURCE / "host" / "HostProfile.kt",
     INJECT_SOURCE / "feature" / "capture" / "CapturePlatformProfile.kt",
 }
+SETTINGS_ACCESS_BOUNDARY_FILES = {
+    "FeatureLifecycle.kt",
+    "FeatureSpec.kt",
+    "ProcessSettings.kt",
+    "RemoteSettingsReader.kt",
+    "YukiHookEntry.kt",
+}
+HOOK_CLASS = re.compile(r"class\s+\w+[^{;]*?:\s*OEnhanceHooker\s*\(")
 
 
 def fail(message: str) -> None:
@@ -118,6 +126,38 @@ def main() -> int:
                 fail(
                     f"{relative}：Android 版本判断必须收敛到 HostProfile 或适配器档案"
                     f"（{match.group(0)}）"
+                )
+                failures += 1
+
+            text = source.read_text(encoding="utf-8")
+            if (
+                source.name not in SETTINGS_ACCESS_BOUNDARY_FILES
+                and any(
+                    token in text
+                    for token in (
+                        "reader.",
+                        "RemoteSettingsReader",
+                        "ProcessSettings",
+                        "CachedBooleanSetting",
+                    )
+                )
+            ):
+                fail(
+                    f"{relative}：Hook 不得直接读取 RemoteSettingsReader，"
+                    "请通过 OEnhanceHooker.session（FeatureSession）访问设置"
+                )
+                failures += 1
+            if HOOK_CLASS.search(text) and "override val featureSpec" not in text:
+                fail(
+                    f"{relative}：OEnhanceHooker 子类必须声明 override val featureSpec"
+                )
+                failures += 1
+
+        registry_text = (inject_root / "HookRegistry.kt").read_text(encoding="utf-8")
+        for legacy in ("activationFeature", "alwaysActive"):
+            if legacy in registry_text:
+                fail(
+                    f"HookRegistry 不得再手写 {legacy}，激活判定必须来自 Hook 的 FeatureSpec"
                 )
                 failures += 1
 
