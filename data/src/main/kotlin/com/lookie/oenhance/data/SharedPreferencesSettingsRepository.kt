@@ -41,7 +41,11 @@ class SharedPreferencesSettingsRepository(
             Context.MODE_PRIVATE,
         )
     private val mutableSettings =
-        MutableStateFlow(load())
+        MutableStateFlow(
+            runCatching { load() }
+                .onFailure { error -> OEnhanceLog.w("本地设置读取失败，使用默认设置", error) }
+                .getOrElse { EnhancementSettings() },
+        )
 
     init {
         publisher?.publish(mutableSettings.value)
