@@ -98,6 +98,8 @@ fun AppNavigation(
     onReset: () -> Unit,
     onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
+    onExportSettings: () -> Unit,
+    onImportSettings: () -> Unit,
     onCheckForUpdates: () -> Unit,
     onDismissUpdateResult: () -> Unit,
     onOpenUpdateRelease: (String) -> Unit,
@@ -154,6 +156,8 @@ fun AppNavigation(
                 onReset = onReset,
                 onRestartScopeApps = onRestartScopeApps,
                 onExportLogs = onExportLogs,
+                onExportSettings = onExportSettings,
+                onImportSettings = onImportSettings,
                 onCheckForUpdates = onCheckForUpdates,
                 onDismissUpdateResult = onDismissUpdateResult,
                 onOpenUpdateRelease = onOpenUpdateRelease,
@@ -198,6 +202,8 @@ fun AppNavigation(
                         onReset = current.onReset,
                         onRestartScopeApps = current.onRestartScopeApps,
                         onExportLogs = current.onExportLogs,
+                        onExportSettings = current.onExportSettings,
+                        onImportSettings = current.onImportSettings,
                         onCheckForUpdates = current.onCheckForUpdates,
                         onDismissUpdateResult = current.onDismissUpdateResult,
                         onOpenUpdateRelease = current.onOpenUpdateRelease,
@@ -474,6 +480,8 @@ private data class AppRootParameters(
     val onReset: () -> Unit,
     val onRestartScopeApps: (List<String>) -> Unit,
     val onExportLogs: () -> Unit,
+    val onExportSettings: () -> Unit,
+    val onImportSettings: () -> Unit,
     val onCheckForUpdates: () -> Unit,
     val onDismissUpdateResult: () -> Unit,
     val onOpenUpdateRelease: (String) -> Unit,
@@ -506,6 +514,8 @@ private fun AppRootShell(
     onReset: () -> Unit,
     onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
+    onExportSettings: () -> Unit,
+    onImportSettings: () -> Unit,
     onCheckForUpdates: () -> Unit,
     onDismissUpdateResult: () -> Unit,
     onOpenUpdateRelease: (String) -> Unit,
@@ -896,6 +906,8 @@ private fun AppRootShell(
                                         onHideModuleFromRecentsChange,
                                     onHideModuleLauncherIconChange =
                                         onHideModuleLauncherIconChange,
+                                    onExportSettings = onExportSettings,
+                                    onImportSettings = onImportSettings,
                                 )
                             }
                         }

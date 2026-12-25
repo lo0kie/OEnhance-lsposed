@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,11 +36,13 @@ import com.lookie.oenhance.designsystem.AppGlyph
 import com.lookie.oenhance.designsystem.OEnhanceColorSwatch
 import com.lookie.oenhance.designsystem.OEnhanceIcon
 import com.lookie.oenhance.designsystem.accentPreviewColor
+import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.DropdownEntry
 import io.github.suqi8.coui.kmp.basic.DropdownItem
+import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.SliderPreference
@@ -61,10 +64,13 @@ fun SettingsScreen(
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
     onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    onExportSettings: () -> Unit,
+    onImportSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
     val scrollBehavior = COUIScrollBehavior()
+    var showImportConfirm by remember { mutableStateOf(false) }
 
     OEnhancePageScaffold(
         modifier = modifier,
@@ -175,9 +181,63 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
+                PreferenceCategory(title = I18n.get(Strings.UI_SETTINGS_BACKUP_CATEGORY))
+                SectionCard {
+                    item(key = "export_settings") {
+                        BasicComponent(
+                            onClick = onExportSettings,
+                            startAction = {
+                                OEnhanceIcon(AppGlyph.SETTINGS_EXPORT)
+                            },
+                        ) {
+                            Text(
+                                text = I18n.get(Strings.UI_SETTINGS_EXPORT_TITLE),
+                                style = COUITheme.textStyles.headlineXS,
+                                color = COUITheme.colorScheme.labelPrimary,
+                            )
+                            Text(
+                                text = I18n.get(Strings.UI_SETTINGS_EXPORT_SUMMARY),
+                                style = COUITheme.textStyles.bodyS,
+                                color = COUITheme.colorScheme.labelSecondary,
+                            )
+                        }
+                    }
+                    item(key = "import_settings") {
+                        BasicComponent(
+                            onClick = { showImportConfirm = true },
+                            startAction = {
+                                OEnhanceIcon(AppGlyph.SETTINGS_IMPORT)
+                            },
+                        ) {
+                            Text(
+                                text = I18n.get(Strings.UI_SETTINGS_IMPORT_TITLE),
+                                style = COUITheme.textStyles.headlineXS,
+                                color = COUITheme.colorScheme.labelPrimary,
+                            )
+                            Text(
+                                text = I18n.get(Strings.UI_SETTINGS_IMPORT_SUMMARY),
+                                style = COUITheme.textStyles.bodyS,
+                                color = COUITheme.colorScheme.labelSecondary,
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
             }
         }
     }
+    ConfirmationDialog(
+        show = showImportConfirm,
+        title = I18n.get(Strings.UI_SETTINGS_IMPORT_CONFIRM_TITLE),
+        summary = I18n.get(Strings.UI_SETTINGS_IMPORT_CONFIRM_SUMMARY),
+        confirmText = I18n.get(Strings.UI_SETTINGS_IMPORT_CONFIRM_ACTION),
+        destructive = true,
+        onDismissRequest = { showImportConfirm = false },
+        onConfirm = {
+            showImportConfirm = false
+            onImportSettings()
+        },
+    )
 }
 
 @Composable
