@@ -57,11 +57,13 @@ import java.util.concurrent.atomic.AtomicBoolean
     hotReload = YukiHookLibXposedEntry.HotReload.NONE,
 )
 object YukiHookEntry : YukiHookXposedModule {
+    private var moduleLifecycleHandle: Any? = null
+
     override fun onInit() {
         configure {
             debug = BuildConfig.DEBUG
         }
-        registerModuleLifecycle {
+        moduleLifecycleHandle = registerModuleLifecycle {
             onDispose { FeatureLifecycleRegistry.disposeAll() }
         }
     }

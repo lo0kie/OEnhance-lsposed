@@ -14,8 +14,8 @@ internal object VpnWarningSelfTest {
     private const val FIRST_DELAY_MS = 2000L
     private const val RETRY_DELAY_MS = 2000L
     private const val MAX_ATTEMPTS = 15
-    private var registeredContext: Context? = null
-    private var registeredReceiver: BroadcastReceiver? = null
+    @Volatile private var registeredContext: Context? = null
+    @Volatile private var registeredReceiver: BroadcastReceiver? = null
 
     fun schedule(
         applicationProvider: () -> Context?,
@@ -46,6 +46,7 @@ internal object VpnWarningSelfTest {
     }
 
     private fun register(context: Context) {
+        if (registeredReceiver != null) return
         val receiver =
             object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {

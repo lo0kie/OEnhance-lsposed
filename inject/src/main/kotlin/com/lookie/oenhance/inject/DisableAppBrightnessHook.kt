@@ -24,23 +24,27 @@ internal class DisableAppBrightnessHook : OEnhanceHooker() {
         }
         var installed = 0
         sessionClass.declaredMethods.forEach { method ->
-            val paramsIndex =
-                method.parameterTypes.indexOfFirst { type ->
-                    type.name == "android.view.WindowManager\$LayoutParams"
+            try {
+                val paramsIndex =
+                    method.parameterTypes.indexOfFirst { type ->
+                        type.name == "android.view.WindowManager\$LayoutParams"
+                    }
+                if (paramsIndex < 0 || !isWindowAttributesEntry(method)) return@forEach
+                val methodName = method.name
+                hookMethod(method).intercept { param ->
+                    val attrs =
+                        param.args.getOrNull(paramsIndex) as? WindowManager.LayoutParams
+                    if (attrs != null && shouldBlock(param.instanceOrNull<Any>())) {
+                        attrs.screenBrightness =
+                            WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                        logApplied("Session.$methodName")
+                    }
+                    param.callOriginal()
                 }
-            if (paramsIndex < 0 || !isWindowAttributesEntry(method)) return@forEach
-            val methodName = method.name
-            hookMethod(method).intercept { param ->
-                val attrs =
-                    param.args.getOrNull(paramsIndex) as? WindowManager.LayoutParams
-                if (attrs != null && shouldBlock(param.instanceOrNull<Any>())) {
-                    attrs.screenBrightness =
-                        WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                    logApplied("Session.$methodName")
-                }
-                param.callOriginal()
+                installed += 1
+            } catch (error: Throwable) {
+                OEnhanceLog.w("安装 Session 亮度 Hook 失败：${method.name}", error)
             }
-            installed += 1
         }
         if (installed == 0) {
             OEnhanceLog.w("未找到 Session 的 WindowManager.LayoutParams 入口，亮度 Hook 未安装")

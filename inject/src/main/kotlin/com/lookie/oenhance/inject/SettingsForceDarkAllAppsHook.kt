@@ -105,27 +105,31 @@ internal class SettingsForceDarkAllAppsHook : OEnhanceHooker() {
             )
         var added = 0
         packages.forEach { packageInfo ->
-            val packageName = packageInfo.packageName
-            if (packageName.isEmpty()) return@forEach
-            val applicationInfo = packageInfo.applicationInfo ?: return@forEach
-            if (
-                !DarkModeInstalledAppPolicy.isEligible(
-                    packageName = packageName,
-                    flags = applicationInfo.flags,
-                )
-            ) {
-                return@forEach
+            try {
+                val packageName = packageInfo.packageName
+                if (packageName.isEmpty()) return@forEach
+                val applicationInfo = packageInfo.applicationInfo ?: return@forEach
+                if (
+                    !DarkModeInstalledAppPolicy.isEligible(
+                        packageName = packageName,
+                        flags = applicationInfo.flags,
+                    )
+                ) {
+                    return@forEach
+                }
+                if (mutableMap.containsKey(packageName)) return@forEach
+                val entity =
+                    entityConstructor.newInstance(
+                        0L,
+                        0,
+                        0,
+                        0,
+                    )
+                mutableMap[packageName] = entity
+                added += 1
+            } catch (error: Throwable) {
+                OEnhanceLog.w("补充暗色名单项失败：${packageInfo.packageName}", error)
             }
-            if (mutableMap.containsKey(packageName)) return@forEach
-            val entity =
-                entityConstructor.newInstance(
-                    0L,
-                    0,
-                    0,
-                    0,
-                )
-            mutableMap[packageName] = entity
-            added += 1
         }
         OEnhanceLog.i("系统暗色列表已补充 $added 个三方应用，共 ${mutableMap.size} 项")
     }

@@ -94,10 +94,19 @@ internal class FeatureActivationController(
 
     private fun activate(settings: EnhancementSettings) {
         val scope = FeatureResourceScope()
-        activeScope = scope
-        runCatching { install(scope) }.onFailure { error ->
+        val result = runCatching { install(scope) }
+        if (result.isFailure) {
+            val error = result.exceptionOrNull()
             OEnhanceLog.e("功能启用失败：$label", error)
+            runCatching { scope.disposeAll() }
+                .onFailure { disposeError ->
+                    OEnhanceLog.w("功能启用失败后的资源清理异常：$label", disposeError)
+                }
+            activeScope = null
+            lastSettings = null
+            return
         }
+        activeScope = scope
         notifySettingsChanged(null, settings)
         OEnhanceLog.i("功能已启用并安装 Hook：$label")
     }
