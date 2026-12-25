@@ -69,6 +69,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
             WeakHashMap<ViewGroup, MutableSet<String>>(),
         )
     private val moduleIgnoredMutation = ThreadLocal<Boolean>()
+    private val getViewIndexReentry = ThreadLocal<Boolean>()
     private val moduleHiddenBatteries =
         Collections.synchronizedSet(
             Collections.newSetFromMap(WeakHashMap<View, Boolean>()),
@@ -155,6 +156,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
             OEnhanceLog.w("未找到 SystemUI 状态栏图标下标入口")
         } else {
             hookMethod(getViewIndex).intercept { param ->
+                if (getViewIndexReentry.get() == true) return@intercept param.callOriginal()
                 val instance = param.instanceOrNull<Any>()
                     ?: return@intercept param.callOriginal()
                 val before =
@@ -166,15 +168,23 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
                         .getOrNull()
                 val result = param.callOriginal()
                 if (before != null) {
-                    runCatching {
-                            val after = slotNames(instance)
-                            if (after != before) {
+                    val after =
+                        runCatching { slotNames(instance) }
+                            .onFailure(::logFailureOnce)
+                            .getOrNull()
+                    if (after != null && after != before) {
+                        runCatching {
                                 absorbInsertedSlots(instance, after)
                                 sortList(instance, session.snapshot())
-                                return@intercept param.callOriginal()
                             }
+                            .onFailure(::logFailureOnce)
+                        getViewIndexReentry.set(true)
+                        try {
+                            return@intercept param.callOriginal()
+                        } finally {
+                            getViewIndexReentry.remove()
                         }
-                        .onFailure(::logFailureOnce)
+                    }
                 }
                 result
             }

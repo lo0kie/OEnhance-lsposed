@@ -98,6 +98,7 @@ internal class SystemUiHideCarrierHook : OEnhanceHooker() {
             applyStatusViewModels()
             restoreTrackedViews()
             restoreQuickSettingsHeaders()
+            synchronized(qsHeaders) { qsHeaders.clear() }
         }
     }
 
@@ -328,7 +329,10 @@ internal class SystemUiHideCarrierHook : OEnhanceHooker() {
                     .get(header) as? ViewGroup
             }.getOrNull() ?: return
         synchronized(originalQsContainerVisibility) {
-            if (!originalQsContainerVisibility.containsKey(container)) {
+            if (
+                !originalQsContainerVisibility.containsKey(container) &&
+                    container.visibility != View.GONE
+            ) {
                 originalQsContainerVisibility[container] = container.visibility
             }
         }
