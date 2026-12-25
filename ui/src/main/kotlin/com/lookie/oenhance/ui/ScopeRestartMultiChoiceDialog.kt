@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,9 +26,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.AppLanguage
+import com.lookie.oenhance.contract.AppPickerNameOrder
 import com.lookie.oenhance.contract.I18n
+import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_PACKAGE
@@ -37,6 +41,8 @@ import com.lookie.oenhance.designsystem.OEnhanceIcon
 import io.github.suqi8.coui.kmp.basic.Checkbox
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.TagView
+import io.github.suqi8.coui.kmp.basic.TagViewDefaults
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
@@ -53,6 +59,7 @@ internal data class ScopeRestartAppItem(
     val icon: ImageBitmap?,
     val enabled: Boolean,
     val glyph: AppGlyph? = null,
+    val tag: String? = null,
 )
 
 @Composable
@@ -216,11 +223,35 @@ private fun ScopeRestartRow(
                         .padding(end = ListDialogDefaults.ChoiceItemTextMarginEnd)
                         .padding(vertical = ListDialogDefaults.ChoiceItemPaddingVertical),
             ) {
-                Text(
-                    text = item.title,
-                    style = COUITheme.textStyles.headlineXS,
-                    color = labelColor,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = item.title,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = COUITheme.textStyles.headlineXS,
+                        color = labelColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    item.tag?.let { tag ->
+                        TagView(
+                            text = tag,
+                            colors =
+                                if (item.enabled) {
+                                    TagViewDefaults.tagViewColors()
+                                } else {
+                                    TagViewDefaults.tagViewColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = COUITheme.colorScheme.disabledNeutral,
+                                        strokeColor = COUITheme.colorScheme.disabledNeutral,
+                                    )
+                                },
+                            strokeWidth = if (item.enabled) 0.dp else 1.dp,
+                        )
+                    }
+                }
                 item.summary?.let { summary ->
                     Text(
                         modifier =
@@ -257,7 +288,10 @@ internal class ScopeRestartAppLoader(context: Context) {
     private val packageManager = applicationContext.packageManager
     private val cache = ConcurrentHashMap<CacheKey, CachedScopeApp>()
 
-    fun load(packages: List<String>): List<ScopeRestartAppItem> {
+    fun load(
+        packages: List<String>,
+        selectedScopePackages: Set<String>,
+    ): List<ScopeRestartAppItem> {
         if (packages.isEmpty()) {
             return listOf(
                 ScopeRestartAppItem(
@@ -270,18 +304,24 @@ internal class ScopeRestartAppLoader(context: Context) {
             )
         }
         val language = I18n.currentLanguage
-        return packages.map { packageName ->
+        return packages
+            .map { packageName ->
             val key = CacheKey(packageName, language)
             val app =
                 cache.getOrPut(key) {
                     loadApplication(packageName)
                 }
             val restartable = ScopeRestartContract.isRestartable(packageName)
+            val selectedInManager = packageName in selectedScopePackages
+            val scopeLabel =
+                LsposedScope.entries
+                    .firstOrNull { it.identifier == packageName }
+                    ?.scopeDisplayName()
             val title =
-                when (packageName) {
-                    SYSTEM_FRAMEWORK_SCOPE,
-                    SYSTEM_FRAMEWORK_PACKAGE,
-                    -> I18n.get(Strings.UI_RESTART_SCOPE_SYSTEM_FRAMEWORK)
+                when {
+                    scopeLabel != null -> scopeLabel
+                    packageName == SYSTEM_FRAMEWORK_PACKAGE ->
+                        I18n.get(Strings.UI_RESTART_SCOPE_SYSTEM_FRAMEWORK)
                     else -> app.label ?: packageName
                 }
             val summary =
@@ -303,10 +343,35 @@ internal class ScopeRestartAppLoader(context: Context) {
                 title = title,
                 summary = summary,
                 icon = app.icon,
-                enabled = restartable,
+                enabled = restartable && selectedInManager,
+                tag =
+                    if (restartable && !selectedInManager) {
+                        I18n.get(Strings.UI_RESTART_SCOPE_UNCHECKED_TAG)
+                    } else {
+                        null
+                    },
             )
         }
+            .sortedWith(restartScopeNameComparator())
     }
+
+    private fun restartScopeNameComparator(): Comparator<ScopeRestartAppItem> =
+        AppPickerNameOrder.comparator(
+            sortKey = { item -> AppPickerNameOrder.sortKey(item.title, appNameRomanizer) },
+            label = { item -> item.title },
+            tieBreak = { item -> item.packageName },
+        )
+
+    fun unavailable(): List<ScopeRestartAppItem> =
+        listOf(
+            ScopeRestartAppItem(
+                packageName = "",
+                title = I18n.get(Strings.UI_RESTART_SCOPE_SCOPE_UNAVAILABLE),
+                summary = null,
+                icon = null,
+                enabled = false,
+            ),
+        )
 
     private fun loadApplication(packageName: String): CachedScopeApp {
         val applicationInfo =

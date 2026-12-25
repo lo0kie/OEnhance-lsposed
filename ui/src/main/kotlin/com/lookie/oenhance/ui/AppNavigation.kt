@@ -27,17 +27,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.AccentColor
 import com.lookie.oenhance.contract.AppLanguageMode
+import com.lookie.oenhance.contract.AppSelection
+import com.lookie.oenhance.contract.AppSelectionKey
+import com.lookie.oenhance.contract.AppSelectionMode
 import com.lookie.oenhance.contract.CorePatchOption
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureDestination
+import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.LsposedScope
+import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.Strings
+import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
 import com.lookie.oenhance.contract.ThemeMode
+import com.lookie.oenhance.contract.XiaobuFontWeightMode
 import com.lookie.oenhance.domain.FeatureMutationResult
+import com.lookie.oenhance.domain.ModuleScopeSnapshot
 import com.lookie.oenhance.domain.UpdateCheckResult
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.SnackbarHost
@@ -66,6 +74,8 @@ fun AppNavigation(
     supportedExternalDestinations: Set<FeatureDestination>,
     onOpenExternalDestination: (FeatureDestination) -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
+    onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onNetworkSpeedIntervalChange: (Int) -> Unit,
     onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
     onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
     onStatusBarIconHiddenChange: (String, Boolean) -> Unit,
@@ -74,12 +84,17 @@ fun AppNavigation(
     onXiaobuCustomStyleChange: (Boolean) -> FeatureMutationResult,
     onXiaobuStyleOpacityChange: (Int) -> Unit,
     onXiaobuStyleBlurChange: (Int) -> Unit,
+    onXiaobuFontWeightModeChange: (XiaobuFontWeightMode) -> FeatureMutationResult,
+    onXiaobuFontWeightChange: (Int) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAccentColorChange: (AccentColor) -> Unit,
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
+    onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    onAppSelectionsChange: (AppSelectionKey, Set<AppSelection>) -> Unit,
+    onAppSelectionModeChange: (AppSelectionKey, AppSelectionMode) -> Unit,
     onReset: () -> Unit,
     onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
@@ -87,7 +102,7 @@ fun AppNavigation(
     onDismissUpdateResult: () -> Unit,
     onOpenUpdateRelease: (String) -> Unit,
     onRequestScopes: (Collection<LsposedScope>, (Boolean) -> Unit) -> Boolean,
-    onRefreshModuleScope: () -> Unit,
+    onRefreshModuleScope: () -> ModuleScopeSnapshot,
     modifier: Modifier = Modifier,
 ) {
     var scopeBlockedResult by remember { mutableStateOf<FeatureMutationResult?>(null) }
@@ -111,6 +126,8 @@ fun AppNavigation(
                 supportedExternalDestinations = supportedExternalDestinations,
                 onOpenExternalDestination = onOpenExternalDestination,
                 onFeatureEnabledChange = onFeatureEnabledChange,
+                onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
+                onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                 onStatusBarIconOrderChange = onStatusBarIconOrderChange,
                 onStatusBarIconOnlyVisibleChange =
                     onStatusBarIconOnlyVisibleChange,
@@ -121,6 +138,8 @@ fun AppNavigation(
                 onXiaobuCustomStyleChange = onXiaobuCustomStyleChange,
                 onXiaobuStyleOpacityChange = onXiaobuStyleOpacityChange,
                 onXiaobuStyleBlurChange = onXiaobuStyleBlurChange,
+                onXiaobuFontWeightModeChange = onXiaobuFontWeightModeChange,
+                onXiaobuFontWeightChange = onXiaobuFontWeightChange,
                 onUiScalePercentChange = onUiScalePercentChange,
                 onFontSizePercentChange = onFontSizePercentChange,
                 onThemeModeChange = onThemeModeChange,
@@ -128,6 +147,10 @@ fun AppNavigation(
                 onLanguageChange = onLanguageChange,
                 onHideModuleFromRecentsChange =
                     onHideModuleFromRecentsChange,
+                onHideModuleLauncherIconChange =
+                    onHideModuleLauncherIconChange,
+                onAppSelectionsChange = onAppSelectionsChange,
+                onAppSelectionModeChange = onAppSelectionModeChange,
                 onReset = onReset,
                 onRestartScopeApps = onRestartScopeApps,
                 onExportLogs = onExportLogs,
@@ -144,6 +167,7 @@ fun AppNavigation(
                 entry<AppRoute.RootShell> {
                     val current = parameters.value
                     AppRootShell(
+                        navController = navController,
                         state = current.state,
                         moduleActive = current.moduleActive,
                         loadingText = current.loadingText,
@@ -155,6 +179,13 @@ fun AppNavigation(
                                 current.onFeatureEnabledChange(feature, enabled),
                             )
                         },
+                        onHideCarrierSurfacesChange =
+                            current.onHideCarrierSurfacesChange,
+                        onNetworkSpeedIntervalChange =
+                            current.onNetworkSpeedIntervalChange,
+                        onAppSelectionsChange = current.onAppSelectionsChange,
+                        onAppSelectionModeChange =
+                            current.onAppSelectionModeChange,
                         onUiScalePercentChange = current.onUiScalePercentChange,
                         onFontSizePercentChange = current.onFontSizePercentChange,
                         onThemeModeChange = current.onThemeModeChange,
@@ -162,34 +193,51 @@ fun AppNavigation(
                         onLanguageChange = current.onLanguageChange,
                         onHideModuleFromRecentsChange =
                             current.onHideModuleFromRecentsChange,
+                        onHideModuleLauncherIconChange =
+                            current.onHideModuleLauncherIconChange,
                         onReset = current.onReset,
                         onRestartScopeApps = current.onRestartScopeApps,
                         onExportLogs = current.onExportLogs,
                         onCheckForUpdates = current.onCheckForUpdates,
                         onDismissUpdateResult = current.onDismissUpdateResult,
                         onOpenUpdateRelease = current.onOpenUpdateRelease,
+                        onRefreshModuleScope = current.onRefreshModuleScope,
                         onOpenScopePage = { navController.push(AppRoute.Scope) },
                         supportedDestinations =
                             current.supportedExternalDestinations +
                                 setOf(
                                     FeatureDestination.CORE_PATCH_PAGE,
-                                    FeatureDestination.SCREEN_CAPTURE_PAGE,
                                     FeatureDestination.XIAOBU_MATERIAL_PAGE,
                                     FeatureDestination.STATUS_BAR_ICON_ORDER,
+                                    FeatureDestination.DARK_SPLASH_EXCLUDED_APPS,
+                                    FeatureDestination.ALLOW_ALL_APPS_FLOATING_WINDOW_APPS,
+                                    FeatureDestination.ALLOW_ALL_APPS_SPLIT_SCREEN_APPS,
+                                    FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS,
                                 ),
                         onOpenFeatureDestination = { destination ->
                             when (destination) {
                                 FeatureDestination.CORE_PATCH_PAGE -> {
                                     navController.push(AppRoute.CorePatch)
                                 }
-                                FeatureDestination.SCREEN_CAPTURE_PAGE -> {
-                                    navController.push(AppRoute.ScreenCapture)
-                                }
                                 FeatureDestination.XIAOBU_MATERIAL_PAGE -> {
                                     navController.push(AppRoute.XiaobuMaterial)
                                 }
                                 FeatureDestination.STATUS_BAR_ICON_ORDER -> {
                                     navController.push(AppRoute.StatusBarIconOrder)
+                                }
+                                FeatureDestination.DARK_SPLASH_EXCLUDED_APPS -> {
+                                    navController.push(
+                                        AppRoute.AppPicker(
+                                            AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS.name,
+                                        ),
+                                    )
+                                }
+                                FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS -> {
+                                    navController.push(
+                                        AppRoute.AppPicker(
+                                            AppSelectionKey.DISABLE_APP_BRIGHTNESS.name,
+                                        ),
+                                    )
                                 }
                                 else -> {
                                     current.onOpenExternalDestination(destination)
@@ -208,18 +256,10 @@ fun AppNavigation(
                                 current.onCorePatchOptionChange(option, enabled),
                             )
                         },
-                        onBack = { navController.pop() },
-                    )
-                }
-                entry<AppRoute.ScreenCapture> {
-                    val current = parameters.value
-                    ScreenCaptureScreen(
-                        state = current.state,
-                        moduleActive = current.moduleActive,
                         onEnabledChange = { enabled ->
                             reportMutationResult(
                                 current.onFeatureEnabledChange(
-                                    EnhancementFeature.ALLOW_SCREEN_CAPTURE,
+                                    EnhancementFeature.CORE_PATCH,
                                     enabled,
                                 ),
                             )
@@ -253,6 +293,14 @@ fun AppNavigation(
                         onStyleOpacityChange =
                             current.onXiaobuStyleOpacityChange,
                         onStyleBlurChange = current.onXiaobuStyleBlurChange,
+                        onFontWeightModeChange = { mode ->
+                            reportMutationResult(
+                                current.onXiaobuFontWeightModeChange(
+                                    mode,
+                                ),
+                            )
+                        },
+                        onFontWeightChange = current.onXiaobuFontWeightChange,
                         onBack = { navController.pop() },
                     )
                 }
@@ -289,9 +337,48 @@ fun AppNavigation(
                         onRequestScopes = { scopes ->
                             current.onRequestScopes(scopes) {}
                         },
-                        onRefreshScopes = current.onRefreshModuleScope,
+                        onRefreshScopes = {
+                            logModuleScopeRefresh(current.onRefreshModuleScope())
+                        },
                         onBack = { navController.pop() },
                     )
+                }
+                entry<AppRoute.AppPicker> { route ->
+                    val current = parameters.value
+                    val selectionKey =
+                        runCatching { AppSelectionKey.valueOf(route.selectionKey) }
+                            .getOrNull()
+                    LaunchedEffect(selectionKey) {
+                        if (selectionKey == null) {
+                            navController.pop()
+                        }
+                    }
+                    selectionKey?.let { key ->
+                        AppPickerScreen(
+                            title =
+                                when (key) {
+                                    AppSelectionKey.DARK_SPLASH_APPS,
+                                    AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS ->
+                                        I18n.get(Strings.FEATURE_DARK_SPLASH_TITLE)
+                                    AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW ->
+                                        I18n.get(
+                                            Strings.FEATURE_ALLOW_ALL_APPS_FLOATING_WINDOW_TITLE,
+                                        )
+                                    AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN ->
+                                        I18n.get(
+                                            Strings.FEATURE_ALLOW_ALL_APPS_SPLIT_SCREEN_TITLE,
+                                        )
+                                    AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
+                                        I18n.get(Strings.FEATURE_DISABLE_APP_BRIGHTNESS_TITLE)
+                                },
+                            selectionKey = key,
+                        selected = current.state.settings.appSelections(key),
+                            onSelectedChange = { selections ->
+                                current.onAppSelectionsChange(key, selections)
+                            },
+                            onBack = { navController.pop() },
+                        )
+                    }
                 }
             }
         }
@@ -333,6 +420,12 @@ fun AppNavigation(
     }
 }
 
+private fun logModuleScopeRefresh(snapshot: ModuleScopeSnapshot) {
+    OEnhanceLog.d {
+        "刷新模块作用域：available=${snapshot.available}, selected=${snapshot.selectedPackages.size}"
+    }
+}
+
 private data class AppRootParameters(
     val state: DashboardSnapshot,
     val moduleActive: Boolean?,
@@ -343,6 +436,8 @@ private data class AppRootParameters(
     val supportedExternalDestinations: Set<FeatureDestination>,
     val onOpenExternalDestination: (FeatureDestination) -> Unit,
     val onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
+    val onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    val onNetworkSpeedIntervalChange: (Int) -> Unit,
     val onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
     val onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
     val onStatusBarIconHiddenChange: (String, Boolean) -> Unit,
@@ -351,12 +446,17 @@ private data class AppRootParameters(
     val onXiaobuCustomStyleChange: (Boolean) -> FeatureMutationResult,
     val onXiaobuStyleOpacityChange: (Int) -> Unit,
     val onXiaobuStyleBlurChange: (Int) -> Unit,
+    val onXiaobuFontWeightModeChange: (XiaobuFontWeightMode) -> FeatureMutationResult,
+    val onXiaobuFontWeightChange: (Int) -> Unit,
     val onUiScalePercentChange: (Int) -> Unit,
     val onFontSizePercentChange: (Int) -> Unit,
     val onThemeModeChange: (ThemeMode) -> Unit,
     val onAccentColorChange: (AccentColor) -> Unit,
     val onLanguageChange: (AppLanguageMode) -> Unit,
     val onHideModuleFromRecentsChange: (Boolean) -> Unit,
+    val onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    val onAppSelectionsChange: (AppSelectionKey, Set<AppSelection>) -> Unit,
+    val onAppSelectionModeChange: (AppSelectionKey, AppSelectionMode) -> Unit,
     val onReset: () -> Unit,
     val onRestartScopeApps: (List<String>) -> Unit,
     val onExportLogs: () -> Unit,
@@ -364,11 +464,12 @@ private data class AppRootParameters(
     val onDismissUpdateResult: () -> Unit,
     val onOpenUpdateRelease: (String) -> Unit,
     val onRequestScopes: (Collection<LsposedScope>, (Boolean) -> Unit) -> Boolean,
-    val onRefreshModuleScope: () -> Unit,
+    val onRefreshModuleScope: () -> ModuleScopeSnapshot,
 )
 
 @Composable
 private fun AppRootShell(
+    navController: NavController,
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     loadingText: String?,
@@ -377,25 +478,38 @@ private fun AppRootShell(
     snackbarState: AppSnackbarState,
     onOpenScopePage: () -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
+    onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onNetworkSpeedIntervalChange: (Int) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onAccentColorChange: (AccentColor) -> Unit,
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
+    onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    onAppSelectionsChange: (AppSelectionKey, Set<AppSelection>) -> Unit,
+    onAppSelectionModeChange: (AppSelectionKey, AppSelectionMode) -> Unit,
     onReset: () -> Unit,
     onRestartScopeApps: (List<String>) -> Unit,
     onExportLogs: () -> Unit,
     onCheckForUpdates: () -> Unit,
     onDismissUpdateResult: () -> Unit,
     onOpenUpdateRelease: (String) -> Unit,
+    onRefreshModuleScope: () -> ModuleScopeSnapshot,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
     var showResetConfirmation by rememberSaveable { mutableStateOf(false) }
     var showRestartScopeDialog by rememberSaveable { mutableStateOf(false) }
+    var showSystemRestartWarning by rememberSaveable { mutableStateOf(false) }
+    var pendingSystemRestartPackages by remember { mutableStateOf(listOf<String>()) }
+    var appScopeDialogDestination by
+        rememberSaveable { mutableStateOf<FeatureDestination?>(null) }
+    var appScopeDialogTitle by remember { mutableStateOf("") }
+    var appScopeDialogMode by remember { mutableStateOf(AppSelectionMode.ALL_APPS) }
     var restartScopeSelection by remember { mutableStateOf(emptySet<String>()) }
+    var restartScopeSnapshot by remember { mutableStateOf<ModuleScopeSnapshot?>(null) }
     val context = LocalContext.current
     val featureSearchState = rememberToolbarSearchState()
     val featureSearchQueryState = rememberSaveable { mutableStateOf("") }
@@ -415,27 +529,46 @@ private fun AppRootShell(
         remember(context) {
             ScopeRestartAppLoader(context)
         }
-    val restartScopePackages =
-        remember(state.scopePackages) {
-            state.scopePackages.sorted()
+    val restartScopeCandidatePackages =
+        remember {
+            ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES
         }
-    val restartableScopePackages =
-        remember(restartScopePackages) {
-            restartScopePackages.filter(ScopeRestartContract::isRestartable)
+    val restartScopeSelectablePackages =
+        remember(restartScopeCandidatePackages, restartScopeSnapshot) {
+            val snapshot = restartScopeSnapshot
+            if (snapshot?.available == true) {
+                restartScopeCandidatePackages.filter { packageName ->
+                    packageName in snapshot.selectedPackages
+                }
+            } else {
+                emptyList()
+            }
         }
     val loadedScopeRestartItems by
         produceState<List<ScopeRestartAppItem>?>(
             initialValue = null,
             restartScopeLoader,
             showRestartScopeDialog,
-            restartScopePackages,
+            restartScopeCandidatePackages,
+            restartScopeSnapshot,
             state.settings.language,
         ) {
             if (showRestartScopeDialog) {
-                value =
-                    withContext(Dispatchers.IO) {
-                        restartScopeLoader.load(restartScopePackages)
-                    }
+                value = null
+                val snapshot = restartScopeSnapshot
+                if (snapshot != null) {
+                    value =
+                        withContext(Dispatchers.IO) {
+                            if (snapshot.available) {
+                                restartScopeLoader.load(
+                                    packages = restartScopeCandidatePackages,
+                                    selectedScopePackages = snapshot.selectedPackages,
+                                )
+                            } else {
+                                restartScopeLoader.unavailable()
+                            }
+                        }
+                }
             }
         }
     val loadingScopeRestartItems =
@@ -455,12 +588,12 @@ private fun AppRootShell(
     val restartScopeChecked =
         remember(restartScopeItems, restartScopeSelection) {
             restartScopeItems.map { item ->
-                item.packageName in restartScopeSelection
+                item.enabled && item.packageName in restartScopeSelection
             }
         }
     val restartScopeSelectionCount =
-        remember(restartableScopePackages, restartScopeSelection) {
-            restartableScopePackages.count { packageName ->
+        remember(restartScopeSelectablePackages, restartScopeSelection) {
+            restartScopeSelectablePackages.count { packageName ->
                 packageName in restartScopeSelection
             }
         }
@@ -478,6 +611,12 @@ private fun AppRootShell(
             showResetConfirmation = false
             showRestartScopeDialog = false
             restartScopeSelection = emptySet()
+            restartScopeSnapshot = null
+        }
+    }
+    LaunchedEffect(showRestartScopeDialog) {
+        if (showRestartScopeDialog && restartScopeSnapshot == null) {
+            restartScopeSnapshot = onRefreshModuleScope()
         }
     }
 
@@ -505,6 +644,8 @@ private fun AppRootShell(
                         onRequestReset = { showResetConfirmation = true },
                         onRequestRestartScopeApps = {
                             restartScopeSelection = emptySet()
+                            restartScopeSnapshot = onRefreshModuleScope()
+                            showSystemRestartWarning = false
                             showRestartScopeDialog = true
                         },
                         onExportLogs = onExportLogs,
@@ -552,9 +693,10 @@ private fun AppRootShell(
                         items = restartScopeItems,
                         checked = restartScopeChecked,
                         onCheckedChange = { index, checked ->
+                            val item = restartScopeItems.getOrNull(index)
                             val packageName =
-                                restartScopeItems
-                                    .getOrNull(index)
+                                item
+                                    ?.takeIf { value -> value.enabled }
                                     ?.packageName
                                     ?.takeIf { value -> value.isNotEmpty() }
                             if (packageName != null) {
@@ -569,7 +711,7 @@ private fun AppRootShell(
                         onSelectAllChange = { checked ->
                             restartScopeSelection =
                                 if (checked) {
-                                    restartableScopePackages.toSet()
+                                    restartScopeSelectablePackages.toSet()
                                 } else {
                                     emptySet()
                                 }
@@ -589,14 +731,19 @@ private fun AppRootShell(
                                 recommended = true,
                                 onClick = {
                                     val packages =
-                                        ScopeRestartContract.normalizeRestartPackages(
-                                            restartableScopePackages.filter { packageName ->
-                                                packageName in restartScopeSelection
-                                            },
+                                        ScopeRestartContract.normalizeScopedRestartPackages(
+                                            requestedPackageNames = restartScopeSelection,
+                                            selectedScopePackages =
+                                                restartScopeSnapshot?.selectedPackages.orEmpty(),
                                         )
                                     showRestartScopeDialog = false
                                     restartScopeSelection = emptySet()
-                                    if (packages.isNotEmpty()) {
+                                    restartScopeSnapshot = null
+                                    if (SYSTEM_FRAMEWORK_SCOPE in packages) {
+                                        pendingSystemRestartPackages =
+                                            listOf(SYSTEM_FRAMEWORK_SCOPE)
+                                        showSystemRestartWarning = true
+                                    } else if (packages.isNotEmpty()) {
                                         onRestartScopeApps(packages)
                                     }
                                 },
@@ -607,11 +754,53 @@ private fun AppRootShell(
                                 onClick = {
                                     showRestartScopeDialog = false
                                     restartScopeSelection = emptySet()
+                                    restartScopeSnapshot = null
                                 },
                             ),
                         onDismissRequest = {
                             showRestartScopeDialog = false
                             restartScopeSelection = emptySet()
+                            restartScopeSnapshot = null
+                        },
+                    )
+                    ConfirmationDialog(
+                        show = showSystemRestartWarning,
+                        title = I18n.get(Strings.UI_RESTART_SCOPE_SYSTEM_RESTART_TITLE),
+                        summary = I18n.get(Strings.UI_RESTART_SCOPE_SYSTEM_RESTART_SUMMARY),
+                        confirmText = I18n.get(Strings.UI_CONFIRM),
+                        destructive = false,
+                        onDismissRequest = {
+                            showSystemRestartWarning = false
+                            pendingSystemRestartPackages = emptyList()
+                        },
+                        onConfirm = {
+                            showSystemRestartWarning = false
+                            val packages = pendingSystemRestartPackages
+                            pendingSystemRestartPackages = emptyList()
+                            if (packages.isNotEmpty()) {
+                                onRestartScopeApps(packages)
+                            }
+                        },
+                    )
+                    AppScopeModeDialog(
+                        show = appScopeDialogDestination != null,
+                        title = appScopeDialogTitle,
+                        currentMode = appScopeDialogMode,
+                        onDismissRequest = { appScopeDialogDestination = null },
+                        onModeSelected = { mode ->
+                            val key = appScopeDialogDestination?.appSelectionKey()
+                            appScopeDialogMode = mode
+                            appScopeDialogDestination = null
+                            if (key != null) {
+                                onAppSelectionModeChange(key, mode)
+                                val feature = key.feature()
+                                if (!state.settings.isFeatureEnabled(feature)) {
+                                    onFeatureEnabledChange(feature, true)
+                                }
+                                if (mode == AppSelectionMode.SELECTED_APPS) {
+                                    navController.push(AppRoute.AppPicker(key.name))
+                                }
+                            }
                         },
                     )
                     AppLoadingDialog(
@@ -650,10 +839,24 @@ private fun AppRootShell(
                                     queryState = featureSearchQueryState,
                                     onQueryChange = { featureSearchQueryState.value = it },
                                     onFeatureEnabledChange = onFeatureEnabledChange,
+                                    onHideCarrierSurfacesChange =
+                                        onHideCarrierSurfacesChange,
+                                    onNetworkSpeedIntervalChange =
+                                        onNetworkSpeedIntervalChange,
                                     supportedDestinations = supportedDestinations,
                                     onOpenFeatureDestination = { destination ->
                                         exitFeatureSearch()
-                                        onOpenFeatureDestination(destination)
+                                        if (destination.appSelectionKey() != null) {
+                                            appScopeDialogDestination = destination
+                                            appScopeDialogTitle =
+                                                destination.appScopeTitle()
+                                            appScopeDialogMode =
+                                                state.settings.selectionMode(
+                                                    destination.appSelectionKey()!!,
+                                                )
+                                        } else {
+                                            onOpenFeatureDestination(destination)
+                                        }
                                     },
                                 )
                             }
@@ -677,6 +880,8 @@ private fun AppRootShell(
                                     onLanguageChange = onLanguageChange,
                                     onHideModuleFromRecentsChange =
                                         onHideModuleFromRecentsChange,
+                                    onHideModuleLauncherIconChange =
+                                        onHideModuleLauncherIconChange,
                                 )
                             }
                         }

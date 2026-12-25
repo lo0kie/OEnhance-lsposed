@@ -4,10 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import com.lookie.oenhance.contract.AppPickerNameOrder
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.Strings
@@ -85,14 +84,16 @@ fun ScopeScreen(
     var items by
         remember {
             mutableStateOf(
-                LsposedScope.entries.map { scope ->
-                    ScopeItem(
-                        scope = scope,
-                        title = scope.label(),
-                        summary = scope.identifier,
-                        icon = null,
-                    )
-                },
+                LsposedScope.entries
+                    .map { scope ->
+                        ScopeItem(
+                            scope = scope,
+                            title = scope.label(),
+                            summary = scope.identifier,
+                            icon = null,
+                        )
+                    }
+                    .sortedWith(scopeNameComparator()),
             )
         }
     var isRefreshing by remember { mutableStateOf(false) }
@@ -179,7 +180,7 @@ fun ScopeScreen(
                             .padding(bottom = COUILayoutGrid.CardMarginHorizontal),
                 ) {
                     CardListGroup {
-                        items.forEach { item ->
+                        items.sortedWith(scopeNameComparator()).forEach { item ->
                             item(key = item.scope) {
                                 ScopeRow(
                                     item = item,
@@ -271,37 +272,25 @@ private fun ScopeRow(
             }
         },
         endActions = {
-            Checkbox(
-                state = if (checked || pending) ToggleableState.On else ToggleableState.Off,
-                onClick = null,
-                enabled = enabled,
-            )
-        },
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = item.title,
-                style = COUITheme.textStyles.headlineXS,
-                color = titleColor,
-            )
             if (checked) {
-                TagView(text = I18n.get(Strings.UI_SCOPE_CHECKED_TAG))
-            } else {
                 TagView(
-                    text = I18n.get(Strings.UI_SCOPE_PENDING_TAG),
-                    colors =
-                        TagViewDefaults.tagViewColors(
-                            containerColor = Color.Transparent,
-                            contentColor = COUITheme.colorScheme.primary,
-                            strokeColor = COUITheme.colorScheme.primary,
-                        ),
-                    strokeWidth = 1.dp,
+                    text = I18n.get(Strings.UI_SCOPE_CHECKED_TAG),
+                    colors = TagViewDefaults.tagViewColors(),
+                )
+            } else {
+                Checkbox(
+                    state = if (pending) ToggleableState.On else ToggleableState.Off,
+                    onClick = null,
+                    enabled = enabled,
                 )
             }
-        }
+        },
+    ) {
+        Text(
+            text = item.title,
+            style = COUITheme.textStyles.headlineXS,
+            color = titleColor,
+        )
         Text(
             text = item.summary,
             style = COUITheme.textStyles.bodyS,
@@ -312,23 +301,32 @@ private fun ScopeRow(
 
 private fun loadScopeItems(context: Context): List<ScopeItem> {
     val packageManager = context.applicationContext.packageManager
-    return LsposedScope.entries.map { scope ->
-        val icon =
-            runCatching {
-                    packageManager
-                        .getApplicationInfo(scope.identifier, 0)
-                        .loadIcon(packageManager)
-                        .toImageBitmap()
-                }
-                .getOrNull()
-        ScopeItem(
-            scope = scope,
-            title = scope.label(),
-            summary = scope.identifier,
-            icon = icon,
-        )
-    }
+    return LsposedScope.entries
+        .map { scope ->
+            val icon =
+                runCatching {
+                        packageManager
+                            .getApplicationInfo(scope.identifier, 0)
+                            .loadIcon(packageManager)
+                            .toImageBitmap()
+                    }
+                    .getOrNull()
+            ScopeItem(
+                scope = scope,
+                title = scope.label(),
+                summary = scope.identifier,
+                icon = icon,
+            )
+        }
+        .sortedWith(scopeNameComparator())
 }
+
+private fun scopeNameComparator(): Comparator<ScopeItem> =
+    AppPickerNameOrder.comparator(
+        sortKey = { item -> AppPickerNameOrder.sortKey(item.title, appNameRomanizer) },
+        label = { item -> item.title },
+        tieBreak = { item -> item.scope.identifier },
+    )
 
 private fun Drawable.toImageBitmap(): ImageBitmap {
     val bitmap =

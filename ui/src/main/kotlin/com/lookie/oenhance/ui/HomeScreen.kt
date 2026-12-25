@@ -166,7 +166,13 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = paddingValues,
             topAppBarScrollBehavior = scrollBehavior,
-            refreshTexts = pullRefreshTexts(),
+            refreshTexts =
+                listOf(
+                    I18n.get(Strings.UI_PULL_REFRESH_CHECK_UPDATE_PULL),
+                    I18n.get(Strings.UI_PULL_REFRESH_CHECK_UPDATE_RELEASE),
+                    I18n.get(Strings.UI_PULL_REFRESH_CHECK_UPDATE_REFRESHING),
+                    I18n.get(Strings.UI_PULL_REFRESH_CHECK_UPDATE_DONE),
+                ),
         ) {
             Box(
             modifier =

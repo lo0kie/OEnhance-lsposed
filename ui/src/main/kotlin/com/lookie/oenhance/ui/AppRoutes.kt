@@ -12,9 +12,6 @@ sealed interface AppRoute : NavKey {
     data object CorePatch : AppRoute
 
     @Serializable
-    data object ScreenCapture : AppRoute
-
-    @Serializable
     data object XiaobuMaterial : AppRoute
 
     @Serializable
@@ -22,4 +19,9 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object Scope : AppRoute
+
+    @Serializable
+    data class AppPicker(
+        val selectionKey: String,
+    ) : AppRoute
 }

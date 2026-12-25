@@ -28,12 +28,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.lookie.oenhance.contract.DashboardSnapshot
+import com.lookie.oenhance.contract.AppSelectionMode
+import com.lookie.oenhance.contract.DEFAULT_STATUS_BAR_ICON_ORDER
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureAvailability
 import com.lookie.oenhance.contract.FeatureCategory
 import com.lookie.oenhance.contract.FeatureDefinition
 import com.lookie.oenhance.contract.FeatureDestination
+import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.designsystem.AppGlyph
@@ -58,6 +61,9 @@ import io.github.suqi8.coui.kmp.basic.toolbarSearchEntry
 import io.github.suqi8.coui.kmp.basic.toolbarSearchItem
 import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
 import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.icon.basic.Search
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
@@ -79,6 +85,8 @@ fun DashboardScreen(
     queryState: State<String>,
     onQueryChange: (String) -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
+    onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onNetworkSpeedIntervalChange: (Int) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
     modifier: Modifier = Modifier,
@@ -155,7 +163,7 @@ fun DashboardScreen(
                             definition.feature,
                             listOf(
                                 presentation.title,
-                                presentation.summary,
+                                presentation.summary.orEmpty(),
                                 definition.feature.name,
                             ),
                         )
@@ -319,6 +327,8 @@ fun DashboardScreen(
                 sections = featureSections,
                 moduleActive = moduleActive,
                 onFeatureEnabledChange = onFeatureEnabledChange,
+                onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
+                onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                 supportedDestinations = supportedDestinations,
                 onOpenFeatureDestination = onOpenFeatureDestination,
                 contentPadding = paddingValues,
@@ -355,6 +365,8 @@ fun DashboardScreen(
                     sections = matchingSections,
                     moduleActive = moduleActive,
                     onFeatureEnabledChange = onFeatureEnabledChange,
+                    onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
+                    onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                     supportedDestinations = supportedDestinations,
                     onOpenFeatureDestination = onOpenFeatureDestination,
                     contentPadding = paddingValues,
@@ -370,6 +382,8 @@ private fun DashboardContent(
     sections: List<Pair<FeatureCategory, List<FeatureDefinition>>>,
     moduleActive: Boolean?,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
+    onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onNetworkSpeedIntervalChange: (Int) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
     contentPadding: PaddingValues,
@@ -420,6 +434,10 @@ private fun DashboardContent(
                             settings = state.settings,
                             controlsEnabled = controlsEnabled,
                             onFeatureEnabledChange = onFeatureEnabledChange,
+                            onHideCarrierSurfacesChange =
+                                onHideCarrierSurfacesChange,
+                            onNetworkSpeedIntervalChange =
+                                onNetworkSpeedIntervalChange,
                             supportedDestinations = supportedDestinations,
                             onOpenFeatureDestination = onOpenFeatureDestination,
                         )
@@ -459,16 +477,195 @@ private fun FeatureRow(
     settings: EnhancementSettings,
     controlsEnabled: Boolean,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
+    onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onNetworkSpeedIntervalChange: (Int) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
 ) {
     val presentation = definition.feature.presentation()
+    var showHideCarrierSurfaceDialog by rememberSaveable { mutableStateOf(false) }
+    var showNetworkSpeedIntervalDialog by rememberSaveable { mutableStateOf(false) }
+    var showUpstreamReferenceDialog by rememberSaveable { mutableStateOf(false) }
     if (definition.availability == FeatureAvailability.READY) {
         val destination =
             definition.destination?.takeIf { target ->
                 target in supportedDestinations
             }
         if (definition.hasInlineSwitch && destination != null) {
+            SwitchWithDividerPreference(
+                checked = settings.isFeatureEnabled(definition.feature),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        onFeatureEnabledChange(definition.feature, enabled)
+                    }
+                },
+                title = presentation.title,
+                summary =
+                    buildString {
+                    presentation.summary?.let { summary ->
+                        append(summary)
+                        append(' ')
+                    }
+                    if (definition.feature == EnhancementFeature.STATUS_BAR_ICON_SORT) {
+                        val adjustedCount =
+                            settings.statusBarIconMovedSlots.count { slot ->
+                                val index = settings.statusBarIconOrder.indexOf(slot)
+                                index >= 0 &&
+                                    DEFAULT_STATUS_BAR_ICON_ORDER.indexOf(slot) != index
+                            }
+                        append(
+                            I18n.format(
+                                Strings.FEATURE_STATUS_BAR_ICON_SORT_SUMMARY,
+                                "count" to adjustedCount.toString(),
+                            ),
+                        )
+                    }
+                    definition.destination?.appSelectionKey()?.let { key ->
+                            append(
+                                when (settings.selectionMode(key)) {
+                                    AppSelectionMode.ALL_APPS ->
+                                        I18n.get(Strings.UI_APP_SCOPE_SUMMARY_ALL)
+                                    AppSelectionMode.SELECTED_APPS ->
+                                        I18n.format(
+                                            Strings.UI_APP_SCOPE_SUMMARY_SELECTED,
+                                            "count" to
+                                                settings.appSelections(key).size.toString(),
+                                        )
+                                },
+                            )
+                        }
+                    }.ifEmpty { null },
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        onOpenFeatureDestination(destination)
+                    }
+                },
+            )
+            return
+        }
+        if (definition.feature == EnhancementFeature.NETWORK_SPEED_REFRESH_1S) {
+            SwitchWithDividerPreference(
+                checked = settings.isFeatureEnabled(definition.feature),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        onFeatureEnabledChange(definition.feature, enabled)
+                    }
+                },
+                title = presentation.title,
+                summary =
+                    I18n.format(
+                        Strings.NETWORK_SPEED_INTERVAL_ROW_SUMMARY,
+                        "ms" to settings.networkSpeedRefreshIntervalMs.toString(),
+                    ),
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        showNetworkSpeedIntervalDialog = true
+                    }
+                },
+            )
+            LaunchedEffect(controlsEnabled) {
+                if (!controlsEnabled) {
+                    showNetworkSpeedIntervalDialog = false
+                }
+            }
+            NetworkSpeedIntervalDialog(
+                show = showNetworkSpeedIntervalDialog,
+                title = presentation.title,
+                currentIntervalMs = settings.networkSpeedRefreshIntervalMs,
+                onDismissRequest = {
+                    showNetworkSpeedIntervalDialog = false
+                },
+                onConfirm = { intervalMs ->
+                    showNetworkSpeedIntervalDialog = false
+                    if (controlsEnabled) {
+                        onNetworkSpeedIntervalChange(intervalMs)
+                        if (!settings.isFeatureEnabled(definition.feature)) {
+                            onFeatureEnabledChange(definition.feature, true)
+                        }
+                    }
+                },
+            )
+            return
+        }
+        if (definition.feature == EnhancementFeature.HIDE_STATUS_BAR_CARRIER) {
+            val selectedSurfaces =
+                HideCarrierSurface.entries
+                    .filter { surface ->
+                        settings.isHideCarrierSurfaceEnabled(surface)
+                    }.toSet()
+            SwitchWithDividerPreference(
+                checked =
+                    settings.isFeatureEnabled(definition.feature) &&
+                        selectedSurfaces.isNotEmpty(),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        if (enabled) {
+                            showHideCarrierSurfaceDialog = true
+                        } else {
+                            onFeatureEnabledChange(definition.feature, false)
+                        }
+                    }
+                },
+                title = presentation.title,
+                summary =
+                    I18n.format(
+                        Strings.HIDE_CARRIER_SELECTION_SUMMARY,
+                        "count" to selectedSurfaces.size.toString(),
+                    ),
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        showHideCarrierSurfaceDialog = true
+                    }
+                },
+            )
+            LaunchedEffect(controlsEnabled) {
+                if (!controlsEnabled) {
+                    showHideCarrierSurfaceDialog = false
+                }
+            }
+            HideCarrierSurfaceDialog(
+                show = showHideCarrierSurfaceDialog,
+                initialHidden = selectedSurfaces,
+                onDismissRequest = {
+                    showHideCarrierSurfaceDialog = false
+                },
+                onConfirm = { hidden ->
+                    showHideCarrierSurfaceDialog = false
+                    if (controlsEnabled) {
+                        onHideCarrierSurfacesChange(hidden)
+                        if (
+                            hidden.isNotEmpty() &&
+                                !settings.isFeatureEnabled(definition.feature)
+                        ) {
+                            onFeatureEnabledChange(definition.feature, true)
+                        }
+                    }
+                },
+            )
+            return
+        }
+        if (definition.feature == EnhancementFeature.ALLOW_SCREEN_CAPTURE) {
             SwitchWithDividerPreference(
                 checked = settings.isFeatureEnabled(definition.feature),
                 onCheckedChange = { enabled ->
@@ -487,10 +684,40 @@ private fun FeatureRow(
                 enabled = controlsEnabled,
                 onClick = {
                     if (controlsEnabled) {
-                        onOpenFeatureDestination(destination)
+                        showUpstreamReferenceDialog = true
                     }
                 },
             )
+            LaunchedEffect(controlsEnabled) {
+                if (!controlsEnabled) {
+                    showUpstreamReferenceDialog = false
+                }
+            }
+            OverlayDialog(
+                show = showUpstreamReferenceDialog,
+                title = I18n.get(Strings.UPSTREAM_REFERENCE_TITLE),
+                summary =
+                    I18n.format(
+                        Strings.UPSTREAM_REFERENCE_SUMMARY,
+                        "repository" to "muort521/screenshot",
+                    ),
+                onDismissRequest = {
+                    showUpstreamReferenceDialog = false
+                },
+            ) {
+                DialogButtonBar(
+                    negative = null,
+                    positive =
+                        DialogButtonBarAction(
+                            text = I18n.get(Strings.UPSTREAM_REFERENCE_ACTION),
+                            recommended = true,
+                            onClick = {
+                                showUpstreamReferenceDialog = false
+                            },
+                        ),
+                    neutral = null,
+                )
+            }
             return
         }
         if (definition.hasInlineSwitch) {
@@ -580,7 +807,7 @@ private fun FeatureAvailability.label(): String =
 
 private data class FeaturePresentation(
     val title: String,
-    val summary: String,
+    val summary: String?,
     val glyph: AppGlyph,
 )
 
@@ -589,21 +816,21 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
         EnhancementFeature.STATUS_BAR_ICON_SORT ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_STATUS_BAR_ICON_SORT_TITLE),
-                summary = I18n.get(Strings.FEATURE_STATUS_BAR_ICON_SORT_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.STATUS_BAR_ICON_SORT,
             )
 
         EnhancementFeature.STATUS_BAR_SECONDS ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_STATUS_BAR_SECONDS_TITLE),
-                summary = I18n.get(Strings.FEATURE_STATUS_BAR_SECONDS_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.CLOCK_SECONDS,
             )
 
         EnhancementFeature.SKIP_INSTALLER_SCAN ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_SKIP_INSTALLER_SCAN_TITLE),
-                summary = I18n.get(Strings.FEATURE_SKIP_INSTALLER_SCAN_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.INSTALLER_SCAN_OFF,
             )
 
@@ -613,38 +840,42 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                     I18n.get(
                         Strings.FEATURE_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_TITLE,
                     ),
-                summary =
-                    I18n.get(
-                        Strings.FEATURE_REMOVE_INSTALLER_DOWNGRADE_RESTRICTION_SUMMARY,
-                    ),
+                summary = null,
                 glyph = AppGlyph.INSTALLER_DOWNGRADE_OFF,
             )
 
         EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_NETWORK_SPEED_REFRESH_1S_TITLE),
-                summary = I18n.get(Strings.FEATURE_NETWORK_SPEED_REFRESH_1S_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.NETWORK_SPEED,
+            )
+
+        EnhancementFeature.HIDE_STATUS_BAR_CARRIER ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_HIDE_STATUS_BAR_CARRIER_TITLE),
+                summary = null,
+                glyph = AppGlyph.HIDE_STATUS_BAR_CARRIER,
             )
 
         EnhancementFeature.FORCE_DARK_ALL_APPS ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_FORCE_DARK_ALL_APPS_TITLE),
-                summary = I18n.get(Strings.FEATURE_FORCE_DARK_ALL_APPS_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.FORCE_DARK,
             )
 
         EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_REMOVE_HEARING_SAFETY_REMINDER_TITLE),
-                summary = I18n.get(Strings.FEATURE_REMOVE_HEARING_SAFETY_REMINDER_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.HEARING_SAFETY_OFF,
             )
 
         EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_REMOVE_VPN_NETWORK_WARNING_TITLE),
-                summary = I18n.get(Strings.FEATURE_REMOVE_VPN_NETWORK_WARNING_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.VPN_WARNING_OFF,
             )
 
@@ -654,74 +885,79 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                     I18n.get(
                         Strings.FEATURE_DISABLE_THREE_FINGER_AI_MEMORY_TITLE,
                     ),
-                summary =
-                    I18n.get(
-                        Strings.FEATURE_DISABLE_THREE_FINGER_AI_MEMORY_SUMMARY,
-                    ),
+                summary = null,
                 glyph = AppGlyph.THREE_FINGER_MEMORY,
             )
 
         EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_FLOATING_WINDOW_TITLE),
-                summary = I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_FLOATING_WINDOW_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.FLOATING_WINDOW,
             )
 
         EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_SPLIT_SCREEN_TITLE),
-                summary = I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_SPLIT_SCREEN_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.ALL_APPS_SPLIT_SCREEN,
             )
 
         EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_REMOVE_RECENT_SPLIT_SCREEN_TITLE),
-                summary = I18n.get(Strings.FEATURE_REMOVE_RECENT_SPLIT_SCREEN_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.RECENT_SPLIT_SCREEN_OFF,
             )
 
         EnhancementFeature.SHOW_RECENT_MEMORY_INFO ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_SHOW_RECENT_MEMORY_INFO_TITLE),
-                summary = I18n.get(Strings.FEATURE_SHOW_RECENT_MEMORY_INFO_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.RECENT_MEMORY_INFO,
             )
 
         EnhancementFeature.RECENT_APP_ICON_DETAILS ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_RECENT_APP_ICON_DETAILS_TITLE),
-                summary = I18n.get(Strings.FEATURE_RECENT_APP_ICON_DETAILS_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.RECENT_APP_ICON_DETAILS,
             )
 
         EnhancementFeature.CORE_PATCH ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_CORE_PATCH_TITLE),
-                summary = I18n.get(Strings.FEATURE_CORE_PATCH_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.CORE_PATCH,
             )
 
         EnhancementFeature.ALLOW_SCREEN_CAPTURE ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_ALLOW_SCREEN_CAPTURE_TITLE),
-                summary = I18n.get(Strings.FEATURE_ALLOW_SCREEN_CAPTURE_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.SCREEN_CAPTURE,
             )
 
-        EnhancementFeature.XIAOBU_MATERIAL ->
+        EnhancementFeature.XIAOBU_MATERIAL,
+        EnhancementFeature.XIAOBU_FONT_WEIGHT ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_XIAOBU_MATERIAL_TITLE),
-                summary = I18n.get(Strings.FEATURE_XIAOBU_MATERIAL_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.XIAOBU_MATERIAL,
             )
 
         EnhancementFeature.DARK_SPLASH ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_DARK_SPLASH_TITLE),
-                summary = I18n.get(Strings.FEATURE_DARK_SPLASH_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.DARK_SPLASH,
+            )
+
+        EnhancementFeature.DISABLE_APP_BRIGHTNESS ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_DISABLE_APP_BRIGHTNESS_TITLE),
+                summary = null,
+                glyph = AppGlyph.THEME_MODE,
             )
 
         EnhancementFeature.ICON_STYLE ->

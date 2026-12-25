@@ -21,6 +21,7 @@ import com.lookie.oenhance.contract.Strings
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.ScrollBehavior
 import io.github.suqi8.coui.kmp.basic.TopAppBar
+import io.github.suqi8.coui.kmp.basic.TopAppBarSearchState
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop
 import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
@@ -130,6 +131,8 @@ internal fun OEnhanceTopAppBar(
     subtitle: String = "",
     hideSubtitleOnCollapse: Boolean = false,
     largeTitle: String = title,
+    searchState: TopAppBarSearchState? = null,
+    bottomContent: @Composable () -> Unit = {},
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -147,6 +150,8 @@ internal fun OEnhanceTopAppBar(
                 colors.backgroundWithCard
             },
         largeTitle = largeTitle,
+        searchState = searchState,
+        bottomContent = bottomContent,
         navigationIcon = navigationIcon,
         actions = actions,
         scrollBehavior = scrollBehavior,

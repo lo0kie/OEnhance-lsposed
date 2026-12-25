@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -46,14 +50,22 @@ fun CorePatchScreen(
     state: DashboardSnapshot,
     moduleActive: Boolean?,
     onOptionChange: (CorePatchOption, Boolean) -> Unit,
+    onEnabledChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
     val scrollBehavior = COUIScrollBehavior()
     val controlsEnabled = moduleActive == true
+    val corePatchEnabled = controlsEnabled && state.settings.corePatchEnabled
     val title = I18n.get(Strings.FEATURE_CORE_PATCH_TITLE)
+    var showUpstreamReferenceDialog by rememberSaveable { mutableStateOf(false) }
 
+    UpstreamReferenceDialog(
+        show = showUpstreamReferenceDialog,
+        repository = "LSPosed/CorePatch",
+        onDismissRequest = { showUpstreamReferenceDialog = false },
+    )
     OEnhancePageScaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -74,6 +86,17 @@ fun CorePatchScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(
+                        onClick = { showUpstreamReferenceDialog = true },
+                        material = true,
+                    ) {
+                        Icon(
+                            imageVector = AppGlyph.UPSTREAM_REFERENCE.imageVector(),
+                            contentDescription = I18n.get(Strings.UPSTREAM_REFERENCE_TITLE),
+                        )
+                    }
+                },
             )
         },
     ) { paddingValues, _ ->
@@ -91,28 +114,6 @@ fun CorePatchScreen(
                     .padding(paddingValues),
         ) {
             TopTips(
-                title = I18n.get(Strings.UPSTREAM_REFERENCE_TITLE),
-                text =
-                    I18n.format(
-                        Strings.UPSTREAM_REFERENCE_SUMMARY,
-                        "repository" to "LSPosed/CorePatch",
-                    ),
-                visible = true,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            top = COUILayoutGrid.CardMarginHorizontal,
-                        )
-                        .padding(
-                            horizontal =
-                                COUILayoutGrid.CardMarginHorizontal,
-                        )
-                        .padding(
-                            bottom = COUILayoutGrid.CardMarginHorizontal,
-                        ),
-            )
-            TopTips(
                 text = I18n.get(Strings.UI_MODULE_DISABLED_TIP),
                 visible = moduleActive == false,
                 modifier =
@@ -124,8 +125,23 @@ fun CorePatchScreen(
                         )
                         .padding(
                             bottom = COUILayoutGrid.CardMarginHorizontal,
-                        ),
+                ),
             )
+            PreferenceCategory(title = title)
+            SectionCard {
+                item(key = "core_patch_enabled") {
+                    SwitchPreference(
+                        checked = state.settings.corePatchEnabled,
+                        onCheckedChange = { enabled ->
+                            if (controlsEnabled) {
+                                onEnabledChange(enabled)
+                            }
+                        },
+                        title = I18n.get(Strings.CORE_PATCH_MASTER_TITLE),
+                        enabled = controlsEnabled,
+                    )
+                }
+            }
             CorePatchSection.entries.forEach { section ->
                 PreferenceCategory(title = section.title())
                 SectionCard {
@@ -134,16 +150,20 @@ fun CorePatchScreen(
                             CorePatchOptionPreference(
                                 option = option,
                                 checked =
-                                    state.settings.isCorePatchEnabled(option),
+                                    state.settings.isCorePatchOptionSelected(
+                                        option,
+                                    ),
                                 onCheckedChange = { enabled ->
-                                    if (controlsEnabled) {
+                                    if (corePatchEnabled) {
                                         onOptionChange(option, enabled)
                                     }
                                 },
                                 enabled =
-                                    controlsEnabled &&
+                                    corePatchEnabled &&
                                         option.requiredOptions.all { required ->
-                                            state.settings.isCorePatchEnabled(required)
+                                            state.settings.isCorePatchOptionSelected(
+                                                required,
+                                            )
                                         },
                             )
                         }
@@ -264,8 +284,8 @@ private enum class CorePatchSection(
     SIGNATURE_VERIFICATION(
         listOf(
             CorePatchOption.BYPASS_SIGNATURE_VERIFICATION,
-            CorePatchOption.ALLOW_SIGNATURE_MISMATCH,
             CorePatchOption.BYPASS_EXACT_SIGNATURE_MATCH,
+            CorePatchOption.ALLOW_SIGNATURE_MISMATCH,
             CorePatchOption.USE_PREVIOUS_SIGNATURES,
             CorePatchOption.BYPASS_SHARED_USER,
             CorePatchOption.DISABLE_VERIFICATION_AGENT,

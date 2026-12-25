@@ -215,10 +215,6 @@ fun StatusBarIconOrderScreen(
                                     I18n.get(
                                         Strings.STATUS_BAR_SORT_ENABLED,
                                     ),
-                                summary =
-                                    I18n.get(
-                                        Strings.FEATURE_STATUS_BAR_ICON_SORT_SUMMARY,
-                                    ),
                                 enabled = controlsEnabled,
                             )
                         }

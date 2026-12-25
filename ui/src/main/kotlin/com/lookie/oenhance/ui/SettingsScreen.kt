@@ -60,6 +60,7 @@ fun SettingsScreen(
     onAccentColorChange: (AccentColor) -> Unit,
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
+    onHideModuleLauncherIconChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -105,7 +106,6 @@ fun SettingsScreen(
                             step = UI_SCALE_STEP_PERCENT,
                             defaultValue = DEFAULT_UI_SCALE_PERCENT,
                             title = I18n.get(Strings.UI_SCALE_TITLE),
-                            summary = I18n.get(Strings.UI_SCALE_SUMMARY),
                             glyph = AppGlyph.UI_SCALE,
                             onValueChange = onUiScalePercentChange,
                         )
@@ -118,7 +118,6 @@ fun SettingsScreen(
                             step = FONT_SIZE_STEP_PERCENT,
                             defaultValue = DEFAULT_FONT_SIZE_PERCENT,
                             title = I18n.get(Strings.UI_FONT_SIZE_TITLE),
-                            summary = I18n.get(Strings.UI_FONT_SIZE_SUMMARY),
                             glyph = AppGlyph.FONT_SIZE,
                             onValueChange = onFontSizePercentChange,
                         )
@@ -159,6 +158,21 @@ fun SettingsScreen(
                             },
                         )
                     }
+                    item(key = "hide_module_launcher_icon") {
+                        SwitchPreference(
+                            checked = state.settings.hideModuleLauncherIconEnabled,
+                            onCheckedChange = onHideModuleLauncherIconChange,
+                            title =
+                                I18n.get(Strings.UI_HIDE_MODULE_LAUNCHER_ICON_TITLE),
+                            summary =
+                                I18n.get(
+                                    Strings.UI_HIDE_MODULE_LAUNCHER_ICON_SUMMARY,
+                                ),
+                            startAction = {
+                                OEnhanceIcon(AppGlyph.HIDE_LAUNCHER_ICON)
+                            },
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(COUILayoutGrid.GutterExpanded))
             }
@@ -189,7 +203,6 @@ private fun PercentSliderPreference(
     step: Int,
     defaultValue: Int,
     title: String,
-    summary: String,
     glyph: AppGlyph,
     onValueChange: (Int) -> Unit,
 ) {
@@ -203,7 +216,6 @@ private fun PercentSliderPreference(
             onValueChange(draggedValue.roundToInt())
         },
         title = title,
-        summary = summary,
         startAction = {
             OEnhanceIcon(glyph)
         },
@@ -234,7 +246,6 @@ private fun ThemeModePreference(
             ThemeMode.entries.getOrNull(index)?.let(onValueChange)
         },
         title = I18n.get(Strings.UI_THEME_MODE_TITLE),
-        summary = I18n.get(Strings.UI_THEME_MODE_SUMMARY),
         startAction = {
             OEnhanceIcon(AppGlyph.THEME_MODE)
         },
@@ -271,7 +282,6 @@ private fun AccentColorPreference(
                     },
             ),
         title = I18n.get(Strings.UI_ACCENT_COLOR_TITLE),
-        summary = I18n.get(Strings.UI_ACCENT_COLOR_SUMMARY),
         startAction = {
             OEnhanceColorSwatch(
                 color = accentPreviewColor(current.toDesignSystemAccentColor()),
@@ -295,7 +305,6 @@ private fun LanguagePreference(
             AppLanguageMode.entries.getOrNull(index)?.let(onValueChange)
         },
         title = I18n.get(Strings.UI_LANGUAGE_TITLE),
-        summary = I18n.get(Strings.UI_LANGUAGE_SUMMARY),
         startAction = {
             OEnhanceIcon(AppGlyph.LANGUAGE)
         },

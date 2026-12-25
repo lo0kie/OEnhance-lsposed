@@ -11,7 +11,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -23,10 +25,15 @@ import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.XIAOBU_STYLE_BLUR_MAX_PX
 import com.lookie.oenhance.contract.XIAOBU_STYLE_BLUR_MIN_PX
 import com.lookie.oenhance.contract.XIAOBU_STYLE_BLUR_STEP_PX
+import com.lookie.oenhance.contract.XIAOBU_FONT_WEIGHT_DEFAULT
+import com.lookie.oenhance.contract.XIAOBU_FONT_WEIGHT_MAX
+import com.lookie.oenhance.contract.XIAOBU_FONT_WEIGHT_MIN
+import com.lookie.oenhance.contract.XIAOBU_FONT_WEIGHT_STEP
 import com.lookie.oenhance.contract.XIAOBU_STYLE_OPACITY_MAX_PERCENT
 import com.lookie.oenhance.contract.XIAOBU_STYLE_OPACITY_MIN_PERCENT
 import com.lookie.oenhance.contract.XIAOBU_STYLE_OPACITY_STEP_PERCENT
 import com.lookie.oenhance.contract.XIAOBU_STYLE_VALUE_FOLLOW_NATIVE
+import com.lookie.oenhance.contract.XiaobuFontWeightMode
 import com.lookie.oenhance.designsystem.AppGlyph
 import com.lookie.oenhance.designsystem.imageVector
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
@@ -36,6 +43,8 @@ import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.preference.ListPreference
+import io.github.suqi8.coui.kmp.preference.ListPreferenceEntry
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.SliderPreference
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
@@ -55,6 +64,8 @@ fun XiaobuMaterialScreen(
     onCustomStyleChange: (Boolean) -> Unit,
     onStyleOpacityChange: (Int) -> Unit,
     onStyleBlurChange: (Int) -> Unit,
+    onFontWeightModeChange: (XiaobuFontWeightMode) -> Unit,
+    onFontWeightChange: (Int) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,8 +75,19 @@ fun XiaobuMaterialScreen(
     val settings = state.settings
     val styleControlsEnabled =
         controlsEnabled && settings.xiaobuMaterialEnabled
+    val styleSlidersEnabled =
+        styleControlsEnabled && settings.xiaobuCustomStyleEnabled
+    val fontWeightEnabled = controlsEnabled
+    val fontWeightSliderEnabled =
+        fontWeightEnabled && settings.xiaobuFontWeightEnabled
     val title = I18n.get(Strings.FEATURE_XIAOBU_MATERIAL_TITLE)
+    var showUpstreamReferenceDialog by rememberSaveable { mutableStateOf(false) }
 
+    UpstreamReferenceDialog(
+        show = showUpstreamReferenceDialog,
+        repository = "TendernessGreed/XiaobuIME-Material",
+        onDismissRequest = { showUpstreamReferenceDialog = false },
+    )
     OEnhancePageScaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -86,6 +108,17 @@ fun XiaobuMaterialScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(
+                        onClick = { showUpstreamReferenceDialog = true },
+                        material = true,
+                    ) {
+                        Icon(
+                            imageVector = AppGlyph.UPSTREAM_REFERENCE.imageVector(),
+                            contentDescription = I18n.get(Strings.UPSTREAM_REFERENCE_TITLE),
+                        )
+                    }
+                },
             )
         },
     ) { paddingValues, _ ->
@@ -102,28 +135,6 @@ fun XiaobuMaterialScreen(
                     )
                     .padding(paddingValues),
         ) {
-            TopTips(
-                title = I18n.get(Strings.UPSTREAM_REFERENCE_TITLE),
-                text =
-                    I18n.format(
-                        Strings.UPSTREAM_REFERENCE_SUMMARY,
-                        "repository" to "TendernessGreed/XiaobuIME-Material",
-                    ),
-                visible = true,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            top = COUILayoutGrid.CardMarginHorizontal,
-                        )
-                        .padding(
-                            horizontal =
-                                COUILayoutGrid.CardMarginHorizontal,
-                        )
-                        .padding(
-                            bottom = COUILayoutGrid.CardMarginHorizontal,
-                        ),
-            )
             TopTips(
                 text = I18n.get(Strings.UI_MODULE_DISABLED_TIP),
                 visible = moduleActive == false,
@@ -150,23 +161,28 @@ fun XiaobuMaterialScreen(
                             }
                         },
                         title = I18n.get(Strings.XIAOBU_ENABLE_TITLE),
-                        summary = I18n.get(Strings.XIAOBU_ENABLE_SUMMARY),
                         enabled = controlsEnabled,
                     )
                 }
-                item(key = "xiaobu_smart_corners") {
-                    SwitchPreference(
-                        checked = settings.xiaobuSmartCornersEnabled,
-                        onCheckedChange = { enabled ->
+                item(key = "xiaobu_corner_mode") {
+                    ListPreference(
+                        entries =
+                            listOf(
+                                ListPreferenceEntry(
+                                    text = I18n.get(Strings.XIAOBU_CORNER_MODE_ALWAYS_ROUNDED_TITLE),
+                                ),
+                                ListPreferenceEntry(
+                                    text = I18n.get(Strings.XIAOBU_CORNER_MODE_SMART_TITLE),
+                                ),
+                            ),
+                        selectedIndex = if (settings.xiaobuSmartCornersEnabled) 1 else 0,
+                        onSelectedIndexChange = { index ->
                             if (styleControlsEnabled) {
-                                onSmartCornersChange(enabled)
+                                onSmartCornersChange(index == 1)
                             }
                         },
-                        title = I18n.get(Strings.XIAOBU_SMART_CORNERS_TITLE),
-                        summary =
-                            I18n.get(
-                                Strings.XIAOBU_SMART_CORNERS_SUMMARY,
-                            ),
+                        title = I18n.get(Strings.XIAOBU_CORNER_MODE_TITLE),
+                        cancelButtonText = I18n.get(Strings.UI_CANCEL),
                         enabled = styleControlsEnabled,
                     )
                 }
@@ -179,10 +195,6 @@ fun XiaobuMaterialScreen(
                             }
                         },
                         title = I18n.get(Strings.XIAOBU_CUSTOM_STYLE_TITLE),
-                        summary =
-                            I18n.get(
-                                Strings.XIAOBU_CUSTOM_STYLE_SUMMARY,
-                            ),
                         enabled = styleControlsEnabled,
                     )
                 }
@@ -205,7 +217,7 @@ fun XiaobuMaterialScreen(
                                 "value" to value.toString(),
                             )
                         },
-                        enabled = styleControlsEnabled,
+                        enabled = styleSlidersEnabled,
                         onValueChange = onStyleOpacityChange,
                     )
                 }
@@ -224,8 +236,63 @@ fun XiaobuMaterialScreen(
                                 "value" to value.toString(),
                             )
                         },
-                        enabled = styleControlsEnabled,
+                        enabled = styleSlidersEnabled,
                         onValueChange = onStyleBlurChange,
+                    )
+                }
+            }
+
+            PreferenceCategory(title = I18n.get(Strings.XIAOBU_FONT))
+            XiaobuSectionCard {
+                item(key = "xiaobu_font_weight_enabled") {
+                    ListPreference(
+                        entries =
+                            listOf(
+                                ListPreferenceEntry(
+                                    text =
+                                        I18n.get(
+                                            Strings.XIAOBU_FONT_WEIGHT_MODE_OFF,
+                                        ),
+                                ),
+                                ListPreferenceEntry(
+                                    text =
+                                        I18n.get(
+                                            Strings.XIAOBU_FONT_WEIGHT_MODE_KEYBOARD_ONLY,
+                                        ),
+                                ),
+                                ListPreferenceEntry(
+                                    text =
+                                        I18n.get(
+                                            Strings.XIAOBU_FONT_WEIGHT_MODE_KEYBOARD_AND_CANDIDATES,
+                                        ),
+                                ),
+                            ),
+                        selectedIndex = settings.xiaobuFontWeightMode.ordinal,
+                        onSelectedIndexChange = { index ->
+                            if (fontWeightEnabled) {
+                                onFontWeightModeChange(
+                                    XiaobuFontWeightMode.entries[index],
+                                )
+                            }
+                        },
+                        title = I18n.get(Strings.XIAOBU_FONT_WEIGHT_TITLE),
+                        cancelButtonText = I18n.get(Strings.UI_CANCEL),
+                        enabled = fontWeightEnabled,
+                    )
+                }
+                item(key = "xiaobu_font_weight") {
+                    val weight = settings.xiaobuFontWeight
+                    OptionalStyleSlider(
+                        storedValue = weight,
+                        fallbackValue = XIAOBU_FONT_WEIGHT_DEFAULT,
+                        min = XIAOBU_FONT_WEIGHT_MIN,
+                        max = XIAOBU_FONT_WEIGHT_MAX,
+                        step = XIAOBU_FONT_WEIGHT_STEP,
+                        title = I18n.get(Strings.XIAOBU_FONT_WEIGHT_VALUE_TITLE),
+                        summary = null,
+                        valueText = { value -> value.toString() },
+                        enabled = fontWeightSliderEnabled,
+                        onValueChange = onFontWeightChange,
                     )
                 }
             }
@@ -258,7 +325,7 @@ private fun OptionalStyleSlider(
     max: Int,
     step: Int,
     title: String,
-    summary: String,
+    summary: String?,
     valueText: (Int) -> String,
     enabled: Boolean,
     onValueChange: (Int) -> Unit,
