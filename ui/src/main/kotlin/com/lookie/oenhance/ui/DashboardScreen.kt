@@ -37,6 +37,7 @@ import com.lookie.oenhance.contract.FeatureCategory
 import com.lookie.oenhance.contract.FeatureDefinition
 import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.HideCarrierSurface
+import com.lookie.oenhance.contract.HideDesktopTextTarget
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.designsystem.AppGlyph
@@ -86,6 +87,7 @@ fun DashboardScreen(
     onQueryChange: (String) -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
@@ -328,6 +330,7 @@ fun DashboardScreen(
                 moduleActive = moduleActive,
                 onFeatureEnabledChange = onFeatureEnabledChange,
                 onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
+                onHideDesktopTextTargetsChange = onHideDesktopTextTargetsChange,
                 onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                 supportedDestinations = supportedDestinations,
                 onOpenFeatureDestination = onOpenFeatureDestination,
@@ -366,6 +369,7 @@ fun DashboardScreen(
                     moduleActive = moduleActive,
                     onFeatureEnabledChange = onFeatureEnabledChange,
                     onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
+                    onHideDesktopTextTargetsChange = onHideDesktopTextTargetsChange,
                     onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                     supportedDestinations = supportedDestinations,
                     onOpenFeatureDestination = onOpenFeatureDestination,
@@ -383,6 +387,7 @@ private fun DashboardContent(
     moduleActive: Boolean?,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
@@ -436,6 +441,8 @@ private fun DashboardContent(
                             onFeatureEnabledChange = onFeatureEnabledChange,
                             onHideCarrierSurfacesChange =
                                 onHideCarrierSurfacesChange,
+                            onHideDesktopTextTargetsChange =
+                                onHideDesktopTextTargetsChange,
                             onNetworkSpeedIntervalChange =
                                 onNetworkSpeedIntervalChange,
                             supportedDestinations = supportedDestinations,
@@ -478,12 +485,14 @@ private fun FeatureRow(
     controlsEnabled: Boolean,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
 ) {
     val presentation = definition.feature.presentation()
     var showHideCarrierSurfaceDialog by rememberSaveable { mutableStateOf(false) }
+    var showHideDesktopTextDialog by rememberSaveable { mutableStateOf(false) }
     var showNetworkSpeedIntervalDialog by rememberSaveable { mutableStateOf(false) }
     var showUpstreamReferenceDialog by rememberSaveable { mutableStateOf(false) }
     if (definition.availability == FeatureAvailability.READY) {
@@ -654,6 +663,70 @@ private fun FeatureRow(
                     showHideCarrierSurfaceDialog = false
                     if (controlsEnabled) {
                         onHideCarrierSurfacesChange(hidden)
+                        if (
+                            hidden.isNotEmpty() &&
+                                !settings.isFeatureEnabled(definition.feature)
+                        ) {
+                            onFeatureEnabledChange(definition.feature, true)
+                        }
+                    }
+                },
+            )
+            return
+        }
+        if (definition.feature == EnhancementFeature.HIDE_DESKTOP_TEXT) {
+            val selectedTargets =
+                HideDesktopTextTarget.entries
+                    .filter { target ->
+                        settings.isHideDesktopTextTargetEnabled(target)
+                    }.toSet()
+            SwitchWithDividerPreference(
+                checked =
+                    settings.isFeatureEnabled(definition.feature) &&
+                        selectedTargets.isNotEmpty(),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        if (enabled) {
+                            showHideDesktopTextDialog = true
+                        } else {
+                            onFeatureEnabledChange(definition.feature, false)
+                        }
+                    }
+                },
+                title = presentation.title,
+                summary =
+                    I18n.format(
+                        Strings.HIDE_DESKTOP_TEXT_SELECTION_SUMMARY,
+                        "count" to selectedTargets.size.toString(),
+                    ),
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        showHideDesktopTextDialog = true
+                    }
+                },
+            )
+            LaunchedEffect(controlsEnabled) {
+                if (!controlsEnabled) {
+                    showHideDesktopTextDialog = false
+                }
+            }
+            HideDesktopTextDialog(
+                show = showHideDesktopTextDialog,
+                initialHidden = selectedTargets,
+                onDismissRequest = {
+                    showHideDesktopTextDialog = false
+                },
+                onConfirm = { hidden ->
+                    showHideDesktopTextDialog = false
+                    if (controlsEnabled) {
+                        onHideDesktopTextTargetsChange(hidden)
                         if (
                             hidden.isNotEmpty() &&
                                 !settings.isFeatureEnabled(definition.feature)
@@ -856,6 +929,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 title = I18n.get(Strings.FEATURE_HIDE_STATUS_BAR_CARRIER_TITLE),
                 summary = null,
                 glyph = AppGlyph.HIDE_STATUS_BAR_CARRIER,
+            )
+
+        EnhancementFeature.HIDE_DESKTOP_TEXT ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_HIDE_DESKTOP_TEXT_TITLE),
+                summary = null,
+                glyph = AppGlyph.HIDE_DESKTOP_TEXT,
             )
 
         EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->

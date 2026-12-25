@@ -36,6 +36,7 @@ import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.HideCarrierSurface
+import com.lookie.oenhance.contract.HideDesktopTextTarget
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -74,6 +75,7 @@ fun AppNavigation(
     onOpenExternalDestination: (FeatureDestination) -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
     onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
@@ -128,6 +130,7 @@ fun AppNavigation(
                 onOpenExternalDestination = onOpenExternalDestination,
                 onFeatureEnabledChange = onFeatureEnabledChange,
                 onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
+                onHideDesktopTextTargetsChange = onHideDesktopTextTargetsChange,
                 onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                 onStatusBarIconOrderChange = onStatusBarIconOrderChange,
                 onStatusBarIconOnlyVisibleChange =
@@ -184,6 +187,8 @@ fun AppNavigation(
                         },
                         onHideCarrierSurfacesChange =
                             current.onHideCarrierSurfacesChange,
+                        onHideDesktopTextTargetsChange =
+                            current.onHideDesktopTextTargetsChange,
                         onNetworkSpeedIntervalChange =
                             current.onNetworkSpeedIntervalChange,
                         onAppSelectionsChange = current.onAppSelectionsChange,
@@ -456,6 +461,7 @@ private data class AppRootParameters(
     val onOpenExternalDestination: (FeatureDestination) -> Unit,
     val onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
     val onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    val onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     val onNetworkSpeedIntervalChange: (Int) -> Unit,
     val onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
     val onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
@@ -500,6 +506,7 @@ private fun AppRootShell(
     onOpenScopePage: () -> Unit,
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
+    onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
@@ -863,6 +870,8 @@ private fun AppRootShell(
                                     onFeatureEnabledChange = onFeatureEnabledChange,
                                     onHideCarrierSurfacesChange =
                                         onHideCarrierSurfacesChange,
+                                    onHideDesktopTextTargetsChange =
+                                        onHideDesktopTextTargetsChange,
                                     onNetworkSpeedIntervalChange =
                                         onNetworkSpeedIntervalChange,
                                     supportedDestinations = supportedDestinations,
