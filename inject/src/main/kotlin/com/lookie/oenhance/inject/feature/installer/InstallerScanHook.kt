@@ -37,6 +37,9 @@ internal class InstallerScanHook : OEnhanceHooker() {
                     OEnhanceLog.w("扫描入口宿主不是 Activity，保留原生流程")
                     return@intercept param.callOriginal()
                 }
+            if (activity.isFinishing || activity.isDestroyed) {
+                return@intercept param.callOriginal()
+            }
             val scanPanel = findScanPanel(activity)
             val showConfirm =
                 HostReflection.findMethod(
@@ -61,6 +64,8 @@ internal class InstallerScanHook : OEnhanceHooker() {
                     }
                     .getOrDefault(false)
             if (skipped) {
+                runCatching { scanPanel.visibility = previousVisibility }
+                    .onFailure { OEnhanceLog.w("恢复安装器扫描面板可见性失败", it) }
                 OEnhanceLog.i("已跳过安装器扫描")
                 null
             } else {

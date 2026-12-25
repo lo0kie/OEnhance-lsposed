@@ -27,6 +27,42 @@ internal class LauncherRecentAppDetailsHook : OEnhanceHooker() {
         Collections.synchronizedMap(
             WeakHashMap<View, WeakReference<DockAppIconLongClickListener>>(),
         )
+    private val viewListenerSnapshots =
+        Collections.synchronizedMap(WeakHashMap<View, ListenerSnapshot>())
+
+    private data class ListenerSnapshot(
+        val onClick: View.OnClickListener?,
+        val onLongClick: View.OnLongClickListener?,
+        val clickable: Boolean,
+        val longClickable: Boolean,
+    )
+
+    private fun captureListenerSnapshot(view: View) {
+        if (viewListenerSnapshots.containsKey(view)) return
+        val info = HostReflection.readField(view, "mListenerInfo") ?: return
+        viewListenerSnapshots[view] =
+            ListenerSnapshot(
+                onClick = HostReflection.readField(info, "mOnClickListener") as? View.OnClickListener,
+                onLongClick =
+                    HostReflection.readField(info, "mOnLongClickListener") as? View.OnLongClickListener,
+                clickable = view.isClickable,
+                longClickable = view.isLongClickable,
+            )
+    }
+
+    private fun applyListenerSnapshot(view: View): Boolean {
+        val snapshot = viewListenerSnapshots.remove(view) ?: return false
+        runCatching {
+                view.setOnClickListener(snapshot.onClick)
+                view.setOnLongClickListener(snapshot.onLongClick)
+                view.isClickable = snapshot.clickable
+                view.isLongClickable = snapshot.longClickable
+            }
+            .onFailure { error ->
+                OEnhanceLog.w("恢复最近任务图标原始监听失败", error)
+            }
+        return true
+    }
 
     override fun onHookHost() {
         val headerClass =
@@ -164,10 +200,12 @@ internal class LauncherRecentAppDetailsHook : OEnhanceHooker() {
         val dockIcons = synchronized(dockIconListeners) { dockIconListeners.keys.toList() }
         dockIcons.forEach(::restoreDockIconBehavior)
         dockIconListeners.clear()
+        viewListenerSnapshots.clear()
         OEnhanceLog.i("最近任务应用图标已恢复原生点击行为")
     }
 
     private fun restoreIconBehavior(icon: View) {
+        if (applyListenerSnapshot(icon)) return
         runCatching {
                 icon.setOnClickListener(null)
                 icon.setOnLongClickListener(null)
@@ -252,6 +290,7 @@ internal class LauncherRecentAppDetailsHook : OEnhanceHooker() {
         val listener = DockAppIconLongClickListener()
         listener.update(packageName)
         dockIconListeners[icon] = WeakReference(listener)
+        captureListenerSnapshot(icon)
         icon.setOnLongClickListener(listener)
         icon.isLongClickable = true
         OEnhanceLog.i("已为最近任务 Dock 图标绑定应用详情长按：$packageName")
@@ -264,6 +303,7 @@ internal class LauncherRecentAppDetailsHook : OEnhanceHooker() {
     }
 
     private fun restoreDockIconBehavior(icon: View) {
+        if (applyListenerSnapshot(icon)) return
         runCatching {
                 icon.setOnLongClickListener(null)
                 icon.isLongClickable = false
@@ -386,6 +426,7 @@ internal class LauncherRecentAppDetailsHook : OEnhanceHooker() {
         val listener = RecentAppIconListener()
         listener.update(taskView, packageName)
         iconListeners[icon] = WeakReference(listener)
+        captureListenerSnapshot(icon)
         icon.setOnClickListener(listener)
         icon.setOnLongClickListener(listener)
         icon.isClickable = true
