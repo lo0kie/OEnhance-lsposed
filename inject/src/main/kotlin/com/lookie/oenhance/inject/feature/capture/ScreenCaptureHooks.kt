@@ -699,9 +699,11 @@ internal class ScreenCaptureClientHook(
                 .forEach { method ->
                     install("Window.addFlags", method) { param ->
                         if (captureAllowed()) {
-                            val flags = param.args[0] as Int
-                            if (flags and FLAG_SECURE != 0) strippedWindows.add(param.instance)
-                            param.args[0] = flags and FLAG_SECURE.inv()
+                            val flags = param.args.getOrNull(0) as? Int
+                            if (flags != null) {
+                                if (flags and FLAG_SECURE != 0) strippedWindows.add(param.instance)
+                                param.args[0] = flags and FLAG_SECURE.inv()
+                            }
                         }
                         param.callOriginal()
                     }
@@ -716,9 +718,9 @@ internal class ScreenCaptureClientHook(
                 .forEach { method ->
                     install("Window.setFlags", method) { param ->
                         if (captureAllowed()) {
-                            val flags = param.args[0] as Int
-                            val mask = param.args[1] as Int
-                            if (mask and FLAG_SECURE != 0) {
+                            val flags = param.args.getOrNull(0) as? Int
+                            val mask = param.args.getOrNull(1) as? Int
+                            if (flags != null && mask != null && mask and FLAG_SECURE != 0) {
                                 strippedWindows.add(param.instance)
                                 param.args[0] =
                                     flags and FLAG_SECURE.inv()
