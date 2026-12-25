@@ -51,6 +51,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Palette
 import io.github.lyxnx.compose.ui.tablericons.outline.PackageImport
 import io.github.lyxnx.compose.ui.tablericons.outline.PictureInPicture
 import io.github.lyxnx.compose.ui.tablericons.outline.Refresh
+import io.github.lyxnx.compose.ui.tablericons.outline.Restore
 import io.github.lyxnx.compose.ui.tablericons.outline.Screenshot
 import io.github.lyxnx.compose.ui.tablericons.outline.SearchOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SelectAll
@@ -113,6 +114,7 @@ enum class AppGlyph {
     ARROW_UP,
     ARROW_DOWN,
     UPSTREAM_REFERENCE,
+    RESTORE,
 }
 
 @Composable
@@ -202,4 +204,5 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.ARROW_UP -> TablerIcons.Outline.ArrowUp
         AppGlyph.ARROW_DOWN -> TablerIcons.Outline.ArrowDown
         AppGlyph.UPSTREAM_REFERENCE -> TablerIcons.Outline.InfoCircle
+        AppGlyph.RESTORE -> TablerIcons.Outline.Restore
     }

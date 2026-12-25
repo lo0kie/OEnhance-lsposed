@@ -151,7 +151,7 @@ fun StatusBarIconOrderScreen(
                         material = restoreEnabled,
                     ) {
                         Icon(
-                            imageVector = AppGlyph.UPDATE.imageVector(),
+                            imageVector = AppGlyph.RESTORE.imageVector(),
                             contentDescription =
                                 I18n.get(
                                     Strings.STATUS_BAR_SORT_RESTORE_DEFAULT,
