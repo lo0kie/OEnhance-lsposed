@@ -232,6 +232,20 @@ fun AppNavigation(
                                         ),
                                     )
                                 }
+                                FeatureDestination.ALLOW_ALL_APPS_FLOATING_WINDOW_APPS -> {
+                                    navController.push(
+                                        AppRoute.AppPicker(
+                                            AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW.name,
+                                        ),
+                                    )
+                                }
+                                FeatureDestination.ALLOW_ALL_APPS_SPLIT_SCREEN_APPS -> {
+                                    navController.push(
+                                        AppRoute.AppPicker(
+                                            AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN.name,
+                                        ),
+                                    )
+                                }
                                 FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS -> {
                                     navController.push(
                                         AppRoute.AppPicker(
