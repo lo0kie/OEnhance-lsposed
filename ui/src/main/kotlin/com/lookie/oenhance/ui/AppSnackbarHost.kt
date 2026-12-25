@@ -23,7 +23,7 @@ import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 @Composable
 internal fun AppSnackbarHost(state: SnackbarHostState) {
     val colors = COUITheme.colorScheme
-    val shape = remember { SquircleShape(COUIRoundCorner.L, COUIRoundCorner.UnspecifiedWeight) }
+    val shape = remember { SquircleShape(COUIRoundCorner.Full, COUIRoundCorner.CapsuleWeight) }
     val backdropSpec = remember(colors.isDark) { snackbarBackdropSpec(colors.isDark) }
     val backdropProvider = LocalMaterialBackdrop.current
     val backdropModifier =
@@ -51,8 +51,8 @@ internal fun AppSnackbarHost(state: SnackbarHostState) {
                                 } else {
                                     colors.backgroundTop
                                 },
-                            cornerRadius = COUIRoundCorner.L,
-                            weight = COUIRoundCorner.UnspecifiedWeight,
+                            cornerRadius = COUIRoundCorner.Full,
+                            weight = COUIRoundCorner.CapsuleWeight,
                         )
                         .then(backdropModifier ?: Modifier)
                         .border(0.5.dp, colors.outline, shape)
