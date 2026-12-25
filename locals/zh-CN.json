@@ -85,7 +85,7 @@
   "feature.status_bar_icon_sort_summary": "已调整 {count} 项",
   "feature.status_bar_icon_sort_title": "状态栏图标排序",
   "feature.status_bar_seconds_summary": "重启后仍持续显示秒",
-  "feature.status_bar_seconds_title": "状态栏时分秒 (保持)",
+  "feature.status_bar_seconds_title": "启用状态栏时分秒 (保持)",
   "feature.hide_status_bar_carrier_summary": "按位置隐藏运营商名称",
   "feature.hide_status_bar_carrier_title": "隐藏运营商",
   "hide_carrier.dialog_title": "隐藏运营商位置",
