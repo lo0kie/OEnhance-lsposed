@@ -10,6 +10,7 @@ import com.lookie.oenhance.contract.Strings
 internal class SettingsClockSecondsHook : OEnhanceHooker() {
     override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS)
     private val feature = com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS
+    private var persistentIndex: Int = -1
 
     override fun onHookHost() {
         val controllerClass =
@@ -52,7 +53,8 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
             val result = param.callOriginal()
             if (!session.isEffective(feature)) return@intercept result
             runCatching {
-                    appendPersistentItem(result)
+                    val index = appendPersistentItem(result)
+                    if (index != null) persistentIndex = index
                     OEnhanceLog.d { "已追加持续显示秒选项" }
                 }
                 .onFailure { OEnhanceLog.w("追加「${clockSecondsKeepTitle()}」失败", it) }
@@ -74,7 +76,7 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
                     .getOrNull()
             if (mode == ColorOsTargets.CLOCK_MODE_PERSISTENT) {
                 OEnhanceLog.d { "设置页报告持续显示秒已选中" }
-                ColorOsTargets.CLOCK_PERSISTENT_INDEX
+                if (persistentIndex >= 0) persistentIndex else param.callOriginal()
             } else {
                 param.callOriginal()
             }
@@ -82,7 +84,11 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
 
         hookMethod(onMenuSelection).intercept { param ->
             val selection = param.args.getOrNull(1) as? Int
-            if (!session.isEffective(feature) || selection != ColorOsTargets.CLOCK_PERSISTENT_INDEX) {
+            if (
+                !session.isEffective(feature) ||
+                    persistentIndex < 0 ||
+                    selection != persistentIndex
+            ) {
                 return@intercept param.callOriginal()
             }
             OEnhanceLog.i("用户在设置页选择持续显示秒")
@@ -140,36 +146,36 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
         restoreClockSecondsNativeState(hostApplication)
     }
 
-    private fun appendPersistentItem(result: Any?) {
+    private fun appendPersistentItem(result: Any?): Int? {
         if (result == null) {
             OEnhanceLog.w("设置时间菜单返回 null，无法追加持续显示秒")
-            return
+            return null
         }
         @Suppress("UNCHECKED_CAST")
         val items = result as? MutableList<Any?> ?: run {
             OEnhanceLog.w("设置时间菜单不是可变列表，无法追加持续显示秒")
-            return
+            return null
         }
         if (items.isEmpty()) {
             OEnhanceLog.w("设置时间菜单为空，无法追加持续显示秒")
-            return
+            return null
         }
         val title = clockSecondsKeepTitle()
-        if (
-            items.any { item ->
+        val existingIndex =
+            items.indexOfFirst { item ->
                 item != null &&
                     HostReflection.readField(item, ColorOsTargets.STATUS_ICON_TITLE_FIELD) == title
             }
-        ) {
+        if (existingIndex >= 0) {
             OEnhanceLog.d { "持续显示秒选项已存在，跳过重复追加" }
-            return
+            return existingIndex
         }
-        val template = items.lastOrNull() ?: return
+        val template = items.lastOrNull() ?: return null
         val dialogItem =
             HostReflection.readField(template, ColorOsTargets.STATUS_ICON_DIALOG_ITEM_FIELD)
                 ?: run {
                     OEnhanceLog.w("设置时间菜单模板缺少 dialog item，无法追加持续显示秒")
-                    return
+                    return null
                 }
         val constructor =
             template.javaClass.declaredConstructors.firstOrNull { candidate ->
@@ -178,10 +184,11 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
                     candidate.parameterTypes[1].isInstance(dialogItem)
             } ?: run {
                 OEnhanceLog.w("设置时间菜单模板没有合适的构造器，无法追加持续显示秒")
-                return
+                return null
             }
         constructor.isAccessible = true
         items.add(constructor.newInstance(title, dialogItem))
+        return items.lastIndex
     }
 
     private fun resolveContext(controller: Any?, preference: Any?): Context? {

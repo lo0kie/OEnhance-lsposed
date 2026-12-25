@@ -16,7 +16,6 @@ internal object ColorOsTargets {
 
     const val CLOCK_MODE_OFF = 0
     const val CLOCK_MODE_PERSISTENT = 2
-    const val CLOCK_PERSISTENT_INDEX = 2
     const val CLOCK_PERSISTENT_DEADLINE = Long.MAX_VALUE
 
     const val GET_ITEMS = "getItems"
