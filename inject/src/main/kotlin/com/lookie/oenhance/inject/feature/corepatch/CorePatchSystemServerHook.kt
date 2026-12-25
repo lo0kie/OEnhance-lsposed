@@ -336,13 +336,15 @@ internal class CorePatchSystemServerHook : OEnhanceHooker() {
             }
         if (digestIsEqual != null) {
             found += 1
-            if (
-                installBooleanReturn(
-                    listOf(digestIsEqual),
-                    option,
-                    true,
-                    "MessageDigest.isEqual",
-                ) > 0
+            if (installHook(option, "MessageDigest.isEqual") {
+                    hookMethod(digestIsEqual).intercept { param ->
+                        if (!isEnabled(option) || !isPackageInstallCaller()) {
+                            return@intercept param.callOriginal()
+                        }
+                        logApplied(option, "MessageDigest.isEqual")
+                        true
+                    }
+                }
             ) {
                 installed += 1
             }
@@ -443,8 +445,12 @@ internal class CorePatchSystemServerHook : OEnhanceHooker() {
                         val capabilityFlags = param.args.getOrNull(1) as? Int
                         if (
                             capabilityFlags == null ||
-                                capabilityFlags == CAPABILITY_KEYSET ||
-                                capabilityFlags == CAPABILITY_SHARED_USER_ID
+                                capabilityFlags and
+                                    (
+                                        CAPABILITY_PERMISSION or
+                                            CAPABILITY_AUTH or
+                                            CAPABILITY_SHARED_USER_ID
+                                    ) != 0
                         ) {
                             return@intercept param.callOriginal()
                         }
@@ -502,6 +508,7 @@ internal class CorePatchSystemServerHook : OEnhanceHooker() {
                                 isPackageInstallCaller()
                         keySetBypass.set(bypass)
                         if (!bypass) {
+                            keySetBypass.remove()
                             return@intercept param.callOriginal()
                         }
                         logApplied(
@@ -1281,8 +1288,9 @@ internal class CorePatchSystemServerHook : OEnhanceHooker() {
         const val PACKAGE_MANAGER_GET_SIGNING_CERTIFICATES = 0x08000000
         const val SIGNATURE_SCHEME_JAR = 1
         const val DIGEST_LENGTH_BYTES = 32
-        const val CAPABILITY_KEYSET = 4
-        const val CAPABILITY_SHARED_USER_ID = 16
+        const val CAPABILITY_SHARED_USER_ID = 2
+        const val CAPABILITY_PERMISSION = 4
+        const val CAPABILITY_AUTH = 16
         const val ERROR_CAUSE_DEPTH = 4
         const val SYSTEM_APPLICATION_FLAGS = 0x00000001 or 0x00000080
         val PACKAGE_INSTALL_CALLERS =
