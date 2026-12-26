@@ -90,6 +90,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.SUBSYSTEM, LsposedScope.NETWORK_SERVICE),
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to
                     setOf(LsposedScope.SYSTEM_FRAMEWORK),
+                EnhancementFeature.REMOVE_APP_CLONE_LIMIT to
+                    setOf(LsposedScope.SYSTEM_FRAMEWORK),
                 EnhancementFeature.ALLOW_SCREEN_CAPTURE to
                     setOf(
                         LsposedScope.SYSTEM_FRAMEWORK,

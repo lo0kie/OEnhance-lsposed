@@ -27,6 +27,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.CircleCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.Checklist
 import io.github.lyxnx.compose.ui.tablericons.outline.Clock
 import io.github.lyxnx.compose.ui.tablericons.outline.Code
+import io.github.lyxnx.compose.ui.tablericons.outline.CopyPlus
 import io.github.lyxnx.compose.ui.tablericons.outline.Cpu
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.EarOff
@@ -93,6 +94,7 @@ enum class AppGlyph {
     FORCE_DARK,
     HEARING_SAFETY_OFF,
     THREE_FINGER_MEMORY,
+    APP_CLONE_LIMIT,
     FLOATING_WINDOW,
     ALL_APPS_SPLIT_SCREEN,
     RECENT_SPLIT_SCREEN_OFF,
@@ -184,6 +186,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.FORCE_DARK -> TablerIcons.Outline.Moon
         AppGlyph.HEARING_SAFETY_OFF -> TablerIcons.Outline.EarOff
         AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
+        AppGlyph.APP_CLONE_LIMIT -> TablerIcons.Outline.CopyPlus
         AppGlyph.FLOATING_WINDOW -> TablerIcons.Outline.PictureInPicture
         AppGlyph.ALL_APPS_SPLIT_SCREEN -> TablerIcons.Outline.LayoutBoardSplit
         AppGlyph.RECENT_SPLIT_SCREEN_OFF -> TablerIcons.Outline.LayoutColumns

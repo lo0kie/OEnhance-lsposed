@@ -50,6 +50,7 @@ class SettingsCodecTest {
                 hideDesktopTextFolderEnabled = false,
                 hideDesktopTextFolderAppEnabled = true,
                 hideDesktopTextWidgetEnabled = false,
+                removeAppCloneLimitEnabled = true,
                 statusBarIconOrder = listOf("wifi", "mobile", "battery"),
                 statusBarIconHiddenSlots = setOf("battery"),
                 statusBarIconOnlyVisibleEnabled = true,

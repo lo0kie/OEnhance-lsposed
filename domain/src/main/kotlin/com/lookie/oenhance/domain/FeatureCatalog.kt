@@ -142,6 +142,12 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_APP_CLONE_LIMIT,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
                 category = FeatureCategory.INSTALLER_AND_SECURITY,
                 availability = FeatureAvailability.READY,

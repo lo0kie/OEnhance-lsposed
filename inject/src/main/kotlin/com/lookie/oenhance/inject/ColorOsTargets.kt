@@ -156,6 +156,15 @@ internal object ColorOsTargets {
     const val LAUNCHER_BACKGROUND_PAINT_FIELD = "a"
 
     const val FLEXIBLE_WINDOW_UTILS = "com.android.server.wm.FlexibleWindowUtils"
+    const val MULTI_APP_CONFIG_MANAGER =
+        "com.android.server.am.OplusMultiAppConfigManager"
+    const val MULTI_APP_MANAGER_SERVICE =
+        "com.android.server.am.OplusMultiAppManagerService"
+    const val MULTI_APP_GET_MAX_CLONE_USER_NUM = "getMaxCloneUserNum"
+    const val MULTI_APP_IS_VALID_USER = "isValidMultiAppUserId"
+    const val MULTI_APP_CLONE_USER_MIN = 990
+    const val MULTI_APP_CLONE_USER_MAX = 999
+    const val MULTI_APP_MAX_CLONE_USER_NUM = 10
     const val FLEXIBLE_TASK_CONTROLLER = "com.android.server.wm.FlexibleTaskController"
     const val FLEXIBLE_WINDOW_MANAGER_SERVICE =
         "com.android.server.wm.FlexibleWindowManagerService"

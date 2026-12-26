@@ -66,6 +66,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
+                EnhancementFeature.REMOVE_APP_CLONE_LIMIT,
                 EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
                 EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
                 EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
@@ -601,6 +602,7 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     state.value.copy(networkSpeedRefresh1sEnabled = enabled)
 
+
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
                     state.value.copy(removeHearingSafetyReminderEnabled = enabled)
 
@@ -609,6 +611,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                     state.value.copy(disableThreeFingerAiMemoryEnabled = enabled)
+
+                EnhancementFeature.REMOVE_APP_CLONE_LIMIT ->
+                    state.value.copy(removeAppCloneLimitEnabled = enabled)
 
                 EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
                     state.value.copy(allowAllAppsFloatingWindowEnabled = enabled)

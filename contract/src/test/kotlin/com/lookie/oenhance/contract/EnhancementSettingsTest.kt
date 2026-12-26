@@ -34,6 +34,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(removeVpnNetworkWarningEnabled = true),
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to
                     EnhancementSettings(disableThreeFingerAiMemoryEnabled = true),
+                EnhancementFeature.REMOVE_APP_CLONE_LIMIT to
+                    EnhancementSettings(removeAppCloneLimitEnabled = true),
                 EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW to
                     EnhancementSettings(allowAllAppsFloatingWindowEnabled = true),
                 EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN to
@@ -306,6 +308,16 @@ class EnhancementSettingsTest {
         val settings = EnhancementSettings(disableThreeFingerAiMemoryEnabled = true)
 
         assertTrue(
+            settings.isFeatureEnabled(EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY),
+        )
+    }
+
+    @Test
+    fun `remove app clone limit switch is enabled by its flag`() {
+        val settings = EnhancementSettings(removeAppCloneLimitEnabled = true)
+
+        assertTrue(settings.isFeatureEnabled(EnhancementFeature.REMOVE_APP_CLONE_LIMIT))
+        assertFalse(
             settings.isFeatureEnabled(EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY),
         )
     }

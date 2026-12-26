@@ -168,6 +168,9 @@ object SettingsCodec {
                     KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
                     false,
                 ),
+            removeAppCloneLimitEnabled =
+                storedVersion >= 39 &&
+                    source.getBoolean(KEY_REMOVE_APP_CLONE_LIMIT_ENABLED, false),
             allowAllAppsFloatingWindowEnabled =
                 source.getBoolean(
                     KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED,
@@ -418,6 +421,8 @@ object SettingsCodec {
                     normalized.removeVpnNetworkWarningEnabled,
                 KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED to
                     normalized.disableThreeFingerAiMemoryEnabled,
+                KEY_REMOVE_APP_CLONE_LIMIT_ENABLED to
+                    normalized.removeAppCloneLimitEnabled,
                 KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED to
                     normalized.allowAllAppsFloatingWindowEnabled,
                 KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED to

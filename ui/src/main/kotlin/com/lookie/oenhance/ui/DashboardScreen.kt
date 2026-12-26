@@ -976,6 +976,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.THREE_FINGER_MEMORY,
             )
 
+        EnhancementFeature.REMOVE_APP_CLONE_LIMIT ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_REMOVE_APP_CLONE_LIMIT_TITLE),
+                summary = I18n.get(Strings.FEATURE_REMOVE_APP_CLONE_LIMIT_SUMMARY),
+                glyph = AppGlyph.APP_CLONE_LIMIT,
+            )
+
         EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_FLOATING_WINDOW_TITLE),

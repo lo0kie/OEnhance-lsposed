@@ -39,6 +39,7 @@ const val KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED =
 const val KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED = "remove_vpn_network_warning_enabled"
 const val KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED =
     "disable_three_finger_ai_memory_enabled"
+const val KEY_REMOVE_APP_CLONE_LIMIT_ENABLED = "remove_app_clone_limit_enabled"
 const val KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED =
     "allow_all_apps_floating_window_enabled"
 const val KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED =
@@ -80,7 +81,7 @@ const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
 const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
     "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 38
+const val CURRENT_SCHEMA_VERSION = 40
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(

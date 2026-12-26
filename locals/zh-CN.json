@@ -62,6 +62,8 @@
   "feature.dark_splash_title": "启动画面随深色模式",
   "feature.disable_three_finger_ai_memory_summary": "拦截三指上滑小布记忆，不影响截屏",
   "feature.disable_three_finger_ai_memory_title": "禁止三指上滑小布记忆",
+  "feature.remove_app_clone_limit_summary": "最多可创建 10 个分身",
+  "feature.remove_app_clone_limit_title": "解除应用分身上限",
   "feature.icon_summary": "扩展 ColorOS 默认图标样式",
   "feature.icon_title": "图标样式增强",
   "feature.network_speed_refresh_1s_summary": "自定义状态栏网速刷新时长",

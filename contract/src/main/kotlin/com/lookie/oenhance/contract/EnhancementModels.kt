@@ -12,6 +12,7 @@ enum class EnhancementFeature {
     REMOVE_HEARING_SAFETY_REMINDER,
     REMOVE_VPN_NETWORK_WARNING,
     DISABLE_THREE_FINGER_AI_MEMORY,
+    REMOVE_APP_CLONE_LIMIT,
     ALLOW_ALL_APPS_FLOATING_WINDOW,
     ALLOW_ALL_APPS_SPLIT_SCREEN,
     REMOVE_RECENT_SPLIT_SCREEN,
@@ -208,6 +209,7 @@ data class EnhancementSettings(
     val removeHearingSafetyReminderEnabled: Boolean = false,
     val removeVpnNetworkWarningEnabled: Boolean = false,
     val disableThreeFingerAiMemoryEnabled: Boolean = false,
+    val removeAppCloneLimitEnabled: Boolean = false,
     val allowAllAppsFloatingWindowEnabled: Boolean = false,
     val allowAllAppsSplitScreenEnabled: Boolean = false,
     val removeRecentSplitScreenEnabled: Boolean = false,
@@ -351,6 +353,7 @@ data class EnhancementSettings(
             EnhancementFeature.REMOVE_VPN_NETWORK_WARNING -> removeVpnNetworkWarningEnabled
             EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                 disableThreeFingerAiMemoryEnabled
+            EnhancementFeature.REMOVE_APP_CLONE_LIMIT -> removeAppCloneLimitEnabled
             EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
                 allowAllAppsFloatingWindowEnabled
             EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN ->
@@ -469,6 +472,8 @@ data class EnhancementSettings(
                 copy(removeVpnNetworkWarningEnabled = enabled)
             EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                 copy(disableThreeFingerAiMemoryEnabled = enabled)
+            EnhancementFeature.REMOVE_APP_CLONE_LIMIT ->
+                copy(removeAppCloneLimitEnabled = enabled)
             EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
                 copy(allowAllAppsFloatingWindowEnabled = enabled)
             EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN ->

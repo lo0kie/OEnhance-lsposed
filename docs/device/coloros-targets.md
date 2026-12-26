@@ -233,6 +233,15 @@ Hook 行为：
 - 四档分类：`view.id` 资源名 `folder_icon_name` → 文件夹；`widget_name` / `card_name` → 组件；父链含 `com.android.launcher3.folder.` → 文件夹内应用；其余 `BubbleTextView` → 应用
 - 恢复：关闭对应档或关闭总开关后，把保存的原 `mTextAlpha` 值通过 `setTextAlpha(原值)` 写回
 
+## 解除应用分身上限
+
+- 宿主进程：`system_server`（LSPosed 作用域 `system`）
+- 配置入口：`com.android.server.am.OplusMultiAppConfigManager#getMaxCloneUserNum()`；它的 `mConfig.getMaxCloneUserNum()` 在 `sys_multi_app_config.xml` 未设置时默认中国区 5（`parseMultiAppConfig, set default MaxCloneUserNum value: 5`）
+- 所有上限判定都走这个 getter：`OplusMultiAppManagerService.isValidMultiAppUserId`（`999 - userId < maxNum`）、`getNextAvailableCloneUserId`、`getCanInstallUserId`；`getMaxCreatedNum` 的 1000 不是这里说的上限
+- 服务入口：`com.android.server.am.OplusMultiAppManagerService#getMaxCloneUserNum()` 与 `isValidMultiAppUserId(int)` 也要挂（getter 被 AOT 内联时只挂 `OplusMultiAppConfigManager` 不生效）；合法分身 userId 990..999 直接放行
+- Hook 行为：功能启用且原值在 1..9 时让两处 `getMaxCloneUserNum()` 都返回 10；应用分身 userId 的合法范围只有 990..999（10 个），10 是可达的最大值。原值 <= 0 或已 >= 10 时返回原值，避免破坏无限制语义
+- 恢复：功能关闭时每次调用都回到 `param.callOriginal()` 的原值，无需保存状态
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。

@@ -123,6 +123,11 @@ internal object HookRegistry {
             ) { SystemServerThreeFingerMemoryHook() }
         registrations +=
             system(
+                feature = "remove_app_clone_limit",
+                adapter = "app-clone-limit-api37",
+            ) { SystemServerAppCloneLimitHook() }
+        registrations +=
+            system(
                 feature = "allow_all_apps_floating_window",
                 adapter = "flexible-window-api33",
             ) { SystemServerFlexibleWindowSupportHook() }
