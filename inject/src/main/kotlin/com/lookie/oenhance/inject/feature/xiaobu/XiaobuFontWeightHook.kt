@@ -28,8 +28,10 @@ internal class XiaobuFontWeightHook(
     private val weightedToBase = ConcurrentHashMap<Typeface, Typeface>()
     private val candidateViews =
         Collections.synchronizedMap(WeakHashMap<View, List<Paint>>())
+    private val candidateBaseTypefaces = ConcurrentHashMap<Paint, Typeface>()
     private val candidateApplied = AtomicBoolean(false)
     private val bypassPaintHook = ThreadLocal<Boolean>()
+    private val inTrackedTextDraw = ThreadLocal<Boolean>()
 
     override fun onHookHost() {
         settings = config.value()
@@ -61,6 +63,12 @@ internal class XiaobuFontWeightHook(
             config.invalidate()
             settings = config.value()
             drawCache.clear()
+            if (settings.fontWeightMode != XiaobuFontWeightMode.KEYBOARD_AND_CANDIDATES) {
+                val restored = restoreCandidateTypefaces()
+                OEnhanceLog.i(
+                    "小布输入法候选字重已恢复原生：mode=${settings.fontWeightMode} restored=$restored",
+                )
+            }
             invalidateCandidateViews()
             OEnhanceLog.i(
                 "小布输入法字重配置已更新：mode=${settings.fontWeightMode}, " +
@@ -70,11 +78,28 @@ internal class XiaobuFontWeightHook(
     }
 
     private fun installCandidateTextHooks() {
+        installTextWeightHooks(
+            targets.candidateViewClass,
+            targets.candidateTextPaintFields,
+            "候选视图",
+        )
+        installTextWeightHooks(
+            targets.composingViewClass,
+            targets.composingTextPaintFields,
+            "原始输入视图",
+        )
+    }
+
+    private fun installTextWeightHooks(
+        className: String,
+        paintFieldNames: List<String>,
+        label: String,
+    ) {
         val type =
-            runCatching { hostLoader.loadClass(targets.candidateViewClass) }
+            runCatching { hostLoader.loadClass(className) }
                 .onFailure { error ->
                     OEnhanceLog.w(
-                        "加载小布输入法候选视图失败：${targets.candidateViewClass}",
+                        "加载小布输入法${label}失败：$className",
                         error,
                     )
                 }
@@ -91,20 +116,20 @@ internal class XiaobuFontWeightHook(
             }
         if (method == null) {
             OEnhanceLog.w(
-                "未找到小布输入法候选视图绘制方法：${targets.candidateViewClass}#onDraw",
+                "未找到小布输入法${label}绘制方法：$className#onDraw",
             )
             return
         }
         val paintFields =
-            targets.candidateTextPaintFields.mapNotNull { name ->
+            paintFieldNames.mapNotNull { name ->
                 HostReflection.findField(type, name)?.takeIf { field ->
                     field.type == Paint::class.java
                 }
             }
-        if (paintFields.size != targets.candidateTextPaintFields.size) {
+        if (paintFields.size != paintFieldNames.size) {
             OEnhanceLog.w(
-                "小布输入法候选字体字段不完整：期望 " +
-                    "${targets.candidateTextPaintFields.size}，实际 ${paintFields.size}",
+                "小布输入法${label}字体字段不完整：期望 " +
+                    "${paintFieldNames.size}，实际 ${paintFields.size}",
             )
         }
         if (paintFields.isEmpty()) return
@@ -121,17 +146,20 @@ internal class XiaobuFontWeightHook(
                             applyCandidateTypefaces(paints)
                         }
                     }
-                    param.callOriginal()
+                    inTrackedTextDraw.set(java.lang.Boolean.TRUE)
+                    try {
+                        param.callOriginal()
+                    } finally {
+                        inTrackedTextDraw.remove()
+                    }
                 }
                 OEnhanceLog.i(
-                    "小布输入法候选字重 Hook 已安装：" +
-                        "${targets.candidateViewClass}#onDraw",
+                    "小布输入法${label}字重 Hook 已安装：$className#onDraw",
                 )
             }
             .onFailure { error ->
                 OEnhanceLog.w(
-                    "安装小布输入法候选字重 Hook 失败：" +
-                        "${targets.candidateViewClass}#onDraw",
+                    "安装小布输入法${label}字重 Hook 失败：$className#onDraw",
                     error,
                 )
             }
@@ -156,7 +184,13 @@ internal class XiaobuFontWeightHook(
         var changed = 0
         paints.forEach { paint ->
             val current = paint.typeface
-            val base = current?.let { weightedToBase[it] ?: it } ?: Typeface.DEFAULT
+            val base =
+                candidateBaseTypefaces[paint]
+                    ?: current?.let { weightedToBase[it] ?: it }
+                    ?: Typeface.DEFAULT
+            if (applyWeight) {
+                candidateBaseTypefaces.putIfAbsent(paint, base)
+            }
             val target =
                 if (applyWeight) {
                     drawTypeface(base, snapshot.fontWeight)
@@ -192,18 +226,35 @@ internal class XiaobuFontWeightHook(
         }
     }
 
-    private fun restoreCandidateTypefaces() {
+    private fun restoreCandidateTypefaces(): Int {
+        var restored = 0
+        var seen = 0
+        var missingBase = 0
         val cachedPaints =
             synchronized(candidateViews) {
                 candidateViews.values.toList()
             }
         cachedPaints.forEach { paints ->
             paints.forEach paintLoop@{ paint ->
+                seen++
                 val current = paint.typeface ?: return@paintLoop
-                val base = weightedToBase[current] ?: return@paintLoop
+                val base =
+                    candidateBaseTypefaces[paint]
+                        ?: weightedToBase[current]
+                        ?: run {
+                            missingBase++
+                            return@paintLoop
+                        }
+                if (current === base) return@paintLoop
                 paint.typeface = base
+                restored++
             }
         }
+        OEnhanceLog.i(
+            "restoreCandidateTypefaces: views=${cachedPaints.size} paints=$seen " +
+                "missingBase=$missingBase restored=$restored",
+        )
+        return restored
     }
 
     private fun installCanvasTextHooks() {
@@ -281,6 +332,7 @@ internal class XiaobuFontWeightHook(
     }
 
     private fun isCandidateDraw(): Boolean {
+        if (inTrackedTextDraw.get() == java.lang.Boolean.TRUE) return true
         val stack = Thread.currentThread().stackTrace
         for (element in stack) {
             val name = element.className

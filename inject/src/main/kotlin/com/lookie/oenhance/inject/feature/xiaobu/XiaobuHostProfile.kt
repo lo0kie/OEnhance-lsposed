@@ -21,6 +21,8 @@ internal data class XiaobuHostProfile(
     val outlineClass: String,
     val candidateViewClass: String,
     val candidateTextPaintFields: List<String>,
+    val composingViewClass: String,
+    val composingTextPaintFields: List<String>,
     val materialMinSdkVersion: Int,
 )
 
@@ -55,6 +57,8 @@ internal object XiaobuHostProfiles {
             outlineClass = "com.oplus.keyboard.base.util.v",
             candidateViewClass = "com.oplus.keyboard.input.view.head.y",
             candidateTextPaintFields = listOf("x", "y", "z"),
+            composingViewClass = "com.oplus.keyboard.input.view.head.E",
+            composingTextPaintFields = listOf("b"),
             materialMinSdkVersion = 40,
         )
 
@@ -85,6 +89,8 @@ internal object XiaobuHostProfiles {
             outlineClass = "com.oplus.keyboard.base.util.w",
             candidateViewClass = "com.oplus.keyboard.input.view.head.A",
             candidateTextPaintFields = listOf("y", "z", "A"),
+            composingViewClass = "com.oplus.keyboard.input.view.head.S",
+            composingTextPaintFields = listOf("b"),
             materialMinSdkVersion = 40,
         )
 
