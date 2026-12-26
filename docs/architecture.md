@@ -21,7 +21,7 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 - `:designsystem` 不依赖任何业务模块，业务图标只能经语义枚举映射到 Tabler。
 - 所有功能模块通过 `:domain` 的端口接入数据能力，具体实现由 `:app` 组装。
 - `:inject` 只通过 YukiHook preferences 读取远程配置。配置不可用、协议过新或适配器不匹配时使用安全默认值或保持原生行为。
-- 用户可见文案只从 `locals/<locale>.json` 生成；`:ui` 与 `:inject` 都通过生成的 `Strings` 键和 `I18n` 读取。
+- 界面文案来自 `ui/src/main/res/values/strings.xml` 的 Android 原生字符串资源表，由 `installI18nBridge(context)` 读成字典后经 generated `Strings` 键和 `I18n` facade 访问。
 - 模块外观设置只保存在本地；远程 Hook 配置由 `SettingsCodec.encodeForHooks` 显式筛选。
 
 `tools/verify-architecture.py` 会在 `verifyArchitecture` 和 `gate` 任务中检查 Gradle 依赖边与源码 import。

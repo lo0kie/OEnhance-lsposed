@@ -369,7 +369,7 @@ fun StatusBarIconOrderScreen(
             show = selectedSlot != null,
             title =
                 selectedSlot?.let { slot ->
-                    I18n.get("status_bar_sort.slot.$slot")
+                    I18n.get("status_bar_sort_slot_$slot")
                 }.orEmpty(),
             onDismissRequest = { actionSlot = null },
         ) {
@@ -507,7 +507,7 @@ private fun StatusBarIconOrderRow(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = I18n.get("status_bar_sort.slot.$slot"),
+                            text = I18n.get("status_bar_sort_slot_$slot"),
                             style = COUITheme.textStyles.headlineXS,
                             color = titleColor,
                         )

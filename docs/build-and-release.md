@@ -29,15 +29,11 @@ Release 构建固定启用：
 
 ## 文案管理
 
-所有用户可见文案统一维护在 `locals/<locale>.json`，采用扁平的 `key -> text` 结构；当前仅提供 `locals/zh-CN.json`。新增语言时添加同名词典，键集合必须与默认中文完全一致。
+界面文案统一维护在 `ui/src/main/res/values/strings.xml` 的 Android 原生字符串资源表（默认中文；其他语言按 Android 规则新增 `values-<locale>/strings.xml`）。它由 `:app` 启动时的 `installI18nBridge(context)` 通过 `Resources.getIdentifier → getString` 读成字典，代码仍用 `I18n.get(Strings.KEY)` / `I18n.format(...)` facade 访问。
 
-构建时 `:contract:generateLocals` 会生成：
+构建时 `:contract:generateLocals` 从 `ui/src/main/res/values/strings.xml` 的 `<string name>` 生成 `Strings.kt`：类型安全的文案键常量，以及资源查找用的 `Strings.ALL_KEYS` 清单。原来 `locals/*.json` 的 JSON 字典已删除。`:inject` 自己的 `inject/src/main/res/values/strings.xml` 只放 hook 进程需要的一条标题资源。
 
-- `Strings.kt`：类型安全的文案键常量；
-- `locales/*.json`：运行时词典资源，同时打进 Jar resources 与 APK assets；
-- `values/strings.xml`：仅包含 Manifest 需要的 `app_name` 与 `module_description`。
-
-运行时通过 `I18n.get(Strings.KEY)` / `I18n.format(Strings.KEY, ...)` 取文案；界面层通过 `installI18nBridge()` 订阅词典变化。不要在 Kotlin 代码、`res/values/strings.xml` 或宿主 Hook 内复制用户可见文案；日志与异常诊断文本不属于界面文案。
+运行时通过 `I18n.get(Strings.KEY)` / `I18n.format(Strings.KEY, ...)` 取文案；界面层通过 `installI18nBridge(context)` 建立资源字典。不要在 Kotlin 代码或宿主 Hook 内复制用户可见文案；日志与异常诊断文本不属于界面文案。
 
 ## 本地正式签名
 

@@ -28,10 +28,6 @@ val hasReleaseSigning =
     listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
         .all { !it.isNullOrBlank() }
 val releaseStore = releaseStoreFile?.let { file(it) }
-val generatedLocalsAndroidRes =
-    project(":contract").layout.buildDirectory.dir("generated/locals/res").get().asFile
-val generatedLocalsAndroidAssets =
-    project(":contract").layout.buildDirectory.dir("generated/locals/assets").get().asFile
 val baseVersionName = "0.1.0"
 val buildNumberFile = rootProject.layout.projectDirectory.file("build-number.txt").asFile
 val storedBuildNumber =
@@ -120,13 +116,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-
-    sourceSets {
-        getByName("main") {
-            res.directories.add(generatedLocalsAndroidRes.absolutePath)
-            assets.directories.add(generatedLocalsAndroidAssets.absolutePath)
-        }
     }
 
     lint {

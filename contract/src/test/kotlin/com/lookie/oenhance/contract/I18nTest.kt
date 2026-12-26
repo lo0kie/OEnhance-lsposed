@@ -6,38 +6,25 @@ import org.junit.Test
 
 class I18nTest {
     @Test
-    fun `every generated key exists in the chinese dictionary`() {
-        val keys =
-            Strings::class.java
-                .declaredFields
+    fun `all generated string constants are listed in ALL_KEYS`() {
+        val constants =
+            Strings::class.java.declaredFields
                 .filter { it.type == String::class.java }
                 .map { it.get(null) as String }
                 .toSet()
-        val dictionary = requireNotNull(DictionaryLoader.read("zh-CN.json"))
 
-        assertTrue(keys.isNotEmpty())
-        assertEquals(keys, dictionary.keys)
+        assertTrue(constants.isNotEmpty())
+        assertEquals(constants, Strings.ALL_KEYS.toSet())
     }
 
     @Test
-    fun `loads and formats chinese copy`() {
-        assertEquals("重置", I18n.get(Strings.UI_RESET))
-        assertEquals("时分秒 (保持)", I18n.get(Strings.HOST_STATUS_BAR_CLOCK_SECONDS_KEEP))
+    fun `reads and formats the installed resource bridge dictionary`() {
+        I18n.installUiBridge(
+            read = { mapOf("demo.title" to "标题 {name}") },
+            onChanged = {},
+        )
 
-        val result =
-            I18n.format(
-                Strings.UI_PLATFORM_SUMMARY,
-                "manufacturer" to "OnePlus",
-                "model" to "PLK110",
-                "android" to "17",
-                "rom" to "TEST",
-            )
-
-        assertEquals("OnePlus PLK110 · Android 17 · TEST", result)
-    }
-
-    @Test
-    fun `missing key falls back to the key itself`() {
+        assertEquals("标题 A", I18n.format("demo.title", "name" to "A"))
         assertEquals("missing.key", I18n.get("missing.key"))
     }
 }

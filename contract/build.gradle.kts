@@ -1,16 +1,13 @@
-import groovy.json.JsonSlurper
+import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
     id("java-library")
     id("org.jetbrains.kotlin.jvm")
 }
 
-val localesDirectory = rootProject.layout.projectDirectory.dir("locals")
-val defaultLocaleFile = localesDirectory.file("zh-CN.json")
+val stringsResourceFile =
+    rootProject.layout.projectDirectory.file("ui/src/main/res/values/strings.xml")
 val generatedLocalsKotlin = layout.buildDirectory.dir("generated/locals/kotlin")
-val generatedLocalsClasspath = layout.buildDirectory.dir("generated/locals/resources")
-val generatedLocalsAndroidRes = layout.buildDirectory.dir("generated/locals/res")
-val generatedLocalsAndroidAssets = layout.buildDirectory.dir("generated/locals/assets")
 
 fun localsConstantName(value: String): String =
     value
@@ -18,19 +15,6 @@ fun localsConstantName(value: String): String =
         .replace(Regex("[^A-Z0-9]+"), "_")
         .trim('_')
         .let { if (it.firstOrNull()?.isDigit() == true) "_$it" else it }
-
-fun loadLocale(file: File): Map<String, String> {
-    val raw =
-        JsonSlurper().parse(file) as? Map<*, *>
-            ?: error("文案文件顶层必须是 JSON 对象：${file.name}")
-    return raw.entries.associate { (rawKey, rawValue) ->
-        val key = rawKey as? String ?: error("文案键必须是字符串：${file.name}")
-        val value = rawValue as? String ?: error("文案值必须是字符串：$key")
-        require(key.isNotBlank()) { "文案键不能为空：${file.name}" }
-        require(value.isNotBlank()) { "文案值不能为空：$key" }
-        key to value
-    }
-}
 
 fun escapeKotlinString(value: String): String =
     buildString {
@@ -47,49 +31,43 @@ fun escapeKotlinString(value: String): String =
         }
     }
 
-fun escapeXml(value: String): String =
-    value
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&apos;")
+fun loadStringResourceNames(file: File): List<String> {
+    val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+    val nodes = document.getElementsByTagName("string")
+    val names =
+        (0 until nodes.length).map { index ->
+            val element = nodes.item(index) as? org.w3c.dom.Element
+                ?: error("无效的字符串资源节点：${file.name}")
+            element.getAttribute("name").takeIf(String::isNotBlank)
+                ?: error("字符串资源缺少 name：${file.name}")
+        }
+    val duplicates = names.groupingBy { it }.eachCount().filterValues { it > 1 }
+    require(duplicates.isEmpty()) { "字符串资源出现重复 name：$duplicates" }
+    return names.sorted()
+}
 
 val generateLocals =
     tasks.register("generateLocals") {
         group = "build"
-        description = "Generate typed string keys, runtime dictionaries, and Android resources from JSON"
-        inputs.dir(localesDirectory)
+        description = "Generate typed string key constants from the Android string resource table"
+        inputs.file(stringsResourceFile)
         outputs.dir(generatedLocalsKotlin)
-        outputs.dir(generatedLocalsClasspath)
-        outputs.dir(generatedLocalsAndroidRes)
-        outputs.dir(generatedLocalsAndroidAssets)
 
         doLast {
-            val localeFiles =
-                localesDirectory.asFile
-                    .listFiles { file -> file.isFile && file.extension == "json" }
-                    ?.sortedBy { it.name }
-                    .orEmpty()
-            require(defaultLocaleFile.asFile in localeFiles) {
-                "缺少默认文案文件：${defaultLocaleFile.asFile.name}"
-            }
-            val localeMaps = localeFiles.associate { it.name to loadLocale(it) }
-            val defaultStrings = requireNotNull(localeMaps[defaultLocaleFile.asFile.name])
-            val appName = defaultStrings["app.name"] ?: error("文案 JSON 缺少 app.name")
-            val moduleDescription =
-                defaultStrings["app.module_description"]
-                    ?: error("文案 JSON 缺少 app.module_description")
-
+            val keys = loadStringResourceNames(stringsResourceFile.asFile)
             val constantNames = mutableMapOf<String, String>()
             val constants =
-                defaultStrings.keys.sorted().joinToString("\n") { key ->
+                keys.joinToString("\n") { key ->
                     val constantName = localsConstantName(key)
                     val previous = constantNames.put(constantName, key)
                     require(previous == null) {
-                        "文案键 $previous 与 $key 生成了相同常量名 $constantName"
+                        "字符串资源 $previous 与 $key 生成了相同常量名 $constantName"
                     }
                     "    const val $constantName = \"${escapeKotlinString(key)}\""
+                }
+            val allKeys =
+                keys.joinToString(",\n") { key ->
+                    "        \"${escapeKotlinString(key)}\""
                 }
             val localsSource =
                 buildString {
@@ -97,41 +75,16 @@ val generateLocals =
                     appendLine()
                     appendLine("object Strings {")
                     appendLine(constants)
+                    appendLine("    val ALL_KEYS: List<String> =")
+                    appendLine("        listOf(")
+                    appendLine(allKeys)
+                    appendLine("        )")
                     appendLine("}")
                 }
             val kotlinOutput =
                 generatedLocalsKotlin.get().file("com/lookie/oenhance/contract/Strings.kt").asFile
             kotlinOutput.parentFile.mkdirs()
             kotlinOutput.writeText(localsSource)
-
-            for ((fileName, strings) in localeMaps) {
-                val keys = strings.keys
-                require(keys == defaultStrings.keys) {
-                    "语言文件 $fileName 的键集合与 ${defaultLocaleFile.asFile.name} 不一致：" +
-                        "缺少=${defaultStrings.keys - keys}，多出=${keys - defaultStrings.keys}"
-                }
-                val classpathOutput =
-                    generatedLocalsClasspath.get().file("locales/$fileName").asFile
-                classpathOutput.parentFile.mkdirs()
-                classpathOutput.writeText(localesDirectory.file(fileName).asFile.readText())
-
-                val assetsOutput =
-                    generatedLocalsAndroidAssets.get().file("locales/$fileName").asFile
-                assetsOutput.parentFile.mkdirs()
-                assetsOutput.writeText(localesDirectory.file(fileName).asFile.readText())
-            }
-
-            val xmlOutput = generatedLocalsAndroidRes.get().file("values/strings.xml").asFile
-            xmlOutput.parentFile.mkdirs()
-            xmlOutput.writeText(
-                """
-                <?xml version="1.0" encoding="utf-8"?>
-                <resources>
-                    <string name="app_name">${escapeXml(appName)}</string>
-                    <string name="module_description">${escapeXml(moduleDescription)}</string>
-                </resources>
-                """.trimIndent() + "\n",
-            )
         }
     }
 
@@ -143,7 +96,6 @@ java {
 kotlin {
     sourceSets.named("main") {
         kotlin.srcDir(generatedLocalsKotlin)
-        resources.srcDir(generatedLocalsClasspath)
     }
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)

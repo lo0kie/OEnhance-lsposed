@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
         val app = application as OEnhanceApplication
         val startupCheckReport = app.startupCheckReport
         OEnhanceLog.i("主界面启动")
-        installI18nBridge()
+        installI18nBridge(this)
         if (!startupCheckReport.passed) {
             setContent {
                 OEnhanceTheme {
