@@ -41,6 +41,8 @@ interface SettingsRepository {
 
     fun setNetworkSpeedRefreshIntervalMs(intervalMs: Int)
 
+    fun setFluidCloudAutoHideSeconds(seconds: Int)
+
     fun setUiScalePercent(percent: Int)
 
     fun setFontSizePercent(percent: Int)

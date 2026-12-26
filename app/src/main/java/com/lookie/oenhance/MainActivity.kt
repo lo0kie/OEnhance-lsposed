@@ -258,6 +258,8 @@ class MainActivity : ComponentActivity() {
                         container.dashboardUseCase::setHideModuleLauncherIconEnabled,
                     onNetworkSpeedIntervalChange =
                         container.dashboardUseCase::setNetworkSpeedRefreshIntervalMs,
+                    onFluidCloudAutoHideSecondsChange =
+                        container.dashboardUseCase::setFluidCloudAutoHideSeconds,
                     onAppSelectionsChange = container.dashboardUseCase::setAppSelections,
                     onAppSelectionModeChange = container.dashboardUseCase::setAppSelectionMode,
                     onReset = container.dashboardUseCase::reset,

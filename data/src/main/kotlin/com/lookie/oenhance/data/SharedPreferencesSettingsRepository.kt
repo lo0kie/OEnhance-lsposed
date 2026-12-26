@@ -143,6 +143,15 @@ class SharedPreferencesSettingsRepository(
         }
     }
 
+    override fun setFluidCloudAutoHideSeconds(seconds: Int) {
+        if (update { it.copy(fluidCloudAutoHideSeconds = seconds) }) {
+            OEnhanceLog.i(
+                "设置变更：fluidCloudAutoHideSeconds=" +
+                    "${mutableSettings.value.fluidCloudAutoHideSeconds}",
+            )
+        }
+    }
+
     override fun setUiScalePercent(percent: Int) {
         if (update { it.copy(uiScalePercent = percent) }) {
             OEnhanceLog.i(

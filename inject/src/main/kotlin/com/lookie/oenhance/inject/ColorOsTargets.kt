@@ -62,6 +62,15 @@ internal object ColorOsTargets {
     const val SYSTEM_UI_NETWORK_SPEED_CONTROLLER =
         "com.oplus.systemui.statusbar.phone.netspeed.OplusNetworkSpeedControllerExImpl"
     const val POST_UPDATE_NETWORK_SPEED_DELAY = "postUpdateNetworkSpeedDelay"
+    const val SYSTEM_UI_LIVE_ALERT_REPOSITORY =
+        "com.oplus.systemui.statusbar.notification.livealert.data.repository.OplusLiveAlertNotificationsRepository"
+    const val SYSTEM_UI_LIVE_ALERT_ADD = "addLiveAlert"
+    const val SYSTEM_UI_LIVE_ALERT_REMOVE = "access\$removeLiveAlert"
+    const val SYSTEM_UI_SEEDLING_CAPSULE_CONTAINER =
+        "com.oplus.systemui.plugins.seedling.capsule.ui.view.CapsuleContainer"
+    const val SYSTEM_UI_SEEDLING_PLUGIN_MANAGER =
+        "com.oplus.systemui.statusbar.seeding.SeedlingPluginManager"
+    const val SYSTEM_UI_SEEDLING_CAPSULE_UPDATE = "h"
     const val SYSTEM_UI_SPLASH_VIEW_BUILDER =
         "com.android.wm.shell.startingsurface.SplashscreenContentDrawer\$SplashViewBuilder"
     const val SYSTEM_UI_SET_WINDOW_BG_COLOR = "setWindowBGColor"

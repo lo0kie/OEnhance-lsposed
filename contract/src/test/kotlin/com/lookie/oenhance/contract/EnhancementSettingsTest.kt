@@ -28,6 +28,8 @@ class EnhancementSettingsTest {
                     ),
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S to
                     EnhancementSettings(networkSpeedRefresh1sEnabled = true),
+                EnhancementFeature.FLUID_CLOUD_AUTO_HIDE to
+                    EnhancementSettings(fluidCloudAutoHideEnabled = true),
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER to
                     EnhancementSettings(removeHearingSafetyReminderEnabled = true),
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to
@@ -111,6 +113,22 @@ class EnhancementSettingsTest {
             EnhancementSettings(networkSpeedRefreshIntervalMs = 1430)
                 .normalized()
                 .networkSpeedRefreshIntervalMs,
+        )
+    }
+
+    @Test
+    fun `fluid cloud auto hide seconds defaults to five and clamps to range`() {
+        assertEquals(5, EnhancementSettings().fluidCloudAutoHideSeconds)
+        assertEquals(5, normalizeFluidCloudAutoHideSeconds(0))
+        assertEquals(5, normalizeFluidCloudAutoHideSeconds(1))
+        assertEquals(12, normalizeFluidCloudAutoHideSeconds(12))
+        assertEquals(30, normalizeFluidCloudAutoHideSeconds(30))
+        assertEquals(30, normalizeFluidCloudAutoHideSeconds(999))
+        assertEquals(
+            30,
+            EnhancementSettings(fluidCloudAutoHideSeconds = 30)
+                .normalized()
+                .fluidCloudAutoHideSeconds,
         )
     }
 
@@ -291,6 +309,13 @@ class EnhancementSettingsTest {
         val settings = EnhancementSettings(networkSpeedRefresh1sEnabled = true)
 
         assertTrue(settings.isFeatureEnabled(EnhancementFeature.NETWORK_SPEED_REFRESH_1S))
+    }
+
+    @Test
+    fun `fluid cloud auto hide switch is enabled by its flag`() {
+        val settings = EnhancementSettings(fluidCloudAutoHideEnabled = true)
+
+        assertTrue(settings.isFeatureEnabled(EnhancementFeature.FLUID_CLOUD_AUTO_HIDE))
     }
 
     @Test

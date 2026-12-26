@@ -156,6 +156,18 @@ object SettingsCodec {
                 } else {
                     NETWORK_SPEED_REFRESH_INTERVAL_DEFAULT_MS
                 },
+            fluidCloudAutoHideEnabled =
+                storedVersion >= 40 &&
+                    source.getBoolean(KEY_FLUID_CLOUD_AUTO_HIDE_ENABLED, false),
+            fluidCloudAutoHideSeconds =
+                if (storedVersion >= 40) {
+                    source.getInt(
+                        KEY_FLUID_CLOUD_AUTO_HIDE_SECONDS,
+                        FLUID_CLOUD_AUTO_HIDE_SECONDS_DEFAULT,
+                    )
+                } else {
+                    FLUID_CLOUD_AUTO_HIDE_SECONDS_DEFAULT
+                },
             removeHearingSafetyReminderEnabled =
                 source.getBoolean(
                     KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED,
@@ -415,6 +427,8 @@ object SettingsCodec {
                     normalized.removeInstallerDowngradeRestrictionEnabled,
                 KEY_NETWORK_SPEED_REFRESH_1S_ENABLED to
                     normalized.networkSpeedRefresh1sEnabled,
+                KEY_FLUID_CLOUD_AUTO_HIDE_ENABLED to
+                    normalized.fluidCloudAutoHideEnabled,
                 KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED to
                     normalized.removeHearingSafetyReminderEnabled,
                 KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED to
@@ -469,6 +483,8 @@ object SettingsCodec {
                     KEY_XIAOBU_FONT_WEIGHT to normalized.xiaobuFontWeight,
                     KEY_NETWORK_SPEED_REFRESH_INTERVAL_MS to
                         normalized.networkSpeedRefreshIntervalMs,
+                    KEY_FLUID_CLOUD_AUTO_HIDE_SECONDS to
+                        normalized.fluidCloudAutoHideSeconds,
                     KEY_UI_SCALE_PERCENT to normalized.uiScalePercent,
                     KEY_FONT_SIZE_PERCENT to normalized.fontSizePercent,
                     KEY_SCHEMA_VERSION to CURRENT_SCHEMA_VERSION,
@@ -543,6 +559,7 @@ object SettingsCodec {
                         key == KEY_XIAOBU_STYLE_BLUR_RADIUS_PX ||
                     key == KEY_XIAOBU_FONT_WEIGHT ||
                         key == KEY_NETWORK_SPEED_REFRESH_INTERVAL_MS ||
+                        key == KEY_FLUID_CLOUD_AUTO_HIDE_SECONDS ||
                         key == KEY_SCHEMA_VERSION
                 },
             longs = encoded.longs,

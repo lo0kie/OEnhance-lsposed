@@ -61,6 +61,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S to
                     setOf(LsposedScope.SYSTEM_UI),
+                EnhancementFeature.FLUID_CLOUD_AUTO_HIDE to
+                    setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER to
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON to

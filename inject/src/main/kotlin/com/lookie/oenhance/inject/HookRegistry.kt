@@ -242,6 +242,12 @@ internal object HookRegistry {
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
+                feature = "fluid_cloud_auto_hide",
+                adapter = "system-ui-fluid-cloud-auto-hide-api37",
+            ) { SystemUiFluidCloudAutoHideHook() }
+        registrations +=
+            app(
+                packageName = SYSTEM_UI_PACKAGE,
                 feature = "remove_hearing_safety_reminder",
                 adapter = "system-ui-hearing-safety-api33",
             ) { SystemUiHearingSafetyHook() }

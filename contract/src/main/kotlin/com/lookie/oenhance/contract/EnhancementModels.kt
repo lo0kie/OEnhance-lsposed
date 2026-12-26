@@ -13,6 +13,7 @@ enum class EnhancementFeature {
     REMOVE_VPN_NETWORK_WARNING,
     DISABLE_THREE_FINGER_AI_MEMORY,
     REMOVE_APP_CLONE_LIMIT,
+    FLUID_CLOUD_AUTO_HIDE,
     ALLOW_ALL_APPS_FLOATING_WINDOW,
     ALLOW_ALL_APPS_SPLIT_SCREEN,
     REMOVE_RECENT_SPLIT_SCREEN,
@@ -206,6 +207,8 @@ data class EnhancementSettings(
     val removeInstallerDowngradeRestrictionEnabled: Boolean = false,
     val networkSpeedRefresh1sEnabled: Boolean = false,
     val networkSpeedRefreshIntervalMs: Int = NETWORK_SPEED_REFRESH_INTERVAL_DEFAULT_MS,
+    val fluidCloudAutoHideEnabled: Boolean = false,
+    val fluidCloudAutoHideSeconds: Int = FLUID_CLOUD_AUTO_HIDE_SECONDS_DEFAULT,
     val removeHearingSafetyReminderEnabled: Boolean = false,
     val removeVpnNetworkWarningEnabled: Boolean = false,
     val disableThreeFingerAiMemoryEnabled: Boolean = false,
@@ -348,6 +351,7 @@ data class EnhancementSettings(
             EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
                 removeInstallerDowngradeRestrictionEnabled
             EnhancementFeature.NETWORK_SPEED_REFRESH_1S -> networkSpeedRefresh1sEnabled
+            EnhancementFeature.FLUID_CLOUD_AUTO_HIDE -> fluidCloudAutoHideEnabled
             EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
                 removeHearingSafetyReminderEnabled
             EnhancementFeature.REMOVE_VPN_NETWORK_WARNING -> removeVpnNetworkWarningEnabled
@@ -466,6 +470,8 @@ data class EnhancementSettings(
                 copy(removeInstallerDowngradeRestrictionEnabled = enabled)
             EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                 copy(networkSpeedRefresh1sEnabled = enabled)
+            EnhancementFeature.FLUID_CLOUD_AUTO_HIDE ->
+                copy(fluidCloudAutoHideEnabled = enabled)
             EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
                 copy(removeHearingSafetyReminderEnabled = enabled)
             EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
@@ -587,6 +593,8 @@ data class EnhancementSettings(
             fontSizePercent = normalizeFontSizePercent(fontSizePercent),
             networkSpeedRefreshIntervalMs =
                 normalizeNetworkSpeedRefreshIntervalMs(networkSpeedRefreshIntervalMs),
+            fluidCloudAutoHideSeconds =
+                normalizeFluidCloudAutoHideSeconds(fluidCloudAutoHideSeconds),
             schemaVersion = CURRENT_SCHEMA_VERSION,
         )
     }
@@ -669,6 +677,14 @@ fun normalizeNetworkSpeedRefreshIntervalMs(value: Int): Int =
         min = NETWORK_SPEED_REFRESH_INTERVAL_MIN_MS,
         max = NETWORK_SPEED_REFRESH_INTERVAL_MAX_MS,
         step = NETWORK_SPEED_REFRESH_INTERVAL_STEP_MS,
+    )
+
+fun normalizeFluidCloudAutoHideSeconds(value: Int): Int =
+    normalizePercent(
+        value = value,
+        min = FLUID_CLOUD_AUTO_HIDE_SECONDS_MIN,
+        max = FLUID_CLOUD_AUTO_HIDE_SECONDS_MAX,
+        step = FLUID_CLOUD_AUTO_HIDE_SECONDS_STEP,
     )
 
 private fun normalizePercent(

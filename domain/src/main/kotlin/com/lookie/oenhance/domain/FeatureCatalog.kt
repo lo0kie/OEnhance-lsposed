@@ -35,6 +35,12 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.FLUID_CLOUD_AUTO_HIDE,
+                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SYSTEM_UI),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
                 category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
                 availability = FeatureAvailability.READY,

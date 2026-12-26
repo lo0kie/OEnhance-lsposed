@@ -145,6 +145,10 @@ class DashboardUseCase(
         settingsRepository.setNetworkSpeedRefreshIntervalMs(intervalMs)
     }
 
+    fun setFluidCloudAutoHideSeconds(seconds: Int) {
+        settingsRepository.setFluidCloudAutoHideSeconds(seconds)
+    }
+
     fun setUiScalePercent(percent: Int) {
         settingsRepository.setUiScalePercent(percent)
     }

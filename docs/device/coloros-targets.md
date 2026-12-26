@@ -104,6 +104,24 @@ Hook 行为：
 - 刷新间隔来自远程配置键 `network_speed_refresh_interval_ms`，读取时会再次归一化到合法范围
 - 关闭功能或找不到入口时保持原生 4 秒刷新并记录日志
 
+## 流体云自动隐藏
+
+- 宿主进程：SystemUI
+- 数据层：`com.oplus.systemui.statusbar.notification.livealert.data.repository.OplusLiveAlertNotificationsRepository`
+- 流体云条目加入入口：`addLiveAlert(NotificationEntry, int, int, boolean)`
+- 隐藏出口：`access$removeLiveAlert(OplusLiveAlertNotificationsRepository, NotificationEntry)`；从 `liveAlertList` 移除该条并向渲染层发送 `RemoveAction`，只收起流体云，不 dismiss 原通知
+- seedling 容器：`com.oplus.systemui.plugins.seedling.capsule.ui.view.CapsuleContainer`（SystemUIPlugin 独立 ClassLoader；通过 `SeedlingPluginManager.onPluginConnected(SeedlingPlugin, Context)` 的 plugin Context classLoader 加载）
+- seedling 隐藏出口：`CapsuleContainer.h(ck, boolean)` 更新后，超时调用 `CapsuleView.setHidden(true)`（`CapsuleContainer.f(String key)` 取 view，`getShowingKeyList()` 取当前显示 key）
+- 注意：同仓库的 `dismissLiveAlert(String)` 会经 `NotifCollection.dismissNotification` 把通知本身清除，不能用于“隐藏”语义
+
+Hook 行为：
+
+- 功能生效时在 `addLiveAlert` 返回后按 `NotificationEntry.getKey()` 登记计时；到设置的秒数后调用 `access$removeLiveAlert` 让该流体云条目从列表消失
+- 系统计时器、录屏等 seedling 胶囊在 `CapsuleContainer.h` 返回后重新登记计时，到秒数后调用 `CapsuleContainer.m()`（`onSwipeRight`）复用手动滑动路径：`tb.w(zj.V0)` → 状态机 `CAPSULE_DISAPPEAR` 原生消失动画（约 300ms，结束后系统自己 `setHidden(true)`）；`contentState == HIDE` 时不再排期
+- 时长滑杆范围 `5`–`30` 秒，步进 `1` 秒，默认 `5` 秒；保存在 `fluid_cloud_auto_hide_seconds`
+- 同一 key 再次 `addLiveAlert` 时取消旧计时并重新计时；关闭功能或设置变更时取消尚未到期的隐藏计时
+- 找不到入口时保持原生显示并记录日志
+
 ## 听力安全提醒
 
 - 宿主进程：`system_server` 与 SystemUI

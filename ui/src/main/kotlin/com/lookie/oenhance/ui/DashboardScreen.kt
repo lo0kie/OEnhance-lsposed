@@ -89,6 +89,7 @@ fun DashboardScreen(
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
+    onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
     modifier: Modifier = Modifier,
@@ -332,6 +333,7 @@ fun DashboardScreen(
                 onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
                 onHideDesktopTextTargetsChange = onHideDesktopTextTargetsChange,
                 onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
+                onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
                 supportedDestinations = supportedDestinations,
                 onOpenFeatureDestination = onOpenFeatureDestination,
                 contentPadding = paddingValues,
@@ -371,6 +373,7 @@ fun DashboardScreen(
                     onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
                     onHideDesktopTextTargetsChange = onHideDesktopTextTargetsChange,
                     onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
+                    onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
                     supportedDestinations = supportedDestinations,
                     onOpenFeatureDestination = onOpenFeatureDestination,
                     contentPadding = paddingValues,
@@ -389,6 +392,7 @@ private fun DashboardContent(
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
+    onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
     contentPadding: PaddingValues,
@@ -443,6 +447,7 @@ private fun DashboardContent(
                                 onHideCarrierSurfacesChange,
                             onHideDesktopTextTargetsChange =
                                 onHideDesktopTextTargetsChange,
+                            onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
                             onNetworkSpeedIntervalChange =
                                 onNetworkSpeedIntervalChange,
                             supportedDestinations = supportedDestinations,
@@ -487,6 +492,7 @@ private fun FeatureRow(
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
+    onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
 ) {
@@ -494,6 +500,7 @@ private fun FeatureRow(
     var showHideCarrierSurfaceDialog by rememberSaveable { mutableStateOf(false) }
     var showHideDesktopTextDialog by rememberSaveable { mutableStateOf(false) }
     var showNetworkSpeedIntervalDialog by rememberSaveable { mutableStateOf(false) }
+    var showFluidCloudAutoHideDialog by rememberSaveable { mutableStateOf(false) }
     var showUpstreamReferenceDialog by rememberSaveable { mutableStateOf(false) }
     if (definition.availability == FeatureAvailability.READY) {
         val destination =
@@ -602,6 +609,57 @@ private fun FeatureRow(
                     showNetworkSpeedIntervalDialog = false
                     if (controlsEnabled) {
                         onNetworkSpeedIntervalChange(intervalMs)
+                        if (!settings.isFeatureEnabled(definition.feature)) {
+                            onFeatureEnabledChange(definition.feature, true)
+                        }
+                    }
+                },
+            )
+            return
+        }
+        if (definition.feature == EnhancementFeature.FLUID_CLOUD_AUTO_HIDE) {
+            SwitchWithDividerPreference(
+                checked = settings.isFeatureEnabled(definition.feature),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        onFeatureEnabledChange(definition.feature, enabled)
+                    }
+                },
+                title = presentation.title,
+                summary =
+                    I18n.format(
+                        Strings.FLUID_CLOUD_AUTO_HIDE_SECONDS_ROW_SUMMARY,
+                        "seconds" to settings.fluidCloudAutoHideSeconds.toString(),
+                    ),
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        showFluidCloudAutoHideDialog = true
+                    }
+                },
+            )
+            LaunchedEffect(controlsEnabled) {
+                if (!controlsEnabled) {
+                    showFluidCloudAutoHideDialog = false
+                }
+            }
+            FluidCloudAutoHideDialog(
+                show = showFluidCloudAutoHideDialog,
+                title = presentation.title,
+                currentSeconds = settings.fluidCloudAutoHideSeconds,
+                onDismissRequest = {
+                    showFluidCloudAutoHideDialog = false
+                },
+                onConfirm = { seconds ->
+                    showFluidCloudAutoHideDialog = false
+                    if (controlsEnabled) {
+                        onFluidCloudAutoHideSecondsChange(seconds)
                         if (!settings.isFeatureEnabled(definition.feature)) {
                             onFeatureEnabledChange(definition.feature, true)
                         }
@@ -922,6 +980,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 title = I18n.get(Strings.FEATURE_NETWORK_SPEED_REFRESH_1S_TITLE),
                 summary = null,
                 glyph = AppGlyph.NETWORK_SPEED,
+            )
+
+        EnhancementFeature.FLUID_CLOUD_AUTO_HIDE ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_FLUID_CLOUD_AUTO_HIDE_TITLE),
+                summary = null,
+                glyph = AppGlyph.FLUID_CLOUD_AUTO_HIDE,
             )
 
         EnhancementFeature.HIDE_STATUS_BAR_CARRIER ->

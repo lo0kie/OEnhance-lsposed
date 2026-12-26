@@ -63,6 +63,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
+                EnhancementFeature.FLUID_CLOUD_AUTO_HIDE,
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
@@ -602,6 +603,8 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S ->
                     state.value.copy(networkSpeedRefresh1sEnabled = enabled)
 
+                EnhancementFeature.FLUID_CLOUD_AUTO_HIDE ->
+                    state.value.copy(fluidCloudAutoHideEnabled = enabled)
 
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
                     state.value.copy(removeHearingSafetyReminderEnabled = enabled)
@@ -733,6 +736,14 @@ private class FakeSettingsRepository : SettingsRepository {
                 networkSpeedRefreshIntervalMs =
                     com.lookie.oenhance.contract
                         .normalizeNetworkSpeedRefreshIntervalMs(intervalMs),
+            )
+    }
+
+    override fun setFluidCloudAutoHideSeconds(seconds: Int) {
+        state.value =
+            state.value.copy(
+                fluidCloudAutoHideSeconds =
+                    com.lookie.oenhance.contract.normalizeFluidCloudAutoHideSeconds(seconds),
             )
     }
 

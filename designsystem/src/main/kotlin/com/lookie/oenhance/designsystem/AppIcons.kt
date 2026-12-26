@@ -95,6 +95,7 @@ enum class AppGlyph {
     HEARING_SAFETY_OFF,
     THREE_FINGER_MEMORY,
     APP_CLONE_LIMIT,
+    FLUID_CLOUD_AUTO_HIDE,
     FLOATING_WINDOW,
     ALL_APPS_SPLIT_SCREEN,
     RECENT_SPLIT_SCREEN_OFF,
@@ -187,6 +188,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.HEARING_SAFETY_OFF -> TablerIcons.Outline.EarOff
         AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
         AppGlyph.APP_CLONE_LIMIT -> TablerIcons.Outline.CopyPlus
+        AppGlyph.FLUID_CLOUD_AUTO_HIDE -> TablerIcons.Outline.EyeOff
         AppGlyph.FLOATING_WINDOW -> TablerIcons.Outline.PictureInPicture
         AppGlyph.ALL_APPS_SPLIT_SCREEN -> TablerIcons.Outline.LayoutBoardSplit
         AppGlyph.RECENT_SPLIT_SCREEN_OFF -> TablerIcons.Outline.LayoutColumns

@@ -77,6 +77,7 @@ fun AppNavigation(
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
+    onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
     onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
     onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
     onStatusBarIconHiddenChange: (String, Boolean) -> Unit,
@@ -132,6 +133,7 @@ fun AppNavigation(
                 onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
                 onHideDesktopTextTargetsChange = onHideDesktopTextTargetsChange,
                 onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
+                onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
                 onStatusBarIconOrderChange = onStatusBarIconOrderChange,
                 onStatusBarIconOnlyVisibleChange =
                     onStatusBarIconOnlyVisibleChange,
@@ -189,6 +191,8 @@ fun AppNavigation(
                             current.onHideCarrierSurfacesChange,
                         onHideDesktopTextTargetsChange =
                             current.onHideDesktopTextTargetsChange,
+                        onFluidCloudAutoHideSecondsChange =
+                            current.onFluidCloudAutoHideSecondsChange,
                         onNetworkSpeedIntervalChange =
                             current.onNetworkSpeedIntervalChange,
                         onAppSelectionsChange = current.onAppSelectionsChange,
@@ -463,6 +467,7 @@ private data class AppRootParameters(
     val onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     val onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     val onNetworkSpeedIntervalChange: (Int) -> Unit,
+    val onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
     val onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
     val onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
     val onStatusBarIconHiddenChange: (String, Boolean) -> Unit,
@@ -508,6 +513,7 @@ private fun AppRootShell(
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
+    onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -872,6 +878,8 @@ private fun AppRootShell(
                                         onHideCarrierSurfacesChange,
                                     onHideDesktopTextTargetsChange =
                                         onHideDesktopTextTargetsChange,
+                                    onFluidCloudAutoHideSecondsChange =
+                                        onFluidCloudAutoHideSecondsChange,
                                     onNetworkSpeedIntervalChange =
                                         onNetworkSpeedIntervalChange,
                                     supportedDestinations = supportedDestinations,

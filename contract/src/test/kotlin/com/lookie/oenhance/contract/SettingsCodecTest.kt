@@ -239,6 +239,43 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `fluid cloud auto hide defaults for old schema and round trips on current`() {
+        val previous =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to 39),
+                    booleans = mapOf(KEY_FLUID_CLOUD_AUTO_HIDE_ENABLED to true),
+                ),
+            )
+        assertFalse(previous.fluidCloudAutoHideEnabled)
+        assertEquals(FLUID_CLOUD_AUTO_HIDE_SECONDS_DEFAULT, previous.fluidCloudAutoHideSeconds)
+
+        val encoded =
+            SettingsCodec.encode(
+                EnhancementSettings(
+                    fluidCloudAutoHideEnabled = true,
+                    fluidCloudAutoHideSeconds = 17,
+                ),
+            )
+        val decoded =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    booleans = encoded.booleans,
+                    ints = encoded.ints,
+                    longs = encoded.longs,
+                    strings = encoded.strings,
+                ),
+            )
+        assertTrue(decoded.fluidCloudAutoHideEnabled)
+        assertEquals(17, decoded.fluidCloudAutoHideSeconds)
+        assertEquals(
+            17,
+            SettingsCodec.encodeForHooks(decoded)
+                .ints[KEY_FLUID_CLOUD_AUTO_HIDE_SECONDS],
+        )
+    }
+
+    @Test
     fun `dependent core patch options are removed when their requirement is off`() {
         val settings =
             EnhancementSettings(
