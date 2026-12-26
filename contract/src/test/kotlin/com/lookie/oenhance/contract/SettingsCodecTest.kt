@@ -276,6 +276,37 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `verbose log defaults off for old schema and round trips on current`() {
+        val previous =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to 40),
+                    booleans = mapOf(KEY_VERBOSE_LOG_ENABLED to true),
+                ),
+            )
+        assertFalse(previous.verboseLogEnabled)
+
+        val encoded =
+            SettingsCodec.encode(
+                EnhancementSettings(verboseLogEnabled = true),
+            )
+        val decoded =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    booleans = encoded.booleans,
+                    ints = encoded.ints,
+                    longs = encoded.longs,
+                    strings = encoded.strings,
+                ),
+            )
+        assertTrue(decoded.verboseLogEnabled)
+        assertEquals(
+            true,
+            SettingsCodec.encodeForHooks(decoded).booleans[KEY_VERBOSE_LOG_ENABLED],
+        )
+    }
+
+    @Test
     fun `dependent core patch options are removed when their requirement is off`() {
         val settings =
             EnhancementSettings(

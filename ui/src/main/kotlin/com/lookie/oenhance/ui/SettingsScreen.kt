@@ -64,6 +64,7 @@ fun SettingsScreen(
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
     onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    onVerboseLogEnabledChange: (Boolean) -> Unit,
     onExportSettings: () -> Unit,
     onImportSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -176,6 +177,17 @@ fun SettingsScreen(
                                 ),
                             startAction = {
                                 OEnhanceIcon(AppGlyph.HIDE_LAUNCHER_ICON)
+                            },
+                        )
+                    }
+                    item(key = "verbose_log") {
+                        SwitchPreference(
+                            checked = state.settings.verboseLogEnabled,
+                            onCheckedChange = onVerboseLogEnabledChange,
+                            title = I18n.get(Strings.UI_VERBOSE_LOG_TITLE),
+                            summary = I18n.get(Strings.UI_VERBOSE_LOG_SUMMARY),
+                            startAction = {
+                                OEnhanceIcon(AppGlyph.VERBOSE_LOG)
                             },
                         )
                     }

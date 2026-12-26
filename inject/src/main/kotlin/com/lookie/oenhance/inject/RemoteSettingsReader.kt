@@ -33,7 +33,7 @@ internal class RemoteSettingsReader(
         }
         if (!preferences.isAvailable) {
             cached = null
-            return EnhancementSettings()
+            return applyVerboseLogging(EnhancementSettings())
         }
         val wireVersion =
             preferences.getInt(
@@ -48,7 +48,7 @@ internal class RemoteSettingsReader(
                 )
             }
             cached = null
-            return EnhancementSettings()
+            return applyVerboseLogging(EnhancementSettings())
         }
         val revision =
             preferences.getLong(
@@ -66,7 +66,7 @@ internal class RemoteSettingsReader(
                         ) ||
                         now - entry.loadedAt < LEGACY_CACHE_TTL_MILLIS
                 )
-        }?.let { return it.settings }
+        }?.let { return applyVerboseLogging(it.settings) }
         val result =
             synchronized(lock) {
                 val current = cached
@@ -88,7 +88,7 @@ internal class RemoteSettingsReader(
                                     )
                             )
                 ) {
-                    return@synchronized current.settings
+                    return@synchronized applyVerboseLogging(current.settings)
                 }
                 val loaded =
                     SettingsCodec.decode(
@@ -108,7 +108,12 @@ internal class RemoteSettingsReader(
                     )
                 loaded
             }
-        return result
+        return applyVerboseLogging(result)
+    }
+
+    private fun applyVerboseLogging(settings: EnhancementSettings): EnhancementSettings {
+        OEnhanceLog.setVerboseLoggingEnabled(settings.verboseLogEnabled)
+        return settings
     }
 
     fun forceReloadFromService() {

@@ -777,6 +777,10 @@ private class FakeSettingsRepository : SettingsRepository {
         state.value = state.value.copy(hideModuleLauncherIconEnabled = enabled)
     }
 
+    override fun setVerboseLogEnabled(enabled: Boolean) {
+        state.value = state.value.copy(verboseLogEnabled = enabled)
+    }
+
     override fun setAppSelections(
         key: AppSelectionKey,
         selections: Set<AppSelection>,

@@ -72,6 +72,7 @@ const val KEY_ACCENT_COLOR = "accent_color"
 const val KEY_APP_LANGUAGE = "app_language"
 const val KEY_HIDE_MODULE_FROM_RECENTS_ENABLED = "hide_module_from_recents_enabled"
 const val KEY_HIDE_MODULE_LAUNCHER_ICON_ENABLED = "hide_module_launcher_icon_enabled"
+const val KEY_VERBOSE_LOG_ENABLED = "verbose_log_enabled"
 const val KEY_DARK_SPLASH_EXCLUDED_APPS = "dark_splash_excluded_apps"
 const val KEY_DARK_SPLASH_APPS = "dark_splash_apps"
 const val KEY_DARK_SPLASH_SELECTION_MODE = "dark_splash_selection_mode"
@@ -87,7 +88,7 @@ const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
 const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
     "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 40
+const val CURRENT_SCHEMA_VERSION = 41
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(

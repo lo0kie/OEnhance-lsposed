@@ -195,6 +195,10 @@ class DashboardUseCase(
         settingsRepository.setHideModuleLauncherIconEnabled(enabled)
     }
 
+    fun setVerboseLogEnabled(enabled: Boolean) {
+        settingsRepository.setVerboseLogEnabled(enabled)
+    }
+
     fun setAppSelections(
         key: AppSelectionKey,
         selections: Set<AppSelection>,

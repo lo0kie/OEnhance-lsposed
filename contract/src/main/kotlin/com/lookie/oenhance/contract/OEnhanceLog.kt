@@ -10,7 +10,14 @@ import java.util.logging.Logger
 
 object OEnhanceLog {
     const val TAG = "OEnhance"
-    const val VERBOSE_LOG = false
+
+    @PublishedApi
+    @Volatile
+    internal var verboseLoggingState: Boolean = false
+
+    fun setVerboseLoggingEnabled(enabled: Boolean) {
+        verboseLoggingState = enabled
+    }
 
     private const val BUFFER_MAX = 1200
     private const val STACK_MAX = 8000
@@ -28,12 +35,12 @@ object OEnhanceLog {
 
     @Suppress("NOTHING_TO_INLINE")
     inline fun d(message: String) {
-        if (VERBOSE_LOG) write(DEBUG, message, null)
+        if (verboseLoggingState) write(DEBUG, message, null)
     }
 
     @Suppress("NOTHING_TO_INLINE")
     inline fun d(message: () -> String) {
-        if (VERBOSE_LOG) write(DEBUG, message(), null)
+        if (verboseLoggingState) write(DEBUG, message(), null)
     }
 
     fun i(message: String) = write(INFO, message, null)

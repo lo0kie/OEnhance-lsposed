@@ -69,6 +69,8 @@ interface SettingsRepository {
 
     fun setHideModuleLauncherIconEnabled(enabled: Boolean)
 
+    fun setVerboseLogEnabled(enabled: Boolean)
+
     fun setAppSelections(
         key: AppSelectionKey,
         selections: Set<AppSelection>,

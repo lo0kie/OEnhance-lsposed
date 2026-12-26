@@ -238,6 +238,7 @@ data class EnhancementSettings(
     val language: AppLanguageMode = AppLanguageMode.SYSTEM,
     val hideModuleFromRecentsEnabled: Boolean = false,
     val hideModuleLauncherIconEnabled: Boolean = false,
+    val verboseLogEnabled: Boolean = false,
     val darkSplashSelectionMode: AppSelectionMode = AppSelectionMode.ALL_APPS,
     val allowAllAppsFloatingWindowSelectionMode: AppSelectionMode =
         AppSelectionMode.ALL_APPS,

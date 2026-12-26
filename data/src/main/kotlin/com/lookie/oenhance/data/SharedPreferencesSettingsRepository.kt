@@ -49,6 +49,7 @@ class SharedPreferencesSettingsRepository(
         )
 
     init {
+        OEnhanceLog.setVerboseLoggingEnabled(mutableSettings.value.verboseLogEnabled)
         publisher?.publish(mutableSettings.value)
         syncLauncherIconState(mutableSettings.value.hideModuleLauncherIconEnabled)
         OEnhanceLog.i("本地配置加载完成：schema=$CURRENT_SCHEMA_VERSION")
@@ -253,6 +254,12 @@ class SharedPreferencesSettingsRepository(
         }
     }
 
+    override fun setVerboseLogEnabled(enabled: Boolean) {
+        if (update { it.copy(verboseLogEnabled = enabled) }) {
+            OEnhanceLog.i("设置变更：verboseLogEnabled=$enabled")
+        }
+    }
+
     private fun syncLauncherIconState(hidden: Boolean) {
         runCatching {
             val state =
@@ -306,6 +313,7 @@ class SharedPreferencesSettingsRepository(
             settings.normalized().copy(revision = current.revision + 1)
         persist(imported)
         mutableSettings.value = imported
+        OEnhanceLog.setVerboseLoggingEnabled(imported.verboseLogEnabled)
         I18n.currentLanguage =
             when (imported.language) {
                 AppLanguageMode.SYSTEM -> systemAppLanguage()
@@ -324,6 +332,7 @@ class SharedPreferencesSettingsRepository(
             )
         persist(defaults)
         mutableSettings.value = defaults
+        OEnhanceLog.setVerboseLoggingEnabled(defaults.verboseLogEnabled)
         I18n.currentLanguage = systemAppLanguage()
         syncLauncherIconState(false)
         OEnhanceLog.i("设置已重置为默认值")
@@ -339,6 +348,7 @@ class SharedPreferencesSettingsRepository(
         val updated = candidate.copy(revision = current.revision + 1)
         persist(updated)
         mutableSettings.value = updated
+        OEnhanceLog.setVerboseLoggingEnabled(updated.verboseLogEnabled)
         publishCurrent()
         return true
     }

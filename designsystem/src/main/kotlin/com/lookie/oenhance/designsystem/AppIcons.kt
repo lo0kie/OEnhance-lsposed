@@ -112,6 +112,7 @@ enum class AppGlyph {
     SELECT_ALL,
     HIDE_FROM_RECENTS,
     HIDE_LAUNCHER_ICON,
+    VERBOSE_LOG,
     STATUS_BAR_ICON_SORT,
     HIDE_STATUS_BAR_CARRIER,
     HIDE_DESKTOP_TEXT,
@@ -205,6 +206,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.SELECT_ALL -> TablerIcons.Outline.SelectAll
         AppGlyph.HIDE_FROM_RECENTS -> TablerIcons.Outline.EyeOff
         AppGlyph.HIDE_LAUNCHER_ICON -> TablerIcons.Outline.AppsOff
+        AppGlyph.VERBOSE_LOG -> TablerIcons.Outline.Checklist
         AppGlyph.HIDE_STATUS_BAR_CARRIER -> TablerIcons.Outline.CellSignalOff
         AppGlyph.HIDE_DESKTOP_TEXT -> TablerIcons.Outline.TextColor
         AppGlyph.HIDE_BATTERY_CHARGING_ICON -> TablerIcons.Outline.BatteryOff

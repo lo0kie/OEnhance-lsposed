@@ -293,6 +293,12 @@ object SettingsCodec {
                 } else {
                     false
                 },
+            verboseLogEnabled =
+                if (storedVersion >= 41) {
+                    source.getBoolean(KEY_VERBOSE_LOG_ENABLED, false)
+                } else {
+                    false
+                },
             darkSplashExcludedApps =
                 if (storedVersion >= 26) {
                     source
@@ -467,6 +473,7 @@ object SettingsCodec {
                     normalized.hideModuleFromRecentsEnabled,
                 KEY_HIDE_MODULE_LAUNCHER_ICON_ENABLED to
                     normalized.hideModuleLauncherIconEnabled,
+                KEY_VERBOSE_LOG_ENABLED to normalized.verboseLogEnabled,
             )
         CorePatchOption.entries.forEach { option ->
             booleans[option.preferenceKey] =

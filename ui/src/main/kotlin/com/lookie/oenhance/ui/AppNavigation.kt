@@ -95,6 +95,7 @@ fun AppNavigation(
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
     onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    onVerboseLogEnabledChange: (Boolean) -> Unit,
     onAppSelectionsChange: (AppSelectionKey, Set<AppSelection>) -> Unit,
     onAppSelectionModeChange: (AppSelectionKey, AppSelectionMode) -> Unit,
     onReset: () -> Unit,
@@ -155,6 +156,7 @@ fun AppNavigation(
                     onHideModuleFromRecentsChange,
                 onHideModuleLauncherIconChange =
                     onHideModuleLauncherIconChange,
+                onVerboseLogEnabledChange = onVerboseLogEnabledChange,
                 onAppSelectionsChange = onAppSelectionsChange,
                 onAppSelectionModeChange = onAppSelectionModeChange,
                 onReset = onReset,
@@ -207,6 +209,7 @@ fun AppNavigation(
                             current.onHideModuleFromRecentsChange,
                         onHideModuleLauncherIconChange =
                             current.onHideModuleLauncherIconChange,
+                        onVerboseLogEnabledChange = current.onVerboseLogEnabledChange,
                         onReset = current.onReset,
                         onRestartScopeApps = current.onRestartScopeApps,
                         onExportLogs = current.onExportLogs,
@@ -485,6 +488,7 @@ private data class AppRootParameters(
     val onLanguageChange: (AppLanguageMode) -> Unit,
     val onHideModuleFromRecentsChange: (Boolean) -> Unit,
     val onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    val onVerboseLogEnabledChange: (Boolean) -> Unit,
     val onAppSelectionsChange: (AppSelectionKey, Set<AppSelection>) -> Unit,
     val onAppSelectionModeChange: (AppSelectionKey, AppSelectionMode) -> Unit,
     val onReset: () -> Unit,
@@ -521,6 +525,7 @@ private fun AppRootShell(
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
     onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    onVerboseLogEnabledChange: (Boolean) -> Unit,
     onAppSelectionsChange: (AppSelectionKey, Set<AppSelection>) -> Unit,
     onAppSelectionModeChange: (AppSelectionKey, AppSelectionMode) -> Unit,
     onReset: () -> Unit,
@@ -921,6 +926,7 @@ private fun AppRootShell(
                                         onHideModuleFromRecentsChange,
                                     onHideModuleLauncherIconChange =
                                         onHideModuleLauncherIconChange,
+                                    onVerboseLogEnabledChange = onVerboseLogEnabledChange,
                                     onExportSettings = onExportSettings,
                                     onImportSettings = onImportSettings,
                                 )
