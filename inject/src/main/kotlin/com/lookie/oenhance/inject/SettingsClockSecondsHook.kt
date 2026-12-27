@@ -55,7 +55,7 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
                     if (index != null) persistentIndex = index
                     OEnhanceLog.d { "已追加持续显示秒选项" }
                 }
-                .onFailure { OEnhanceLog.w("追加「${clockSecondsKeepTitle(hostApplication)}」失败", it) }
+                .onFailure { OEnhanceLog.w("追加「${clockSecondsKeepTitle()}」失败", it) }
             result
         }
 
@@ -112,7 +112,7 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
                                     HostReflection.invoke(
                                         preference,
                                         setAssignment,
-                                        clockSecondsKeepTitle(hostApplication),
+                                        clockSecondsKeepTitle(),
                                     )
                                 }
                                 val updateParent =
@@ -125,14 +125,14 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
                             }
                             .onFailure {
                                 OEnhanceLog.w(
-                                    "更新「${clockSecondsKeepTitle(hostApplication)}」菜单显示失败，模式已写入",
+                                    "更新「${clockSecondsKeepTitle()}」菜单显示失败，模式已写入",
                                     it,
                                 )
                             }
                         true
                     }
                     .onFailure {
-                        OEnhanceLog.e("写入「${clockSecondsKeepTitle(hostApplication)}」失败，回退原生逻辑", it)
+                        OEnhanceLog.e("写入「${clockSecondsKeepTitle()}」失败，回退原生逻辑", it)
                     }
                     .getOrDefault(false)
             if (handled) true else param.callOriginal()
@@ -158,7 +158,7 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
             OEnhanceLog.w("设置时间菜单为空，无法追加持续显示秒")
             return null
         }
-        val title = clockSecondsKeepTitle(hostApplication)
+        val title = clockSecondsKeepTitle()
         val existingIndex =
             items.indexOfFirst { item ->
                 item != null &&
@@ -209,8 +209,9 @@ internal class SettingsClockSecondsHook : OEnhanceHooker() {
         return null
     }
 
-    private fun clockSecondsKeepTitle(context: Context?): String =
-        context?.getString(R.string.settings_clock_seconds_keep_title) ?: "时分秒 (保持)"
+    private fun clockSecondsKeepTitle(): String =
+        runCatching { module.resources.getString(R.string.settings_clock_seconds_keep_title) }
+            .getOrElse { "时分秒 (保持)" }
 
     private fun applyPersistentMode(context: Context) {
         val resolver = context.contentResolver
