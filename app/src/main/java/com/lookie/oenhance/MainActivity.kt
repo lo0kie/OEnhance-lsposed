@@ -227,7 +227,10 @@ class MainActivity : ComponentActivity() {
                     onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
                     onHideCarrierSurfacesChange =
                         container.dashboardUseCase::setHideCarrierSurfaces,
+                    onHideDesktopTextTargetsChange =
                         container.dashboardUseCase::setHideDesktopTextTargets,
+                    onRemoveCountdownTargetsChange =
+                        container.dashboardUseCase::setRemoveCountdownTargets,
                     onStatusBarIconOrderChange =
                         container.dashboardUseCase::setStatusBarIconOrder,
                     onStatusBarIconOnlyVisibleChange =

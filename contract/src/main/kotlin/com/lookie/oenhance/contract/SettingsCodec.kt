@@ -116,6 +116,18 @@ object SettingsCodec {
                 } else {
                     false
                 },
+            removeCountdownEnabled =
+                storedVersion >= 42 &&
+                    source.getBoolean(KEY_REMOVE_COUNTDOWN_ENABLED, false),
+            removeCountdownGalleryRecycleDeleteEnabled =
+                if (storedVersion >= 42) {
+                    source.getBoolean(
+                        KEY_REMOVE_COUNTDOWN_GALLERY_RECYCLE_DELETE_ENABLED,
+                        false,
+                    )
+                } else {
+                    false
+                },
             hideDesktopTextEnabled =
                 storedVersion >= 38 &&
                     source.getBoolean(KEY_HIDE_DESKTOP_TEXT_ENABLED, false),
@@ -415,6 +427,10 @@ object SettingsCodec {
                     normalized.hideCarrierControlCenterEnabled,
                 KEY_HIDE_CARRIER_LOCKSCREEN_ENABLED to
                     normalized.hideCarrierLockscreenEnabled,
+                KEY_REMOVE_COUNTDOWN_ENABLED to
+                    normalized.removeCountdownEnabled,
+                KEY_REMOVE_COUNTDOWN_GALLERY_RECYCLE_DELETE_ENABLED to
+                    normalized.removeCountdownGalleryRecycleDeleteEnabled,
                 KEY_HIDE_DESKTOP_TEXT_ENABLED to
                     normalized.hideDesktopTextEnabled,
                 KEY_HIDE_DESKTOP_TEXT_APP_ENABLED to

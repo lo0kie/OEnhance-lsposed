@@ -1,6 +1,7 @@
 package com.lookie.oenhance.inject
 
 import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.GALLERY_PACKAGE
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
@@ -301,6 +302,12 @@ internal object HookRegistry {
                 adapter = "xiaobu-font-weight-${xiaobuProfile.adapterId}",
                 compatibility = xiaobuProfile.compatibility,
             ) { XiaobuFontWeightHook(xiaobuProfile) }
+        registrations +=
+            app(
+                packageName = GALLERY_PACKAGE,
+                feature = "remove_countdown",
+                adapter = "gallery-remove-countdown-api33",
+            ) { GalleryRemoveCountdownHook() }
         CaptureProfiles.select(profile)?.let { capture ->
             registrations +=
                 HookRegistration(

@@ -38,6 +38,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.CellSignalOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
 import io.github.lyxnx.compose.ui.tablericons.outline.Home
+import io.github.lyxnx.compose.ui.tablericons.outline.HourglassOff
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutColumns
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutBoardSplit
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutGrid
@@ -93,6 +94,7 @@ enum class AppGlyph {
     NETWORK_SPEED,
     FORCE_DARK,
     HEARING_SAFETY_OFF,
+    COUNTDOWN_OFF,
     THREE_FINGER_MEMORY,
     APP_CLONE_LIMIT,
     FLUID_CLOUD_AUTO_HIDE,
@@ -187,6 +189,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.NETWORK_SPEED -> TablerIcons.Outline.Gauge
         AppGlyph.FORCE_DARK -> TablerIcons.Outline.Moon
         AppGlyph.HEARING_SAFETY_OFF -> TablerIcons.Outline.EarOff
+        AppGlyph.COUNTDOWN_OFF -> TablerIcons.Outline.HourglassOff
         AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
         AppGlyph.APP_CLONE_LIMIT -> TablerIcons.Outline.CopyPlus
         AppGlyph.FLUID_CLOUD_AUTO_HIDE -> TablerIcons.Outline.EyeOff

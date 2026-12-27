@@ -88,6 +88,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.LAUNCHER),
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER to
                     setOf(LsposedScope.SYSTEM_FRAMEWORK, LsposedScope.SYSTEM_UI),
+                EnhancementFeature.REMOVE_COUNTDOWN to
+                    setOf(LsposedScope.GALLERY),
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to
                     setOf(LsposedScope.SUBSYSTEM, LsposedScope.NETWORK_SERVICE),
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to

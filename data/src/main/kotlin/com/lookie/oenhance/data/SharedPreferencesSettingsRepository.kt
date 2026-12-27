@@ -17,6 +17,7 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.HideDesktopTextTarget
 import com.lookie.oenhance.contract.I18n
+import com.lookie.oenhance.contract.RemoveCountdownTarget
 import com.lookie.oenhance.contract.MODULE_PACKAGE
 import com.lookie.oenhance.contract.KEY_SCHEMA_VERSION
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -87,6 +88,16 @@ class SharedPreferencesSettingsRepository(
     override fun setCorePatchOption(option: CorePatchOption, enabled: Boolean) {
         if (update { it.withCorePatchOption(option, enabled) }) {
             OEnhanceLog.i("Core Patch 设置变更：option=$option, enabled=$enabled")
+        }
+    }
+
+    override fun setRemoveCountdownTargets(targets: Set<RemoveCountdownTarget>) {
+        if (update { it.withRemoveCountdownTargets(targets) }) {
+            OEnhanceLog.i(
+                "移除倒计时项变更：" +
+                    targets.sortedBy(RemoveCountdownTarget::ordinal)
+                        .joinToString(separator = ",") { target -> target.name },
+            )
         }
     }
 

@@ -14,6 +14,7 @@ import com.highcapable.yukihookapi.hook.xposed.YukiHookXposedModule
 import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
 import com.highcapable.yukihookapi.hook.xposed.reload.lifecycle.registerModuleLifecycle
 import com.lookie.oenhance.contract.EnhancementFeature
+import com.lookie.oenhance.contract.GALLERY_PACKAGE
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.LogResponse
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -52,6 +53,7 @@ import java.util.concurrent.atomic.AtomicBoolean
         OPLUS_APP_PLATFORM_PACKAGE,
         OPLUS_SCREEN_RECORDER_PACKAGE,
         XIAOBU_KEYBOARD_PACKAGE,
+        GALLERY_PACKAGE,
     ],
     staticScope = true,
     hotReload = YukiHookLibXposedEntry.HotReload.NONE,

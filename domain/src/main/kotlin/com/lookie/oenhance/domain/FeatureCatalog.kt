@@ -132,6 +132,12 @@ class FeatureCatalog {
                     ),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_COUNTDOWN,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.GALLERY),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,

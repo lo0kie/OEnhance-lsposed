@@ -28,6 +28,7 @@ object ScopeRestartContract {
             OPLUS_APP_PLATFORM_PACKAGE,
             OPLUS_SCREEN_RECORDER_PACKAGE,
             XIAOBU_KEYBOARD_PACKAGE,
+            GALLERY_PACKAGE,
         )
 
     val RESTARTABLE_SCOPE_PACKAGES: List<String> =

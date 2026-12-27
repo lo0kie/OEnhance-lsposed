@@ -18,6 +18,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(hideStatusBarCarrierEnabled = true),
                 EnhancementFeature.HIDE_DESKTOP_TEXT to
                     EnhancementSettings(hideDesktopTextEnabled = true),
+                EnhancementFeature.REMOVE_COUNTDOWN to
+                    EnhancementSettings(removeCountdownEnabled = true),
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON to
                     EnhancementSettings(hideBatteryChargingIconEnabled = true),
                 EnhancementFeature.SKIP_INSTALLER_SCAN to
@@ -87,6 +89,28 @@ class EnhancementSettingsTest {
         )
         assertFalse(
             settings.isHideCarrierSurfaceEnabled(HideCarrierSurface.LOCKSCREEN),
+        )
+    }
+
+    @Test
+    fun `remove countdown targets enable feature only when selected`() {
+        val empty = EnhancementSettings().withRemoveCountdownTargets(emptySet())
+        assertFalse(empty.removeCountdownEnabled)
+        assertFalse(
+            empty.isRemoveCountdownTargetEnabled(
+                RemoveCountdownTarget.GALLERY_RECYCLE_DELETE,
+            ),
+        )
+
+        val gallery =
+            EnhancementSettings().withRemoveCountdownTargets(
+                setOf(RemoveCountdownTarget.GALLERY_RECYCLE_DELETE),
+            )
+        assertTrue(gallery.removeCountdownEnabled)
+        assertTrue(
+            gallery.isRemoveCountdownTargetEnabled(
+                RemoveCountdownTarget.GALLERY_RECYCLE_DELETE,
+            ),
         )
     }
 

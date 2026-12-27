@@ -14,6 +14,7 @@ import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.HideDesktopTextTarget
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
+import com.lookie.oenhance.contract.RemoveCountdownTarget
 import com.lookie.oenhance.contract.PlatformInfo
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.contract.XiaobuFontWeightMode
@@ -65,6 +66,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
                 EnhancementFeature.FLUID_CLOUD_AUTO_HIDE,
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
+                EnhancementFeature.REMOVE_COUNTDOWN,
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
                 EnhancementFeature.REMOVE_APP_CLONE_LIMIT,
@@ -287,6 +289,28 @@ class DashboardUseCaseTest {
             useCase.current().settings
                 .isHideDesktopTextTargetEnabled(HideDesktopTextTarget.WIDGET),
         )
+    }
+
+    @Test
+    fun `remove countdown targets are applied in one settings mutation`() {
+        val useCase =
+            DashboardUseCase(
+                repository,
+                PlatformInspector { platform },
+                allScopes,
+            )
+
+        useCase.setRemoveCountdownTargets(
+            setOf(RemoveCountdownTarget.GALLERY_RECYCLE_DELETE),
+        )
+
+        assertTrue(
+            useCase.current().settings
+                .isRemoveCountdownTargetEnabled(
+                    RemoveCountdownTarget.GALLERY_RECYCLE_DELETE,
+                ),
+        )
+        assertTrue(useCase.current().settings.removeCountdownEnabled)
     }
 
     @Test
@@ -655,6 +679,10 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override fun setHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>) {
         state.value = state.value.withHideDesktopTextTargets(hidden)
+    }
+
+    override fun setRemoveCountdownTargets(targets: Set<RemoveCountdownTarget>) {
+        state.value = state.value.withRemoveCountdownTargets(targets)
     }
 
     override fun setCorePatchOption(option: CorePatchOption, enabled: Boolean) {

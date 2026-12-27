@@ -5,6 +5,7 @@ enum class EnhancementFeature {
     STATUS_BAR_ICON_SORT,
     HIDE_STATUS_BAR_CARRIER,
     HIDE_DESKTOP_TEXT,
+    REMOVE_COUNTDOWN,
     HIDE_BATTERY_CHARGING_ICON,
     SKIP_INSTALLER_SCAN,
     REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
@@ -108,6 +109,7 @@ enum class LsposedScope(
     APP_PLATFORM(OPLUS_APP_PLATFORM_PACKAGE),
     SCREEN_RECORDER(OPLUS_SCREEN_RECORDER_PACKAGE),
     XIAOBU_KEYBOARD(XIAOBU_KEYBOARD_PACKAGE),
+    GALLERY(GALLERY_PACKAGE),
 }
 
 enum class ThemeMode {
@@ -147,6 +149,10 @@ enum class HideDesktopTextTarget {
     FOLDER,
     FOLDER_APP,
     WIDGET,
+}
+
+enum class RemoveCountdownTarget {
+    GALLERY_RECYCLE_DELETE,
 }
 
 enum class AppSelectionKey(
@@ -197,6 +203,8 @@ data class EnhancementSettings(
     val hideCarrierNotificationCenterEnabled: Boolean = false,
     val hideCarrierControlCenterEnabled: Boolean = false,
     val hideCarrierLockscreenEnabled: Boolean = false,
+    val removeCountdownEnabled: Boolean = false,
+    val removeCountdownGalleryRecycleDeleteEnabled: Boolean = false,
     val hideDesktopTextEnabled: Boolean = false,
     val hideDesktopTextAppEnabled: Boolean = false,
     val hideDesktopTextFolderEnabled: Boolean = false,
@@ -347,6 +355,7 @@ data class EnhancementSettings(
             EnhancementFeature.STATUS_BAR_ICON_SORT -> statusBarIconSortEnabled
             EnhancementFeature.HIDE_STATUS_BAR_CARRIER -> hideStatusBarCarrierEnabled
             EnhancementFeature.HIDE_DESKTOP_TEXT -> hideDesktopTextEnabled
+            EnhancementFeature.REMOVE_COUNTDOWN -> removeCountdownEnabled
             EnhancementFeature.HIDE_BATTERY_CHARGING_ICON -> hideBatteryChargingIconEnabled
             EnhancementFeature.SKIP_INSTALLER_SCAN -> skipInstallerScanEnabled
             EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
@@ -426,6 +435,21 @@ data class EnhancementSettings(
             HideDesktopTextTarget.WIDGET -> hideDesktopTextWidgetEnabled
         }
 
+    fun withRemoveCountdownTargets(
+        targets: Set<RemoveCountdownTarget>,
+    ): EnhancementSettings =
+        copy(
+            removeCountdownEnabled = targets.isNotEmpty(),
+            removeCountdownGalleryRecycleDeleteEnabled =
+                RemoveCountdownTarget.GALLERY_RECYCLE_DELETE in targets,
+        )
+
+    fun isRemoveCountdownTargetEnabled(target: RemoveCountdownTarget): Boolean =
+        when (target) {
+            RemoveCountdownTarget.GALLERY_RECYCLE_DELETE ->
+                removeCountdownGalleryRecycleDeleteEnabled
+        }
+
     fun withHideDesktopTextTarget(
         target: HideDesktopTextTarget,
         hidden: Boolean,
@@ -463,6 +487,8 @@ data class EnhancementSettings(
                 copy(hideStatusBarCarrierEnabled = enabled)
             EnhancementFeature.HIDE_DESKTOP_TEXT ->
                 copy(hideDesktopTextEnabled = enabled)
+            EnhancementFeature.REMOVE_COUNTDOWN ->
+                copy(removeCountdownEnabled = enabled)
             EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->
                 copy(hideBatteryChargingIconEnabled = enabled)
             EnhancementFeature.SKIP_INSTALLER_SCAN ->

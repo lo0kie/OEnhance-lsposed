@@ -362,5 +362,6 @@ private fun LsposedScope.label(): String =
             LsposedScope.APP_PLATFORM -> Strings.SCOPE_APP_PLATFORM
             LsposedScope.SCREEN_RECORDER -> Strings.SCOPE_SCREEN_RECORDER
             LsposedScope.XIAOBU_KEYBOARD -> Strings.SCOPE_XIAOBU_KEYBOARD
+            LsposedScope.GALLERY -> Strings.SCOPE_GALLERY
         },
     )

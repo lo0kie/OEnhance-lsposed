@@ -20,6 +20,7 @@ class ScopeRestartContractTest {
                 "com.oplus.appplatform",
                 "com.oplus.screenrecorder",
                 "com.oplus.keyboard",
+                "com.coloros.gallery3d",
                 "system",
             ),
             ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES,

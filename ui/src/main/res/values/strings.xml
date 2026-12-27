@@ -65,6 +65,8 @@
     <string name="feature_recent_app_icon_details_title">长按最近任务应用图标查看详情</string>
     <string name="feature_remove_app_clone_limit_summary">最多可创建 10 个分身</string>
     <string name="feature_remove_app_clone_limit_title">解除应用分身上限</string>
+    <string name="feature_remove_countdown_summary">移除系统应用中的各种倒计时</string>
+    <string name="feature_remove_countdown_title">移除倒计时</string>
     <string name="feature_remove_hearing_safety_reminder_summary">屏蔽高音量提醒与自动降音</string>
     <string name="feature_remove_hearing_safety_reminder_title">移除听力安全提醒弹窗</string>
     <string name="feature_remove_installer_downgrade_restriction_summary">仅跳过安装器拦截，能否安装由系统决定</string>
@@ -99,7 +101,11 @@
     <string name="host_status_bar_clock_seconds_keep">时分秒 (保持)</string>
     <string name="network_speed_interval_row_summary">当前设置：{ms} 毫秒</string>
     <string name="network_speed_interval_value">{ms} 毫秒</string>
+    <string name="remove_countdown_dialog_title">选择要移除的倒计时</string>
+    <string name="remove_countdown_selection_summary">已选 {count} 项</string>
+    <string name="remove_countdown_target_gallery_recycle_delete">相册 - 最近删除 - 彻底删除</string>
     <string name="scope_app_platform">应用平台服务</string>
+    <string name="scope_gallery">相册</string>
     <string name="scope_launcher">桌面与最近任务</string>
     <string name="scope_network_service">网络服务</string>
     <string name="scope_package_installer">软件包安装程序</string>

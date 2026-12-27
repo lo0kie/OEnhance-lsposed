@@ -17,6 +17,9 @@ const val KEY_HIDE_CARRIER_CONTROL_CENTER_ENABLED =
     "hide_carrier_control_center_enabled"
 const val KEY_HIDE_CARRIER_LOCKSCREEN_ENABLED =
     "hide_carrier_lockscreen_enabled"
+const val KEY_REMOVE_COUNTDOWN_ENABLED = "remove_countdown_enabled"
+const val KEY_REMOVE_COUNTDOWN_GALLERY_RECYCLE_DELETE_ENABLED =
+    "remove_countdown_gallery_recycle_delete_enabled"
 const val KEY_HIDE_DESKTOP_TEXT_ENABLED = "hide_desktop_text_enabled"
 const val KEY_HIDE_DESKTOP_TEXT_APP_ENABLED = "hide_desktop_text_app_enabled"
 const val KEY_HIDE_DESKTOP_TEXT_FOLDER_ENABLED = "hide_desktop_text_folder_enabled"
@@ -88,7 +91,7 @@ const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
 const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
     "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 41
+const val CURRENT_SCHEMA_VERSION = 42
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(
@@ -204,6 +207,7 @@ const val OPLUS_SCREENSHOT_PACKAGE = "com.oplus.screenshot"
 const val OPLUS_APP_PLATFORM_PACKAGE = "com.oplus.appplatform"
 const val OPLUS_SCREEN_RECORDER_PACKAGE = "com.oplus.screenrecorder"
 const val XIAOBU_KEYBOARD_PACKAGE = "com.oplus.keyboard"
+const val GALLERY_PACKAGE = "com.coloros.gallery3d"
 const val SYSTEM_FRAMEWORK_SCOPE = "system"
 const val SYSTEM_FRAMEWORK_PACKAGE = "android"
 const val SETTINGS_UPDATED_ACTION = "com.lookie.oenhance.action.SETTINGS_UPDATED"
