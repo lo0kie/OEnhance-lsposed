@@ -260,6 +260,14 @@ Hook 行为：
 - Hook 行为：功能启用且原值在 1..9 时让两处 `getMaxCloneUserNum()` 都返回 10；应用分身 userId 的合法范围只有 990..999（10 个），10 是可达的最大值。原值 <= 0 或已 >= 10 时返回原值，避免破坏无限制语义
 - 恢复：功能关闭时每次调用都回到 `param.callOriginal()` 的原值，无需保存状态
 
+## 移除倒计时（相册 - 最近删除 - 彻底删除）
+
+- 宿主进程：相册（`com.coloros.gallery3d`，`17.31.17`）
+- 弹窗入口：`com.oplus.gallery.business_lib.helper.BottomMenuHelper#q0(String, CharSequence, String, boolean, Function1, int, Function1)`
+- 原生逻辑：当第 4 个参数为 `true` 时，构建「彻底删除」确认弹窗（`COUIAlertDialog_BottomWarning`）并把确认按钮设为不可点击，创建 `com.oplus.aiunit.vision.hw8` 这个 `CountDownTimer` 做 3 秒倒计时；该分支仅在 ColorOS 版本阈值满足且操作为 `action_delete_all` 时出现
+- Hook 行为：功能生效且目标项勾选时，在 `q0` 进入时把第 4 个参数改写为 `false`，复用同类中已有的非倒计时确认弹窗分支 `r0`；弹窗标题、提示文案、确认/取消回调保持一致，确认按钮立即可点击且不再显示 `彻底删除 (3)` 文案
+- 未找到 `BottomMenuHelper` 或确认弹窗方法时保持原生倒计时并记录日志；关闭功能或取消勾选后 Hook 会被移除，恢复原生 3 秒倒计时
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。
