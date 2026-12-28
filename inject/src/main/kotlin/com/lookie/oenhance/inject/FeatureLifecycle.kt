@@ -225,6 +225,15 @@ internal object FeatureRuntimeMonitor {
         }
     }
 
+    fun requestRefresh() {
+        val current = executor ?: return
+        try {
+            current.execute { dispatch() }
+        } catch (_: Throwable) {
+            // Executor may be shutting down during module disposal.
+        }
+    }
+
     fun disposeAll() {
         synchronized(lock) {
             running = false
@@ -248,15 +257,15 @@ internal object FeatureRuntimeMonitor {
                 }.also { scheduler ->
                     scheduler.scheduleWithFixedDelay(
                         ::dispatch,
-                        RECONCILE_INTERVAL_MILLIS,
-                        RECONCILE_INTERVAL_MILLIS,
+                        RECONCILE_FALLBACK_INTERVAL_MILLIS,
+                        RECONCILE_FALLBACK_INTERVAL_MILLIS,
                         TimeUnit.MILLISECONDS,
                     )
                 }
         }
     }
 
-    private const val RECONCILE_INTERVAL_MILLIS = 1_000L
+    private const val RECONCILE_FALLBACK_INTERVAL_MILLIS = 60_000L
 }
 
 internal object FeatureLifecycleRegistry {

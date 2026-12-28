@@ -112,6 +112,7 @@ object YukiHookEntry : YukiHookXposedModule {
             OEnhanceLog.i("宿主档案：${profile.summary()}")
             SettingsRefreshBridge.register(hostSystemContext) {
                 ProcessSettings.reloadFromService()
+                FeatureRuntimeMonitor.requestRefresh()
             }
             val plan = HookRegistry.plan(profile)
             fun install(
