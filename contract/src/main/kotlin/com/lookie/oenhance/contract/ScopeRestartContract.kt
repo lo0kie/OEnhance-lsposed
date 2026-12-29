@@ -17,19 +17,9 @@ object ScopeRestartContract {
         )
 
     val APP_SCOPE_PACKAGES: List<String> =
-        listOf(
-            SYSTEM_UI_PACKAGE,
-            LAUNCHER_PACKAGE,
-            SETTINGS_PACKAGE,
-            PACKAGE_INSTALLER_PACKAGE,
-            SUBSYSTEM_PACKAGE,
-            NETWORK_SERVICE_PACKAGE,
-            OPLUS_SCREENSHOT_PACKAGE,
-            OPLUS_APP_PLATFORM_PACKAGE,
-            OPLUS_SCREEN_RECORDER_PACKAGE,
-            XIAOBU_KEYBOARD_PACKAGE,
-            GALLERY_PACKAGE,
-        )
+        LsposedScope.entries
+            .filter { scope -> scope != LsposedScope.SYSTEM_FRAMEWORK }
+            .map { scope -> scope.identifier }
 
     val RESTARTABLE_SCOPE_PACKAGES: List<String> =
         APP_SCOPE_PACKAGES.filterNot { packageName -> packageName in PROTECTED_PACKAGES } +
@@ -37,6 +27,9 @@ object ScopeRestartContract {
 
     fun isRestartable(packageName: String): Boolean =
         packageName in RESTARTABLE_SCOPE_PACKAGES
+
+    fun processNamesFor(packageName: String): List<String> =
+        listOf(packageName) + PROCESS_ALIASES[packageName].orEmpty()
 
     fun normalizeRestartPackages(packageNames: Collection<String>): List<String> =
         packageNames
@@ -56,4 +49,10 @@ object ScopeRestartContract {
             }
             .distinct()
             .toList()
+
+    private val PROCESS_ALIASES: Map<String, List<String>> =
+        mapOf(
+            // Tethering APK 没有独立进程，实际与 NetworkStack 共用该进程。
+            TETHERING_PACKAGE to listOf("com.android.networkstack.process"),
+        )
 }

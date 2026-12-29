@@ -478,7 +478,12 @@ internal class SystemServerScopeRestartHook : OEnhanceHooker() {
                         .substringBefore('\u0000')
                 }
                 .getOrNull() ?: return null
-        if (commandLine != packageName && !commandLine.startsWith("$packageName:")) {
+        val processNames = ScopeRestartContract.processNamesFor(packageName)
+        if (
+            processNames.none { name ->
+                commandLine == name || commandLine.startsWith("$name:")
+            }
+        ) {
             return null
         }
         val uid = uidOf(pid) ?: return null

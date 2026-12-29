@@ -21,9 +21,20 @@ class ScopeRestartContractTest {
                 "com.oplus.screenrecorder",
                 "com.oplus.keyboard",
                 "com.coloros.gallery3d",
+                "com.android.networkstack.tethering",
                 "system",
             ),
             ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES,
+        )
+    }
+
+    @Test
+    fun `application restart scopes are derived from declared lsposed scopes`() {
+        assertEquals(
+            LsposedScope.entries
+                .filter { scope -> scope != LsposedScope.SYSTEM_FRAMEWORK }
+                .map { scope -> scope.identifier },
+            ScopeRestartContract.APP_SCOPE_PACKAGES,
         )
     }
 
@@ -71,7 +82,23 @@ class ScopeRestartContractTest {
         assertFalse(ScopeRestartContract.isRestartable("com.android.settings.intelligence"))
         assertFalse(ScopeRestartContract.isRestartable("com.android.systemui.plugin"))
         assertFalse(ScopeRestartContract.isRestartable("com.oplus.nas.extra"))
+        assertFalse(ScopeRestartContract.isRestartable("com.android.networkstack"))
         assertFalse(ScopeRestartContract.isRestartable(" com.android.settings"))
+    }
+
+    @Test
+    fun `tethering restart also tracks the shared networkstack process`() {
+        assertEquals(
+            listOf(
+                TETHERING_PACKAGE,
+                "com.android.networkstack.process",
+            ),
+            ScopeRestartContract.processNamesFor(TETHERING_PACKAGE),
+        )
+        assertEquals(
+            listOf(SYSTEM_UI_PACKAGE),
+            ScopeRestartContract.processNamesFor(SYSTEM_UI_PACKAGE),
+        )
     }
 
     @Test
