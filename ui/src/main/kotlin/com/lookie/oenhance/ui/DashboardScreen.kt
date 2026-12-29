@@ -1111,6 +1111,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.VPN_WARNING_OFF,
             )
 
+        EnhancementFeature.VPN_TETHERING ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_VPN_TETHERING_TITLE),
+                summary = I18n.get(Strings.FEATURE_VPN_TETHERING_SUMMARY),
+                glyph = AppGlyph.VPN_TETHERING,
+            )
+
         EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
             FeaturePresentation(
                 title =

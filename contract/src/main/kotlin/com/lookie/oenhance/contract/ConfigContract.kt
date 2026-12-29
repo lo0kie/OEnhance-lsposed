@@ -46,6 +46,7 @@ const val FLUID_CLOUD_AUTO_HIDE_SECONDS_DEFAULT = 5
 const val KEY_REMOVE_HEARING_SAFETY_REMINDER_ENABLED =
     "remove_hearing_safety_reminder_enabled"
 const val KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED = "remove_vpn_network_warning_enabled"
+const val KEY_VPN_TETHERING_ENABLED = "vpn_tethering_enabled"
 const val KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED =
     "disable_three_finger_ai_memory_enabled"
 const val KEY_REMOVE_APP_CLONE_LIMIT_ENABLED = "remove_app_clone_limit_enabled"
@@ -91,7 +92,7 @@ const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
 const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
     "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 42
+const val CURRENT_SCHEMA_VERSION = 43
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(
@@ -203,6 +204,7 @@ const val SETTINGS_PACKAGE = "com.android.settings"
 const val PACKAGE_INSTALLER_PACKAGE = "com.android.packageinstaller"
 const val SUBSYSTEM_PACKAGE = "com.oplus.subsys"
 const val NETWORK_SERVICE_PACKAGE = "com.oplus.nas"
+const val TETHERING_PACKAGE = "com.android.networkstack.tethering"
 const val OPLUS_SCREENSHOT_PACKAGE = "com.oplus.screenshot"
 const val OPLUS_APP_PLATFORM_PACKAGE = "com.oplus.appplatform"
 const val OPLUS_SCREEN_RECORDER_PACKAGE = "com.oplus.screenrecorder"

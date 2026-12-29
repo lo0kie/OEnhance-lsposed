@@ -92,6 +92,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.GALLERY),
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to
                     setOf(LsposedScope.SUBSYSTEM, LsposedScope.NETWORK_SERVICE),
+                EnhancementFeature.VPN_TETHERING to
+                    setOf(LsposedScope.TETHERING),
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to
                     setOf(LsposedScope.SYSTEM_FRAMEWORK),
                 EnhancementFeature.REMOVE_APP_CLONE_LIMIT to

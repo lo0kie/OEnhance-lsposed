@@ -36,6 +36,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(removeHearingSafetyReminderEnabled = true),
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to
                     EnhancementSettings(removeVpnNetworkWarningEnabled = true),
+                EnhancementFeature.VPN_TETHERING to
+                    EnhancementSettings(vpnTetheringEnabled = true),
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY to
                     EnhancementSettings(disableThreeFingerAiMemoryEnabled = true),
                 EnhancementFeature.REMOVE_APP_CLONE_LIMIT to
@@ -326,6 +328,13 @@ class EnhancementSettingsTest {
         val settings = EnhancementSettings(removeVpnNetworkWarningEnabled = true)
 
         assertTrue(settings.isFeatureEnabled(EnhancementFeature.REMOVE_VPN_NETWORK_WARNING))
+    }
+
+    @Test
+    fun `vpn tethering switch is enabled by its flag`() {
+        val settings = EnhancementSettings(vpnTetheringEnabled = true)
+
+        assertTrue(settings.isFeatureEnabled(EnhancementFeature.VPN_TETHERING))
     }
 
     @Test

@@ -19,5 +19,6 @@ internal fun LsposedScope.scopeDisplayName(): String =
             LsposedScope.SCREEN_RECORDER -> Strings.SCOPE_SCREEN_RECORDER
             LsposedScope.XIAOBU_KEYBOARD -> Strings.SCOPE_XIAOBU_KEYBOARD
             LsposedScope.GALLERY -> Strings.SCOPE_GALLERY
+            LsposedScope.TETHERING -> Strings.SCOPE_TETHERING
         },
     )

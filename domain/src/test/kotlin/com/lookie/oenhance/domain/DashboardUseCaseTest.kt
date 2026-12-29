@@ -68,6 +68,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
                 EnhancementFeature.REMOVE_COUNTDOWN,
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
+                EnhancementFeature.VPN_TETHERING,
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
                 EnhancementFeature.REMOVE_APP_CLONE_LIMIT,
                 EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
@@ -140,6 +141,8 @@ class DashboardUseCaseTest {
             )
         val removeVpnWarning =
             requireNotNull(definitions[EnhancementFeature.REMOVE_VPN_NETWORK_WARNING])
+        val vpnTethering =
+            requireNotNull(definitions[EnhancementFeature.VPN_TETHERING])
         val disableThreeFingerAiMemory =
             requireNotNull(definitions[EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY])
         val allowAllAppsFloatingWindow =
@@ -169,6 +172,7 @@ class DashboardUseCaseTest {
         assertEquals(FeatureAvailability.READY, networkSpeedRefresh.availability)
         assertEquals(FeatureAvailability.READY, removeHearingSafetyReminder.availability)
         assertEquals(FeatureAvailability.READY, removeVpnWarning.availability)
+        assertEquals(FeatureAvailability.READY, vpnTethering.availability)
         assertEquals(FeatureAvailability.READY, disableThreeFingerAiMemory.availability)
         assertEquals(FeatureAvailability.READY, allowAllAppsFloatingWindow.availability)
         assertEquals(FeatureAvailability.READY, allowAllAppsSplitScreen.availability)
@@ -635,6 +639,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
                     state.value.copy(removeVpnNetworkWarningEnabled = enabled)
+
+                EnhancementFeature.VPN_TETHERING ->
+                    state.value.copy(vpnTetheringEnabled = enabled)
 
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                     state.value.copy(disableThreeFingerAiMemoryEnabled = enabled)

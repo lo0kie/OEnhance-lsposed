@@ -35,6 +35,17 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 42 keeps vpn tethering disabled until its own schema`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 42),
+                booleans = mapOf(KEY_VPN_TETHERING_ENABLED to true),
+            )
+
+        assertFalse(SettingsCodec.decode(values).vpnTetheringEnabled)
+    }
+
+    @Test
     fun `encoded settings round trip without losing normalized values`() {
         val original =
             EnhancementSettings(
@@ -42,6 +53,7 @@ class SettingsCodecTest {
                 statusBarIconSortEnabled = true,
                 hideStatusBarCarrierEnabled = true,
                 hideBatteryChargingIconEnabled = true,
+                vpnTetheringEnabled = true,
                 hideCarrierNotificationCenterEnabled = false,
                 hideCarrierControlCenterEnabled = true,
                 hideCarrierLockscreenEnabled = false,

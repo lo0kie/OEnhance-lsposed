@@ -187,6 +187,9 @@ object SettingsCodec {
                 ),
             removeVpnNetworkWarningEnabled =
                 source.getBoolean(KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED, false),
+            vpnTetheringEnabled =
+                storedVersion >= 43 &&
+                    source.getBoolean(KEY_VPN_TETHERING_ENABLED, false),
             disableThreeFingerAiMemoryEnabled =
                 source.getBoolean(
                     KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED,
@@ -455,6 +458,8 @@ object SettingsCodec {
                     normalized.removeHearingSafetyReminderEnabled,
                 KEY_REMOVE_VPN_NETWORK_WARNING_ENABLED to
                     normalized.removeVpnNetworkWarningEnabled,
+                KEY_VPN_TETHERING_ENABLED to
+                    normalized.vpnTetheringEnabled,
                 KEY_DISABLE_THREE_FINGER_AI_MEMORY_ENABLED to
                     normalized.disableThreeFingerAiMemoryEnabled,
                 KEY_REMOVE_APP_CLONE_LIMIT_ENABLED to

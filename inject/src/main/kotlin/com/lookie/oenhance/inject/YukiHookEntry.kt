@@ -29,6 +29,7 @@ import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_PACKAGE
+import com.lookie.oenhance.contract.TETHERING_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
 import com.lookie.oenhance.contract.XIAOBU_KEYBOARD_PACKAGE
@@ -54,6 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean
         OPLUS_SCREEN_RECORDER_PACKAGE,
         XIAOBU_KEYBOARD_PACKAGE,
         GALLERY_PACKAGE,
+        TETHERING_PACKAGE,
     ],
     staticScope = true,
     hotReload = YukiHookLibXposedEntry.HotReload.NONE,

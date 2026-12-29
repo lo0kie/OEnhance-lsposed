@@ -12,6 +12,7 @@ enum class EnhancementFeature {
     NETWORK_SPEED_REFRESH_1S,
     REMOVE_HEARING_SAFETY_REMINDER,
     REMOVE_VPN_NETWORK_WARNING,
+    VPN_TETHERING,
     DISABLE_THREE_FINGER_AI_MEMORY,
     REMOVE_APP_CLONE_LIMIT,
     FLUID_CLOUD_AUTO_HIDE,
@@ -110,6 +111,7 @@ enum class LsposedScope(
     SCREEN_RECORDER(OPLUS_SCREEN_RECORDER_PACKAGE),
     XIAOBU_KEYBOARD(XIAOBU_KEYBOARD_PACKAGE),
     GALLERY(GALLERY_PACKAGE),
+    TETHERING(TETHERING_PACKAGE),
 }
 
 enum class ThemeMode {
@@ -219,6 +221,7 @@ data class EnhancementSettings(
     val fluidCloudAutoHideSeconds: Int = FLUID_CLOUD_AUTO_HIDE_SECONDS_DEFAULT,
     val removeHearingSafetyReminderEnabled: Boolean = false,
     val removeVpnNetworkWarningEnabled: Boolean = false,
+    val vpnTetheringEnabled: Boolean = false,
     val disableThreeFingerAiMemoryEnabled: Boolean = false,
     val removeAppCloneLimitEnabled: Boolean = false,
     val allowAllAppsFloatingWindowEnabled: Boolean = false,
@@ -365,6 +368,7 @@ data class EnhancementSettings(
             EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
                 removeHearingSafetyReminderEnabled
             EnhancementFeature.REMOVE_VPN_NETWORK_WARNING -> removeVpnNetworkWarningEnabled
+            EnhancementFeature.VPN_TETHERING -> vpnTetheringEnabled
             EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                 disableThreeFingerAiMemoryEnabled
             EnhancementFeature.REMOVE_APP_CLONE_LIMIT -> removeAppCloneLimitEnabled
@@ -503,6 +507,8 @@ data class EnhancementSettings(
                 copy(removeHearingSafetyReminderEnabled = enabled)
             EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
                 copy(removeVpnNetworkWarningEnabled = enabled)
+            EnhancementFeature.VPN_TETHERING ->
+                copy(vpnTetheringEnabled = enabled)
             EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY ->
                 copy(disableThreeFingerAiMemoryEnabled = enabled)
             EnhancementFeature.REMOVE_APP_CLONE_LIMIT ->

@@ -9,6 +9,7 @@ import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
+import com.lookie.oenhance.contract.TETHERING_PACKAGE
 import com.lookie.oenhance.contract.XIAOBU_KEYBOARD_PACKAGE
 import com.lookie.oenhance.inject.host.ComponentVersion
 import com.lookie.oenhance.inject.host.HostProfile
@@ -145,6 +146,7 @@ class HookRegistryTest {
                 profile(SUBSYSTEM_PACKAGE, "app", 37),
                 profile(NETWORK_SERVICE_PACKAGE, "app", 37),
                 profile(XIAOBU_KEYBOARD_PACKAGE, "app", 37),
+                profile(TETHERING_PACKAGE, "com.android.networkstack.process", 37),
             )
 
         profiles.forEach { host ->
@@ -258,6 +260,28 @@ class HookRegistryTest {
         assertTrue(
             hideCarrier.processScope ==
                 HookProcessScope.App(SYSTEM_UI_PACKAGE),
+        )
+    }
+
+    @Test
+    fun `tethering vpn upstream is always active and api 35 gated`() {
+        val host = profile(TETHERING_PACKAGE, "com.android.networkstack.process", 37)
+        val registration =
+            HookRegistry.plan(host).registrations.single {
+                it.specification.adapterId == "tethering-vpn-upstream-api35"
+            }
+
+        assertTrue(registration.instantiate(host).featureSpec.alwaysActive)
+        assertEquals(
+            HookProcessScope.App(TETHERING_PACKAGE),
+            registration.processScope,
+        )
+        assertTrue(
+            HookRegistry.plan(
+                profile(TETHERING_PACKAGE, "com.android.networkstack.process", 34),
+            ).registrations.none { candidate ->
+                candidate.specification.adapterId == "tethering-vpn-upstream-api35"
+            },
         )
     }
 

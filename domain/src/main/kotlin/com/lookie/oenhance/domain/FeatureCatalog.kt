@@ -148,6 +148,12 @@ class FeatureCatalog {
                     ),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.VPN_TETHERING,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.TETHERING),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,

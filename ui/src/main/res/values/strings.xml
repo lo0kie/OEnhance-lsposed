@@ -75,6 +75,8 @@
     <string name="feature_remove_recent_split_screen_title">隐藏最近任务上滑分屏</string>
     <string name="feature_remove_vpn_network_warning_summary">仅移除提示，不影响 VPN 连接</string>
     <string name="feature_remove_vpn_network_warning_title">移除 VPN 网络警告弹窗</string>
+    <string name="feature_vpn_tethering_summary">让热点与 USB 共享的设备流量经 VPN 转发</string>
+    <string name="feature_vpn_tethering_title">VPN 热点共享</string>
     <string name="feature_show_recent_memory_info_summary">启用系统最近任务内存信息开关</string>
     <string name="feature_show_recent_memory_info_title">显示内存使用情况设置</string>
     <string name="feature_skip_installer_scan_summary">跳过安装器安全与广告扫描</string>
@@ -115,6 +117,7 @@
     <string name="scope_subsystem">子系统服务框架</string>
     <string name="scope_system_framework">系统框架</string>
     <string name="scope_system_ui">系统界面</string>
+    <string name="scope_tethering">网络共享</string>
     <string name="scope_xiaobu_keyboard">小布输入法</string>
     <string name="startup_check_abi">CPU 架构：{actual}\n要求：arm64-v8a</string>
     <string name="startup_check_android_api">Android API：{actual}\n要求：API 33 或更高</string>

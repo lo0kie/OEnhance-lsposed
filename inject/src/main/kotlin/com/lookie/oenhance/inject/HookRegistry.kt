@@ -8,6 +8,7 @@ import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
+import com.lookie.oenhance.contract.TETHERING_PACKAGE
 import com.lookie.oenhance.contract.XIAOBU_KEYBOARD_PACKAGE
 import com.lookie.oenhance.inject.feature.capture.CaptureProfiles
 import com.lookie.oenhance.inject.feature.capture.ScreenCaptureClientHook
@@ -308,6 +309,16 @@ internal object HookRegistry {
                 feature = "remove_countdown",
                 adapter = "gallery-remove-countdown-api33",
             ) { GalleryRemoveCountdownHook() }
+        registrations +=
+            app(
+                packageName = TETHERING_PACKAGE,
+                feature = "vpn_tethering",
+                adapter = "tethering-vpn-upstream-api35",
+                compatibility =
+                    HookCompatibility(
+                        androidApi = 35..Int.MAX_VALUE,
+                    ),
+            ) { TetheringVpnUpstreamHook() }
         CaptureProfiles.select(profile)?.let { capture ->
             registrations +=
                 HookRegistration(

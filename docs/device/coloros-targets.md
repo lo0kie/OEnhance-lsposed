@@ -91,6 +91,17 @@ Hook 行为：
 - 找不到入口时保持原生弹窗并记录日志
 - Debug 构建在 `com.oplus.subsys` 进程内注册 `com.lookie.oenhance.DEBUG_VPN_WARNING` 广播自测入口，直接调用 `showNoInternetDialog` 或启动 `VpnMonitorDialogActivity`；Release 构建不包含该入口
 
+## VPN 热点共享
+
+- 宿主：`com.android.networkstack.tethering`（系统共享 APK，运行在 `com.android.networkstack.process`），适配 Android API 35 及以上
+- 目标类：`com.android.networkstack.tethering.UpstreamNetworkMonitor`、`com.android.networkstack.tethering.TetheringInterfaceUtils`、`com.android.networkstack.tethering.UpstreamNetworkState`、`com.android.networkstack.tethering.util.InterfaceSet`
+- 观测入口：在 `startTrackDefaultNetwork(EntitlementManager)` 原实现完成后，用宿主 `ConnectivityManager` 与 `Handler` 注册只匹配 `TRANSPORT_VPN` 的 `NetworkCallback`，记录 VPN 的 `NetworkCapabilities`、`LinkProperties` 与 `Network`
+- 选路入口：`getCurrentPreferredUpstream()` 与 `selectPreferredUpstreamType(Iterable)`；功能生效且观察到 VPN 状态时直接返回该 VPN 的 `UpstreamNetworkState`
+- 接口入口：`TetheringInterfaceUtils.getTetheringInterfaces(UpstreamNetworkState)`；原实现返回空、功能生效且上游是 VPN 时，用 VPN 的 `LinkProperties.interfaceName` 反射构造 `InterfaceSet`
+- 事件联动：VPN 可用、能力/链路属性变化或断开时，通过 `UpstreamNetworkMonitor.mEventListener.onUpstreamEvent(EVENT_DEFAULT_SWITCHED, null)` 触发共享重新选择上游；开关切换也走同一入口，关闭后回到原生选择
+- 生命周期：`alwaysActive` 常驻安装观察器，保证共享监控器只创建一次时也能在功能开启后立即感知 VPN；每个被 Hook 的选择入口都检查 `session.isEffective(VPN_TETHERING)`，功能关闭时原样调用宿主方法；模块卸载时注销 `NetworkCallback`
+- 边界：不创建 VPN、不修改 VPN 应用的路由、不直接写 iptables/nft；只改变系统网络共享的上游判定，实际 NAT、DNS、转发仍由 tethering 执行。找不到类、字段、方法或构造器时记录日志并保持原生上游选择
+
 ## 状态栏网速刷新间隔
 
 - 控制器：`com.oplus.systemui.statusbar.phone.netspeed.OplusNetworkSpeedControllerExImpl`
