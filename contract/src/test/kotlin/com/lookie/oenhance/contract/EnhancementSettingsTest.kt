@@ -20,6 +20,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(hideDesktopTextEnabled = true),
                 EnhancementFeature.REMOVE_COUNTDOWN to
                     EnhancementSettings(removeCountdownEnabled = true),
+                EnhancementFeature.FILE_PICKER_DEFAULT_FILES to
+                    EnhancementSettings(filePickerDefaultFilesEnabled = true),
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON to
                     EnhancementSettings(hideBatteryChargingIconEnabled = true),
                 EnhancementFeature.SKIP_INSTALLER_SCAN to

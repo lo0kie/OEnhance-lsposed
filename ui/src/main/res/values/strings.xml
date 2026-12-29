@@ -40,6 +40,7 @@
     <string name="feature_dark_splash_title">启动画面随深色模式</string>
     <string name="feature_disable_app_brightness_title">禁用应用调节亮度</string>
     <string name="feature_disable_three_finger_ai_memory_title">禁止三指上滑小布记忆</string>
+    <string name="feature_file_picker_default_files_title">文件选择器默认打开「文件」</string>
     <string name="feature_fluid_cloud_auto_hide_title">流体云自动隐藏</string>
     <string name="feature_force_dark_all_apps_title">支持所有应用暗色</string>
     <string name="feature_hide_battery_charging_icon_title">隐藏状态栏充电闪电图标</string>
@@ -83,6 +84,7 @@
     <string name="remove_countdown_selection_summary">已选 {count} 项</string>
     <string name="remove_countdown_target_gallery_recycle_delete">相册 - 最近删除 - 彻底删除</string>
     <string name="scope_app_platform">应用平台服务</string>
+    <string name="scope_file_manager">文件管理</string>
     <string name="scope_gallery">相册</string>
     <string name="scope_launcher">桌面与最近任务</string>
     <string name="scope_network_service">网络服务</string>

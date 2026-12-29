@@ -46,6 +46,17 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 43 keeps file picker default files disabled until its own schema`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 43),
+                booleans = mapOf(KEY_FILE_PICKER_DEFAULT_FILES_ENABLED to true),
+            )
+
+        assertFalse(SettingsCodec.decode(values).filePickerDefaultFilesEnabled)
+    }
+
+    @Test
     fun `encoded settings round trip without losing normalized values`() {
         val original =
             EnhancementSettings(
@@ -53,6 +64,7 @@ class SettingsCodecTest {
                 statusBarIconSortEnabled = true,
                 hideStatusBarCarrierEnabled = true,
                 hideBatteryChargingIconEnabled = true,
+                filePickerDefaultFilesEnabled = true,
                 vpnTetheringEnabled = true,
                 hideCarrierNotificationCenterEnabled = false,
                 hideCarrierControlCenterEnabled = true,

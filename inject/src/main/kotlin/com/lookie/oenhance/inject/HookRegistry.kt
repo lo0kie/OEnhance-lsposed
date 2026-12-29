@@ -1,6 +1,7 @@
 package com.lookie.oenhance.inject
 
 import com.lookie.oenhance.contract.GALLERY_PACKAGE
+import com.lookie.oenhance.contract.FILE_MANAGER_PACKAGE
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
@@ -308,6 +309,12 @@ internal object HookRegistry {
                 feature = "remove_countdown",
                 adapter = "gallery-remove-countdown-api33",
             ) { GalleryRemoveCountdownHook() }
+        registrations +=
+            app(
+                packageName = FILE_MANAGER_PACKAGE,
+                feature = "file_picker_default_files",
+                adapter = "file-picker-default-files-api33",
+            ) { FilePickerDefaultFilesHook() }
         registrations +=
             app(
                 packageName = TETHERING_PACKAGE,

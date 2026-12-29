@@ -67,6 +67,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.FLUID_CLOUD_AUTO_HIDE,
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
                 EnhancementFeature.REMOVE_COUNTDOWN,
+                EnhancementFeature.FILE_PICKER_DEFAULT_FILES,
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 EnhancementFeature.VPN_TETHERING,
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
@@ -139,6 +140,8 @@ class DashboardUseCaseTest {
             requireNotNull(
                 definitions[EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER],
             )
+        val filePickerDefaultFiles =
+            requireNotNull(definitions[EnhancementFeature.FILE_PICKER_DEFAULT_FILES])
         val removeVpnWarning =
             requireNotNull(definitions[EnhancementFeature.REMOVE_VPN_NETWORK_WARNING])
         val vpnTethering =
@@ -171,6 +174,7 @@ class DashboardUseCaseTest {
         )
         assertEquals(FeatureAvailability.READY, networkSpeedRefresh.availability)
         assertEquals(FeatureAvailability.READY, removeHearingSafetyReminder.availability)
+        assertEquals(FeatureAvailability.READY, filePickerDefaultFiles.availability)
         assertEquals(FeatureAvailability.READY, removeVpnWarning.availability)
         assertEquals(FeatureAvailability.READY, vpnTethering.availability)
         assertEquals(FeatureAvailability.READY, disableThreeFingerAiMemory.availability)
@@ -207,6 +211,7 @@ class DashboardUseCaseTest {
             FeatureCategory.SYSTEM_BEHAVIOR,
             removeHearingSafetyReminder.category,
         )
+        assertEquals(FeatureCategory.SYSTEM_BEHAVIOR, filePickerDefaultFiles.category)
         assertEquals(FeatureCategory.SYSTEM_BEHAVIOR, removeVpnWarning.category)
         assertEquals(
             FeatureCategory.SYSTEM_BEHAVIOR,
@@ -636,6 +641,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
                     state.value.copy(removeHearingSafetyReminderEnabled = enabled)
+
+                EnhancementFeature.FILE_PICKER_DEFAULT_FILES ->
+                    state.value.copy(filePickerDefaultFilesEnabled = enabled)
 
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
                     state.value.copy(removeVpnNetworkWarningEnabled = enabled)

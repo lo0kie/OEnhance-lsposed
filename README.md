@@ -19,6 +19,7 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 - 解除应用分身上限：解除 ColorOS 应用分身最多 5 个的 clone user 上限（`system` 作用域）
 - 移除听力安全提醒弹窗：屏蔽高音量安全提醒，解除音量限制与自动降音
 - 移除倒计时：移除系统应用中的各种倒计时，当前支持相册「最近删除 - 彻底删除」确认弹窗的 3 秒倒计时（需 `com.coloros.gallery3d` 作用域）
+- 文件选择器默认打开「文件」：应用调起 ColorOS 文件选择器时直接进入「文件」页，不再默认停留在「最近」（需 `com.coloros.filemanager` 作用域）
 - 屏蔽 ColorOS 在 VPN 连接下弹出的「无法连接网络」警告弹窗，不会断开或修改 VPN 连接
 - 禁止三指上滑唤起小布记忆与内容采集，不影响三指截屏等其他三指手势
 - 允许所有应用浮窗：入口先弹出「全部应用 / 指定应用」选择框；全部应用时解除 ColorOS 浮窗兼容名单限制，指定应用时仅对勾选的应用放行，让原本不支持的应用也能以自由浮窗打开
@@ -42,7 +43,7 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 
 - 目标平台：ColorOS / Android 13 及以上；当前 Hook 入口按 OnePlus 15（PLK110）/ ColorOS 17.0.2.301 适配
 - LSPosed API：101 至 102
-- LSPosed 推荐作用域：`system`（系统框架）、`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`、`com.coloros.gallery3d`
+- LSPosed 推荐作用域：`system`（系统框架）、`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`、`com.coloros.gallery3d`、`com.coloros.filemanager`
 - 指令集：`arm64-v8a`
 
 ## 安装

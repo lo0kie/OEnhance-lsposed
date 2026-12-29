@@ -234,7 +234,7 @@ Hook 行为：
 - 系统入口：优先挂 `ActivityManagerService.broadcastIntentWithFeature(...)` 的全部重载；旧版本不存在时才退回 `broadcastIntent(...)`，避免同一条广播被两个入口重复处理
 - 来源校验：在 AMS 回调线程同步读取 `Binder.getCallingUid()`，通过 `package` 服务当前用户下的 `getPackageUid("io.github.lo0kie.oenhance", 0, userId)` 校验调用方就是模块 App；广播还必须带有模块包名。模块 UID 按用户缓存 30 秒，解析失败缓存 5 秒，来源不符日志最多每 30 秒记录一次，避免伪造广播放大包服务与日志开销
 - 选择协议：Intent extra `io.github.lo0kie.oenhance.extra.RESTART_SCOPE_PACKAGES` 携带用户勾选且发送前仍在 LSPosed 作用域内的包名列表；App 过滤并去重，空选择不发送广播
-- 可重启作用域白名单：`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`、`com.coloros.gallery3d`、`com.android.networkstack.tethering`、`system`
+- 可重启作用域白名单：`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`、`com.coloros.gallery3d`、`com.coloros.filemanager`、`com.android.networkstack.tethering`、`system`
 - 保护边界：`android`、模块自身、`org.lsposed.manager`、`org.lsposed.lspd`、`lspd`、`system_server`、`zygote`、`zygote64` 以及其他未受支持的包不进入可重启候选；注入侧在投递任务前和执行任务前两次按白名单过滤，只处理选中且受支持的包
 - 系统框架：勾选「系统框架」（`system`）时立即弹窗提醒将要重启系统；确认后以系统框架身份结束 `system_server` 进程，由系统重启框架
 - 执行方式：命中后投递到独立工作线程，`Binder.clearCallingIdentity()` 取得 UID 1000 的系统框架身份；逐包调用 Android 17 的 `ActivityManagerService.forceStopPackage(String, int)`，并在 `finally` 中还原调用身份
@@ -279,6 +279,21 @@ Hook 行为：
 - 原生逻辑：当第 4 个参数为 `true` 时，构建「彻底删除」确认弹窗（`COUIAlertDialog_BottomWarning`）并把确认按钮设为不可点击，创建 `com.oplus.aiunit.vision.hw8` 这个 `CountDownTimer` 做 3 秒倒计时；该分支仅在 ColorOS 版本阈值满足且操作为 `action_delete_all` 时出现
 - Hook 行为：功能生效且目标项勾选时，在 `q0` 进入时把第 4 个参数改写为 `false`，复用同类中已有的非倒计时确认弹窗分支 `r0`；弹窗标题、提示文案、确认/取消回调保持一致，确认按钮立即可点击且不再显示 `彻底删除 (3)` 文案
 - 未找到 `BottomMenuHelper` 或确认弹窗方法时保持原生倒计时并记录日志；关闭功能或取消勾选后 Hook 会被移除，恢复原生 3 秒倒计时
+
+## 文件选择器默认页
+
+- 宿主：`com.coloros.filemanager`（ColorOS 文件管理，`OPEN_DOCUMENT` / `GET_CONTENT` 文件选择流程）
+- Activity：`com.oplus.filemanager.picker.PickerActivity`
+- 入口：`com.oplus.filemanager.picker.PickerFragment`，主页面 `PickerMainFragment` 保存在字段 `mPickerMainFragment`
+- 原生行为：`PickerMainFragment.v1(Bundle)` 在无保存状态时保持字段 `m = 0`（「最近」页），保存状态恢复读取 `key_picker_main_tab_position`；`Z1(int)` 切换「最近 / 文件」两页
+- 创建文档与选择目录流程（`CREATE_DOCUMENT` / `OPEN_DOCUMENT_TREE`）只有单页，不在默认页处理范围内
+
+Hook 行为：
+
+- 功能生效且为全新打开 `OPEN_DOCUMENT` / `GET_CONTENT` 时，在 `PickerMainFragment.v1(Bundle)` 调用原实现前将 `m` 设为 `1`（「文件」页）
+- 保存状态恢复（旋转、重建）沿用用户当前选中的页，不强制切回文件页
+- 保持 ColorOS 原生双页结构与标题菜单切换，仅改变首次打开的默认页
+- 找不到主页面、初始化方法或默认页字段时记录日志并保留原生默认页行为
 
 ## 版本边界
 

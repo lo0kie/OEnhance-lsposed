@@ -138,6 +138,12 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.GALLERY),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.FILE_PICKER_DEFAULT_FILES,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.FILE_MANAGER),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,
@@ -211,7 +217,4 @@ class FeatureCatalog {
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
             ),
         )
-
-    fun availability(feature: EnhancementFeature): FeatureAvailability =
-        all().first { it.feature == feature }.availability
 }

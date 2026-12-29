@@ -90,6 +90,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.SYSTEM_FRAMEWORK, LsposedScope.SYSTEM_UI),
                 EnhancementFeature.REMOVE_COUNTDOWN to
                     setOf(LsposedScope.GALLERY),
+                EnhancementFeature.FILE_PICKER_DEFAULT_FILES to
+                    setOf(LsposedScope.FILE_MANAGER),
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to
                     setOf(LsposedScope.SUBSYSTEM, LsposedScope.NETWORK_SERVICE),
                 EnhancementFeature.VPN_TETHERING to

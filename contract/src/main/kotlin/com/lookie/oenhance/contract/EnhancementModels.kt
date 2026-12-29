@@ -6,6 +6,7 @@ enum class EnhancementFeature {
     HIDE_STATUS_BAR_CARRIER,
     HIDE_DESKTOP_TEXT,
     REMOVE_COUNTDOWN,
+    FILE_PICKER_DEFAULT_FILES,
     HIDE_BATTERY_CHARGING_ICON,
     SKIP_INSTALLER_SCAN,
     REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
@@ -111,6 +112,7 @@ enum class LsposedScope(
     SCREEN_RECORDER(OPLUS_SCREEN_RECORDER_PACKAGE),
     XIAOBU_KEYBOARD(XIAOBU_KEYBOARD_PACKAGE),
     GALLERY(GALLERY_PACKAGE),
+    FILE_MANAGER(FILE_MANAGER_PACKAGE),
     TETHERING(TETHERING_PACKAGE),
 }
 
@@ -207,6 +209,7 @@ data class EnhancementSettings(
     val hideCarrierLockscreenEnabled: Boolean = false,
     val removeCountdownEnabled: Boolean = false,
     val removeCountdownGalleryRecycleDeleteEnabled: Boolean = false,
+    val filePickerDefaultFilesEnabled: Boolean = false,
     val hideDesktopTextEnabled: Boolean = false,
     val hideDesktopTextAppEnabled: Boolean = false,
     val hideDesktopTextFolderEnabled: Boolean = false,
@@ -360,6 +363,7 @@ data class EnhancementSettings(
             EnhancementFeature.HIDE_STATUS_BAR_CARRIER -> hideStatusBarCarrierEnabled
             EnhancementFeature.HIDE_DESKTOP_TEXT -> hideDesktopTextEnabled
             EnhancementFeature.REMOVE_COUNTDOWN -> removeCountdownEnabled
+            EnhancementFeature.FILE_PICKER_DEFAULT_FILES -> filePickerDefaultFilesEnabled
             EnhancementFeature.HIDE_BATTERY_CHARGING_ICON -> hideBatteryChargingIconEnabled
             EnhancementFeature.SKIP_INSTALLER_SCAN -> skipInstallerScanEnabled
             EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION ->
@@ -466,6 +470,8 @@ data class EnhancementSettings(
                 copy(hideDesktopTextEnabled = enabled)
             EnhancementFeature.REMOVE_COUNTDOWN ->
                 copy(removeCountdownEnabled = enabled)
+            EnhancementFeature.FILE_PICKER_DEFAULT_FILES ->
+                copy(filePickerDefaultFilesEnabled = enabled)
             EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->
                 copy(hideBatteryChargingIconEnabled = enabled)
             EnhancementFeature.SKIP_INSTALLER_SCAN ->

@@ -1104,6 +1104,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.COUNTDOWN_OFF,
             )
 
+        EnhancementFeature.FILE_PICKER_DEFAULT_FILES ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_FILE_PICKER_DEFAULT_FILES_TITLE),
+                summary = null,
+                glyph = AppGlyph.FILE_PICKER_DEFAULT_FILES,
+            )
+
         EnhancementFeature.REMOVE_VPN_NETWORK_WARNING ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_REMOVE_VPN_NETWORK_WARNING_TITLE),

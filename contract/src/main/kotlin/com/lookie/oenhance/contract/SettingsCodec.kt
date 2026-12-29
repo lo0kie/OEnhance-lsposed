@@ -128,6 +128,9 @@ object SettingsCodec {
                 } else {
                     false
                 },
+            filePickerDefaultFilesEnabled =
+                storedVersion >= 44 &&
+                    source.getBoolean(KEY_FILE_PICKER_DEFAULT_FILES_ENABLED, false),
             hideDesktopTextEnabled =
                 storedVersion >= 38 &&
                     source.getBoolean(KEY_HIDE_DESKTOP_TEXT_ENABLED, false),
@@ -439,6 +442,8 @@ object SettingsCodec {
                     normalized.removeCountdownEnabled,
                 KEY_REMOVE_COUNTDOWN_GALLERY_RECYCLE_DELETE_ENABLED to
                     normalized.removeCountdownGalleryRecycleDeleteEnabled,
+                KEY_FILE_PICKER_DEFAULT_FILES_ENABLED to
+                    normalized.filePickerDefaultFilesEnabled,
                 KEY_HIDE_DESKTOP_TEXT_ENABLED to
                     normalized.hideDesktopTextEnabled,
                 KEY_HIDE_DESKTOP_TEXT_APP_ENABLED to
