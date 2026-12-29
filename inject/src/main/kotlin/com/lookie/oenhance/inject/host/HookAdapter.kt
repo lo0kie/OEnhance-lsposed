@@ -1,7 +1,5 @@
 package com.lookie.oenhance.inject.host
 
-import com.lookie.oenhance.contract.EnhancementFeature
-
 internal data class ComponentVersionRange(
     val packageName: String,
     val versionCode: LongRange = 0L..Long.MAX_VALUE,

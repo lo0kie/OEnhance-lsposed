@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import android.content.res.Configuration
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
@@ -22,7 +21,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
 import com.highcapable.yukihookapi.YukiHook
 import com.lookie.oenhance.contract.I18n
-import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.SettingsTransferCodec
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -91,10 +89,8 @@ class MainActivity : ComponentActivity() {
                     android.graphics.Color.TRANSPARENT,
                 ),
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
-        }
+        window.isStatusBarContrastEnforced = false
+        window.isNavigationBarContrastEnforced = false
 
         val app = application as OEnhanceApplication
         val startupCheckReport = app.startupCheckReport
@@ -379,7 +375,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onCollectionProgress = { logExportProgress.value = it },
-                onResult = { _, message ->
+                onResult = { message ->
                     logExportStage.value = null
                     logExportProgress.value = null
                     logExportController = null

@@ -29,8 +29,6 @@ object I18n {
         ignoreFailure(onChanged)
     }
 
-    fun snapshot(): Map<String, String> = reader?.invoke() ?: emptyMap()
-
     fun reload() {
         ignoreFailure { changed?.invoke() }
     }

@@ -32,7 +32,6 @@ private const val STATUS_BAR_SLOTS_FIELD = "mSlots"
 private const val STATUS_BAR_VIEW_STATE_TAG = "status_bar_view_state_tag"
 private const val BATTERY_SLOT = "battery"
 private const val VIEW_STATE_X_TRANSLATION_FIELD = "mXTranslation"
-private const val STATUS_ICON_STATE_DISTANCE_FIELD = "distanceToViewEnd"
 
 internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
     override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_ICON_SORT)

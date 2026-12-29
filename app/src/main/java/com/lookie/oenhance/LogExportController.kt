@@ -34,7 +34,7 @@ internal class LogExportController(
     private val runtimeInfo: () -> ModuleRuntimeInfo,
     private val onStageChanged: (LogExportStage?) -> Unit,
     private val onCollectionProgress: (LogExportProgress) -> Unit,
-    private val onResult: (Boolean, String) -> Unit,
+    private val onResult: (String) -> Unit,
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor { runnable ->
@@ -45,7 +45,7 @@ internal class LogExportController(
 
     fun export(launcher: ActivityResultLauncher<Intent>) {
         if (!exporting.compareAndSet(false, true)) {
-            onResult(false, I18n.get(Strings.UI_LOG_EXPORT_IN_PROGRESS))
+            onResult(I18n.get(Strings.UI_LOG_EXPORT_IN_PROGRESS))
             return
         }
         OEnhanceLog.i("开始导出日志")
@@ -91,7 +91,7 @@ internal class LogExportController(
                             exporting.set(false)
                             onStageChanged(null)
                             OEnhanceLog.w("日志导出拉起保存选择器失败", it)
-                            onResult(false, I18n.get(Strings.UI_LOG_EXPORT_FAILED))
+                            onResult(I18n.get(Strings.UI_LOG_EXPORT_FAILED))
                         }
                 }
             } catch (error: Throwable) {
@@ -100,7 +100,7 @@ internal class LogExportController(
                     exporting.set(false)
                     onStageChanged(null)
                     OEnhanceLog.w("日志导出准备失败", error)
-                    onResult(false, I18n.get(Strings.UI_LOG_EXPORT_FAILED))
+                    onResult(I18n.get(Strings.UI_LOG_EXPORT_FAILED))
                 }
             }
         }
@@ -119,7 +119,7 @@ internal class LogExportController(
             pendingBody = null
             exporting.set(false)
             onStageChanged(null)
-            onResult(false, I18n.get(Strings.UI_LOG_EXPORT_CANCELLED))
+            onResult(I18n.get(Strings.UI_LOG_EXPORT_CANCELLED))
         }
     }
 
@@ -141,9 +141,9 @@ internal class LogExportController(
                 onStageChanged(null)
                 if (success) {
                     OEnhanceLog.i("日志导出完成")
-                    onResult(true, I18n.get(Strings.UI_LOG_EXPORT_SUCCESS))
+                    onResult(I18n.get(Strings.UI_LOG_EXPORT_SUCCESS))
                 } else {
-                    onResult(false, I18n.get(Strings.UI_LOG_EXPORT_FAILED))
+                    onResult(I18n.get(Strings.UI_LOG_EXPORT_FAILED))
                 }
             }
         }

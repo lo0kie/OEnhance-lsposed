@@ -122,8 +122,6 @@ internal object ColorOsTargets {
         "com.oplus.quickstep.views.OplusTaskHeaderView"
     const val LAUNCHER_TASK_ICON_VIEW =
         "com.android.quickstep.views.OplusIconView"
-    const val LAUNCHER_GROUPED_TASK_VIEW =
-        "com.android.quickstep.views.OplusGroupedTaskView"
     const val LAUNCHER_DOCK_ICON_VIEW =
         "com.oplus.quickstep.dock.DockIconView"
     const val RECENT_TASK_CLASS =

@@ -3,7 +3,6 @@ package com.lookie.oenhance.inject
 import android.content.Context
 import android.provider.Settings
 import com.lookie.oenhance.contract.OEnhanceLog
-import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 
 internal class SettingsClockSecondsHook : OEnhanceHooker() {
     override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_SECONDS)

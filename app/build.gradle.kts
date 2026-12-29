@@ -167,7 +167,6 @@ dependencies {
     implementation("com.highcapable.yukihookapi:yukihook-runtime-libxposed:1.5.2")
     implementation("com.highcapable.yukihookapi:yukihook-core:1.5.2")
     compileOnly("io.github.libxposed:api:102.0.0")
-    implementation("androidx.fragment:fragment-ktx:1.9.2")
     ksp("com.highcapable.yukihookapi:yukihook-compiler:1.5.2")
 }
 

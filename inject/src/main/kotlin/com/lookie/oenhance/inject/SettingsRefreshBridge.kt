@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.SETTINGS_UPDATED_ACTION
-import java.util.concurrent.atomic.AtomicBoolean
 
 internal object SettingsRefreshBridge {
     private val lock = Any()

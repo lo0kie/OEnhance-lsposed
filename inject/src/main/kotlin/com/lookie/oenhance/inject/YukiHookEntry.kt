@@ -7,13 +7,11 @@ import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.factory.dataChannel
 import com.highcapable.yukihookapi.hook.factory.encase
-import com.highcapable.yukihookapi.hook.factory.prefs
 import com.highcapable.yukihookapi.hook.factory.configure
 import com.highcapable.yukihookapi.hook.param.HookParam
 import com.highcapable.yukihookapi.hook.xposed.YukiHookXposedModule
 import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
 import com.highcapable.yukihookapi.hook.xposed.reload.lifecycle.registerModuleLifecycle
-import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.GALLERY_PACKAGE
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.LogResponse
@@ -208,7 +206,7 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
     }
 
     protected val session: FeatureSession by lazy(LazyThreadSafetyMode.NONE) {
-        FeatureSession(featureSpec, settingsReader)
+        FeatureSession(settingsReader)
     }
 
     protected val hostLoader: ClassLoader
@@ -263,7 +261,7 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
         val resources =
             activeResources
                 ?: error("${javaClass.simpleName} 在未启用状态下安装 Hook")
-        reportCollector?.targetDiscovered(executable.name)
+        reportCollector?.targetDiscovered()
         HookRuntime.deoptimize(executable)
         val failureContext =
             buildString {
@@ -288,7 +286,7 @@ internal abstract class OEnhanceHooker : YukiBaseHooker() {
             },
             failureContext = failureContext,
             onInstalled = {
-                reportCollector?.hookInstalled(executable.name)
+                reportCollector?.hookInstalled()
             },
         )
     }

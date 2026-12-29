@@ -33,7 +33,6 @@ internal data class FeatureSpec(
  * Hooks read only this view; the raw RemoteSettingsReader remains private.
  */
 internal class FeatureSession(
-    private val spec: FeatureSpec,
     private val reader: RemoteSettingsReader,
 ) {
     fun snapshot(): EnhancementSettings = reader.snapshot()
@@ -58,6 +57,4 @@ internal class FeatureSession(
 
     fun xiaobuMaterialSnapshot(): XiaobuMaterialSnapshot =
         reader.xiaobuMaterialSnapshot()
-
-    fun isActive(): Boolean = spec.isActive(reader.snapshot())
 }

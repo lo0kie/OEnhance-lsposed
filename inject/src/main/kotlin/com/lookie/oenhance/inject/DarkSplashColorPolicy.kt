@@ -57,32 +57,6 @@ internal object DarkSplashColorPolicy {
         return values.toFloatArray()
     }
 
-    fun applyToneMatrix(
-        matrix: FloatArray,
-        color: Int,
-    ): Int {
-        require(matrix.size == 20) { "颜色矩阵必须包含 20 个值" }
-        val channels =
-            floatArrayOf(
-                red(color).toFloat(),
-                green(color).toFloat(),
-                blue(color).toFloat(),
-                alpha(color).toFloat(),
-            )
-        val output = IntArray(4)
-        repeat(4) { row ->
-            var value = matrix[row * 5 + 4]
-            repeat(4) { column ->
-                value += matrix[row * 5 + column] * channels[column]
-            }
-            output[row] = value.toInt().coerceIn(0, 255)
-        }
-        return (output[3] shl 24) or
-            (output[0] shl 16) or
-            (output[1] shl 8) or
-            output[2]
-    }
-
     private fun deriveDarkColor(sourceColor: Int): Int {
         val red = red(sourceColor) / 255f
         val green = green(sourceColor) / 255f

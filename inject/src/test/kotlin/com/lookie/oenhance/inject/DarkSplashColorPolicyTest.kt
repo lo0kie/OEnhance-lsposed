@@ -30,13 +30,39 @@ class DarkSplashColorPolicyTest {
     @Test
     fun `tone matrix inverts light and dark while preserving alpha`() {
         val matrix = DarkSplashColorPolicy.darkInvertMatrix()
-        val white = DarkSplashColorPolicy.applyToneMatrix(matrix, 0xFFFFFFFF.toInt())
-        val black = DarkSplashColorPolicy.applyToneMatrix(matrix, 0xFF000000.toInt())
-        val translucent = DarkSplashColorPolicy.applyToneMatrix(matrix, 0x80FFFFFF.toInt())
+        val white = applyToneMatrix(matrix, 0xFFFFFFFF.toInt())
+        val black = applyToneMatrix(matrix, 0xFF000000.toInt())
+        val translucent = applyToneMatrix(matrix, 0x80FFFFFF.toInt())
 
         assertTrue(DarkSplashColorPolicy.relativeLuminance(white) < 0.02f)
         assertEquals(0xFFF2F2F2.toInt(), black)
         assertEquals(0x80, translucent ushr 24)
         assertNotEquals(white, black)
+    }
+
+    private fun applyToneMatrix(
+        matrix: FloatArray,
+        color: Int,
+    ): Int {
+        require(matrix.size == 20)
+        val channels =
+            floatArrayOf(
+                ((color ushr 16) and 0xFF).toFloat(),
+                ((color ushr 8) and 0xFF).toFloat(),
+                (color and 0xFF).toFloat(),
+                ((color ushr 24) and 0xFF).toFloat(),
+            )
+        val output = IntArray(4)
+        repeat(4) { row ->
+            var value = matrix[row * 5 + 4]
+            repeat(4) { column ->
+                value += matrix[row * 5 + column] * channels[column]
+            }
+            output[row] = value.toInt().coerceIn(0, 255)
+        }
+        return (output[3] shl 24) or
+            (output[0] shl 16) or
+            (output[1] shl 8) or
+            output[2]
     }
 }

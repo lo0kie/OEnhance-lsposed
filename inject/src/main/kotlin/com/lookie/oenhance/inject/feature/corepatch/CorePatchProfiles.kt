@@ -1,6 +1,5 @@
 package com.lookie.oenhance.inject.feature.corepatch
 
-import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.inject.host.HookAdapterSpec
 
 internal object CorePatchProfiles {

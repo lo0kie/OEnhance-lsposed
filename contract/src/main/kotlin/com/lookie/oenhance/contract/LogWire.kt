@@ -14,14 +14,6 @@ import kotlinx.serialization.json.put
 object LogWire {
     const val PROTOCOL_VERSION = 2
     const val ACTION_COLLECT = "$MODULE_PACKAGE.LOG_COLLECT"
-    const val ACTION_CHUNK = "$MODULE_PACKAGE.LOG_CHUNK"
-    const val EXTRA_REQUEST_ID = "request_id"
-    const val EXTRA_PROCESS = "process"
-    const val EXTRA_LINES = "lines"
-    const val REMOTE_FILE_PREFIX = "logs/"
-
-    fun remoteFileName(requestId: String, process: String): String =
-        "$REMOTE_FILE_PREFIX$requestId/$process.txt"
 
     fun encodeRequest(request: LogRequest): String =
         buildJsonObject {

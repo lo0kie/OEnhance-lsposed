@@ -1,6 +1,5 @@
 package com.lookie.oenhance.inject
 
-import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.GALLERY_PACKAGE
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE

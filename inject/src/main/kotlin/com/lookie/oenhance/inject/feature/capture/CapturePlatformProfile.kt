@@ -31,9 +31,6 @@ internal data class CapturePlatformProfile(
                 else -> "android.view.SurfaceControl"
             }
 
-    val usesWindowCapturePolicyField: Boolean
-        get() = isAndroid17OrNewer
-
     val secureContentPolicyClassNames: List<String>
         get() = SECURE_POLICY_BUILDER_CLASSES
 

@@ -13,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -123,32 +122,12 @@ internal object GitHubReleaseJsonParser {
             match.groupValues[2].toLongOrNull()?.takeIf { it > 0L } ?: return invalid()
         val releaseUrl =
             root.string("html_url")?.takeIf { it.isNotBlank() } ?: return invalid()
-        val title =
-            root.string("name")
-                ?.takeIf { it.isNotBlank() }
-                ?: tagName.removePrefix("v")
-        val assets =
-            (root["assets"] as? JsonArray)
-                ?.mapNotNull { element -> element as? JsonObject }
-                .orEmpty()
-        val apkUrl =
-            assets
-                .firstNotNullOfOrNull { asset ->
-                    val name = asset.string("name") ?: return@firstNotNullOfOrNull null
-                    if (!name.endsWith(".apk", ignoreCase = true)) {
-                        return@firstNotNullOfOrNull null
-                    }
-                    asset.string("browser_download_url")?.takeIf { it.isNotBlank() }
-                }
         return LatestReleaseResult.Found(
             PublishedRelease(
-                tagName = tagName,
                 versionName = versionName,
                 versionCode = versionCode,
-                title = title,
                 releaseNotes = root.string("body").orEmpty(),
                 releaseUrl = releaseUrl,
-                downloadUrl = apkUrl,
             ),
         )
     }

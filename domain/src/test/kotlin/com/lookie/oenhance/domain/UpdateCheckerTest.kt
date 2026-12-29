@@ -73,12 +73,9 @@ class UpdateCheckerTest {
         versionName: String,
     ): PublishedRelease =
         PublishedRelease(
-            tagName = "v$versionName",
             versionName = versionName,
             versionCode = versionCode,
-            title = "OEnhance $versionName",
             releaseNotes = "更新说明",
             releaseUrl = "https://github.com/lo0kie/OEnhance-lsposed/releases/tag/v$versionName",
-            downloadUrl = null,
         )
 }

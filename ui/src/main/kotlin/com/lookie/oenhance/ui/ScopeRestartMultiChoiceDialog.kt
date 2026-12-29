@@ -35,7 +35,6 @@ import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_PACKAGE
-import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_SCOPE
 import com.lookie.oenhance.designsystem.AppGlyph
 import com.lookie.oenhance.designsystem.OEnhanceIcon
 import io.github.suqi8.coui.kmp.basic.Checkbox

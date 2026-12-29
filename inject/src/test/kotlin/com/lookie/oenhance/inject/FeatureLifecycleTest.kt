@@ -146,15 +146,4 @@ class FeatureLifecycleTest {
 
         assertTrue(unregistered)
     }
-
-    @Test
-    fun `revision tracker dispatches only changed revisions`() {
-        val tracker = FeatureRevisionTracker()
-
-        assertTrue(tracker.accept(1L))
-        assertTrue(!tracker.accept(1L))
-        assertTrue(tracker.accept(2L))
-        tracker.reset()
-        assertTrue(tracker.accept(2L))
-    }
 }

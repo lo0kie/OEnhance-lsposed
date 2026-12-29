@@ -409,19 +409,6 @@ data class EnhancementSettings(
                 hideCarrierLockscreenEnabled
         }
 
-    fun withHideCarrierSurface(
-        surface: HideCarrierSurface,
-        hidden: Boolean,
-    ): EnhancementSettings =
-        when (surface) {
-            HideCarrierSurface.NOTIFICATION_CENTER ->
-                copy(hideCarrierNotificationCenterEnabled = hidden)
-            HideCarrierSurface.CONTROL_CENTER ->
-                copy(hideCarrierControlCenterEnabled = hidden)
-            HideCarrierSurface.LOCKSCREEN ->
-                copy(hideCarrierLockscreenEnabled = hidden)
-        }
-
     fun withHideCarrierSurfaces(hidden: Set<HideCarrierSurface>): EnhancementSettings =
         copy(
             hideStatusBarCarrierEnabled = hidden.isNotEmpty(),
@@ -453,21 +440,6 @@ data class EnhancementSettings(
         when (target) {
             RemoveCountdownTarget.GALLERY_RECYCLE_DELETE ->
                 removeCountdownGalleryRecycleDeleteEnabled
-        }
-
-    fun withHideDesktopTextTarget(
-        target: HideDesktopTextTarget,
-        hidden: Boolean,
-    ): EnhancementSettings =
-        when (target) {
-            HideDesktopTextTarget.APP ->
-                copy(hideDesktopTextAppEnabled = hidden)
-            HideDesktopTextTarget.FOLDER ->
-                copy(hideDesktopTextFolderEnabled = hidden)
-            HideDesktopTextTarget.FOLDER_APP ->
-                copy(hideDesktopTextFolderAppEnabled = hidden)
-            HideDesktopTextTarget.WIDGET ->
-                copy(hideDesktopTextWidgetEnabled = hidden)
         }
 
     fun withHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>): EnhancementSettings =

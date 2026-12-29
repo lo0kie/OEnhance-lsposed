@@ -139,26 +139,6 @@ internal class FeatureActivationController(
     }
 }
 
-internal class FeatureRevisionTracker {
-    private var lastRevision: Long? = null
-
-    fun accept(revision: Long): Boolean =
-        synchronized(this) {
-            if (lastRevision == revision) {
-                false
-            } else {
-                lastRevision = revision
-                true
-            }
-        }
-
-    fun reset() {
-        synchronized(this) {
-            lastRevision = null
-        }
-    }
-}
-
 internal object FeatureRuntimeMonitor {
     private data class Entry(
         val refresh: (EnhancementSettings) -> Unit,

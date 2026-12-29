@@ -13,10 +13,10 @@ class HookInstallReportTest {
     @Test
     fun `all discovered targets installed produces installed outcome`() {
         val collector = HookInstallReportCollector(specification)
-        collector.targetDiscovered("one")
-        collector.hookInstalled("one")
-        collector.targetDiscovered("two")
-        collector.hookInstalled("two")
+        collector.targetDiscovered()
+        collector.hookInstalled()
+        collector.targetDiscovered()
+        collector.hookInstalled()
 
         val report = collector.finish()
 
@@ -31,14 +31,14 @@ class HookInstallReportTest {
         assertEquals(HookInstallOutcome.NO_TARGET, missing.outcome)
 
         val failed = HookInstallReportCollector(specification)
-        failed.targetDiscovered("one")
+        failed.targetDiscovered()
         failed.failure("one", IllegalStateException("boom"))
         assertEquals(HookInstallOutcome.FAILED, failed.finish().outcome)
 
         val partial = HookInstallReportCollector(specification)
-        partial.targetDiscovered("one")
-        partial.hookInstalled("one")
-        partial.targetDiscovered("two")
+        partial.targetDiscovered()
+        partial.hookInstalled()
+        partial.targetDiscovered()
         assertEquals(HookInstallOutcome.PARTIAL, partial.finish().outcome)
     }
 }

@@ -14,7 +14,6 @@ internal enum class HookInstallOutcome {
 internal data class HookInstallIssue(
     val stage: String,
     val errorType: String,
-    val message: String?,
 )
 
 internal data class HookInstallReport(
@@ -45,11 +44,11 @@ internal class HookInstallReportCollector(
     private val installedCount = AtomicInteger(0)
     private val issues = CopyOnWriteArrayList<HookInstallIssue>()
 
-    fun targetDiscovered(target: String) {
+    fun targetDiscovered() {
         targetCount.incrementAndGet()
     }
 
-    fun hookInstalled(target: String) {
+    fun hookInstalled() {
         installedCount.incrementAndGet()
     }
 
@@ -61,7 +60,6 @@ internal class HookInstallReportCollector(
             HookInstallIssue(
                 stage = stage,
                 errorType = error?.javaClass?.simpleName ?: "MissingTarget",
-                message = error?.message,
             )
     }
 

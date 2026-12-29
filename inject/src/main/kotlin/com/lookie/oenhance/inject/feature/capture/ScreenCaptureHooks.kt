@@ -2,7 +2,6 @@ package com.lookie.oenhance.inject.feature.capture
 
 import android.hardware.display.DisplayManager
 import android.os.Process
-import android.os.SystemClock
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.OPLUS_APP_PLATFORM_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_SCREEN_RECORDER_PACKAGE

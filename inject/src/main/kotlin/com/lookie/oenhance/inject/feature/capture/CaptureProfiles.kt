@@ -1,6 +1,5 @@
 package com.lookie.oenhance.inject.feature.capture
 
-import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OPLUS_APP_PLATFORM_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_SCREEN_RECORDER_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_SCREENSHOT_PACKAGE

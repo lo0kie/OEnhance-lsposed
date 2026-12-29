@@ -3,13 +3,10 @@ package com.lookie.oenhance.domain
 import com.lookie.oenhance.contract.OEnhanceLog
 
 data class PublishedRelease(
-    val tagName: String,
     val versionName: String,
     val versionCode: Long,
-    val title: String,
     val releaseNotes: String,
     val releaseUrl: String,
-    val downloadUrl: String?,
 )
 
 enum class UpdateCheckFailure {

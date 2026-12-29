@@ -55,22 +55,6 @@ object OEnhanceLog {
         error: Throwable? = null,
     ) = write(ERROR, message, error)
 
-    fun guard(
-        what: String,
-        note: String = "不影响系统",
-        onError: () -> Unit = {},
-        block: () -> Unit,
-    ) {
-        try {
-            block()
-        } catch (error: Throwable) {
-            e("「$what」失败（已忽略，$note）：${error.javaClass.simpleName}", error)
-            onError()
-        }
-    }
-
-    fun snapshot(): String = synchronized(lock) { buffer.joinToString("\n") }
-
     fun lines(): List<String> = synchronized(lock) { ArrayList(buffer) }
 
     fun droppedLines(): Long = synchronized(lock) { dropped }
