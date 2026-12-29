@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -97,6 +98,7 @@ fun AppNavigation(
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
     onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    onUseFloatingBottomBarChange: (Boolean) -> Unit,
     onVerboseLogEnabledChange: (Boolean) -> Unit,
     onAppSelectionsChange: (AppSelectionKey, Set<AppSelection>) -> Unit,
     onAppSelectionModeChange: (AppSelectionKey, AppSelectionMode) -> Unit,
@@ -159,6 +161,8 @@ fun AppNavigation(
                     onHideModuleFromRecentsChange,
                 onHideModuleLauncherIconChange =
                     onHideModuleLauncherIconChange,
+                onUseFloatingBottomBarChange =
+                    onUseFloatingBottomBarChange,
                 onVerboseLogEnabledChange = onVerboseLogEnabledChange,
                 onAppSelectionsChange = onAppSelectionsChange,
                 onAppSelectionModeChange = onAppSelectionModeChange,
@@ -214,6 +218,8 @@ fun AppNavigation(
                             current.onHideModuleFromRecentsChange,
                         onHideModuleLauncherIconChange =
                             current.onHideModuleLauncherIconChange,
+                        onUseFloatingBottomBarChange =
+                            current.onUseFloatingBottomBarChange,
                         onVerboseLogEnabledChange = current.onVerboseLogEnabledChange,
                         onReset = current.onReset,
                         onRestartScopeApps = current.onRestartScopeApps,
@@ -494,6 +500,7 @@ private data class AppRootParameters(
     val onLanguageChange: (AppLanguageMode) -> Unit,
     val onHideModuleFromRecentsChange: (Boolean) -> Unit,
     val onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    val onUseFloatingBottomBarChange: (Boolean) -> Unit,
     val onVerboseLogEnabledChange: (Boolean) -> Unit,
     val onAppSelectionsChange: (AppSelectionKey, Set<AppSelection>) -> Unit,
     val onAppSelectionModeChange: (AppSelectionKey, AppSelectionMode) -> Unit,
@@ -532,6 +539,7 @@ private fun AppRootShell(
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
     onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    onUseFloatingBottomBarChange: (Boolean) -> Unit,
     onVerboseLogEnabledChange: (Boolean) -> Unit,
     onAppSelectionsChange: (AppSelectionKey, Set<AppSelection>) -> Unit,
     onAppSelectionModeChange: (AppSelectionKey, AppSelectionMode) -> Unit,
@@ -565,7 +573,13 @@ private fun AppRootShell(
     val rootBackdrop = rememberPageBackdrop()
     val materialBackdrop = rememberMaterialBackdropProvider(rootBackdrop)
     val popupBlur = rememberPopupMaterialBlur(rootBackdrop)
-    val bottomInset = rememberFloatingBottomBarHeight()
+    val floatingBottomInset = rememberFloatingBottomBarHeight()
+    val bottomInset =
+        if (state.settings.useFloatingBottomBarEnabled) {
+            floatingBottomInset
+        } else {
+            0.dp
+        }
     val controlsEnabled = moduleActive == true
     val hasPendingChanges =
         remember(state.settings) {
@@ -688,24 +702,23 @@ private fun AppRootShell(
                         selectedTab = selectedTab,
                         onTabSelected = selectTab,
                         moduleActive = moduleActive,
-                        hasPendingChanges = hasPendingChanges,
-                        onRequestReset = { showResetConfirmation = true },
-                        onRequestRestartScopeApps = {
-                            restartScopeSelection = emptySet()
-                            restartScopeSnapshot = onRefreshModuleScope()
-                            showSystemRestartWarning = false
-                            showRestartScopeDialog = true
-                        },
-                        onExportLogs = onExportLogs,
+                        useFloatingBottomBar = state.settings.useFloatingBottomBarEnabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },
-        ) {
+        ) { contentPadding ->
             Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        .then(
+                            if (state.settings.useFloatingBottomBarEnabled) {
+                                Modifier
+                            } else {
+                                Modifier.padding(contentPadding)
+                            },
+                        )
                         .then(
                             if (rootBackdrop != null) {
                                 Modifier.layerBackdrop(rootBackdrop)
@@ -921,6 +934,15 @@ private fun AppRootShell(
                                     onCheckForUpdates = onCheckForUpdates,
                                     onOpenScopePage = onOpenScopePage,
                                     onOpenFeaturesPage = { selectTab(AppTab.FEATURES) },
+                                    hasPendingChanges = hasPendingChanges,
+                                    onRequestReset = { showResetConfirmation = true },
+                                    onRequestRestartScopeApps = {
+                                        restartScopeSelection = emptySet()
+                                        restartScopeSnapshot = onRefreshModuleScope()
+                                        showSystemRestartWarning = false
+                                        showRestartScopeDialog = true
+                                    },
+                                    onExportLogs = onExportLogs,
                                 )
                             }
                             AppTab.SETTINGS -> {
@@ -935,6 +957,8 @@ private fun AppRootShell(
                                         onHideModuleFromRecentsChange,
                                     onHideModuleLauncherIconChange =
                                         onHideModuleLauncherIconChange,
+                                    onUseFloatingBottomBarChange =
+                                        onUseFloatingBottomBarChange,
                                     onVerboseLogEnabledChange = onVerboseLogEnabledChange,
                                     onExportSettings = onExportSettings,
                                     onImportSettings = onImportSettings,

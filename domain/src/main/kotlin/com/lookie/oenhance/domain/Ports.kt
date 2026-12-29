@@ -71,6 +71,7 @@ interface SettingsRepository {
     fun setHideModuleFromRecentsEnabled(enabled: Boolean)
 
     fun setHideModuleLauncherIconEnabled(enabled: Boolean)
+    fun setUseFloatingBottomBarEnabled(enabled: Boolean)
 
     fun setVerboseLogEnabled(enabled: Boolean)
 

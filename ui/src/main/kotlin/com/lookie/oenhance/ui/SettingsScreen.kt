@@ -64,6 +64,7 @@ fun SettingsScreen(
     onLanguageChange: (AppLanguageMode) -> Unit,
     onHideModuleFromRecentsChange: (Boolean) -> Unit,
     onHideModuleLauncherIconChange: (Boolean) -> Unit,
+    onUseFloatingBottomBarChange: (Boolean) -> Unit,
     onVerboseLogEnabledChange: (Boolean) -> Unit,
     onExportSettings: () -> Unit,
     onImportSettings: () -> Unit,
@@ -177,6 +178,19 @@ fun SettingsScreen(
                                 ),
                             startAction = {
                                 OEnhanceIcon(AppGlyph.HIDE_LAUNCHER_ICON)
+                            },
+                        )
+                    }
+                    item(key = "use_floating_bottom_bar") {
+                        SwitchPreference(
+                            checked = state.settings.useFloatingBottomBarEnabled,
+                            onCheckedChange = onUseFloatingBottomBarChange,
+                            title =
+                                I18n.get(
+                                    Strings.UI_USE_FLOATING_BOTTOM_BAR_TITLE,
+                                ),
+                            startAction = {
+                                OEnhanceIcon(AppGlyph.FLOATING_WINDOW)
                             },
                         )
                     }

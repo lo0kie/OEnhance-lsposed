@@ -19,7 +19,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,14 +40,21 @@ import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.DropdownEntry
+import io.github.suqi8.coui.kmp.basic.DropdownDefaults
+import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.MarqueeText
 import io.github.suqi8.coui.kmp.basic.PullToRefresh
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.basic.ArrowRight
+import io.github.suqi8.coui.kmp.icon.basic.More
+import io.github.suqi8.coui.kmp.popup.OverlayDropdownPopup
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.LocalContentColor
 import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 import io.github.suqi8.coui.kmp.utils.COUILayoutGrid
 import io.github.suqi8.coui.kmp.utils.PressFeedbackType
@@ -59,12 +70,23 @@ fun HomeScreen(
     onCheckForUpdates: () -> Unit = {},
     onOpenScopePage: () -> Unit = {},
     onOpenFeaturesPage: () -> Unit = {},
+    hasPendingChanges: Boolean = false,
+    onRequestReset: () -> Unit = {},
+    onRequestRestartScopeApps: () -> Unit = {},
+    onExportLogs: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val colors = COUITheme.colorScheme
     val scrollBehavior = COUIScrollBehavior()
+    var menuExpanded by remember { mutableStateOf(false) }
+    val menuEnabled = moduleActive == true
+    LaunchedEffect(menuEnabled) {
+        if (!menuEnabled) {
+            menuExpanded = false
+        }
+    }
     val platform = state.platform
     val unknown = I18n.get(Strings.UI_UNKNOWN)
     val statusColor =
@@ -156,6 +178,54 @@ fun HomeScreen(
                 subtitle = platform.appVersion.ifBlank { unknown },
                 scrollBehavior = scrollBehavior,
                 material = material,
+                actions = {
+                    Box {
+                        IconButton(
+                            onClick = { menuExpanded = true },
+                            enabled = menuEnabled,
+                            material = menuEnabled,
+                        ) {
+                            Icon(
+                                imageVector = COUIIcons.Basic.More,
+                                contentDescription = I18n.get(Strings.UI_MORE_OPTIONS),
+                                tint =
+                                    if (menuEnabled) {
+                                        LocalContentColor.current
+                                    } else {
+                                        colors.disabledNeutral
+                                    },
+                            )
+                        }
+                        OverlayDropdownPopup(
+                            entry =
+                                DropdownEntry(
+                                    items =
+                                        listOf(
+                                            DropdownItem(
+                                                text = I18n.get(Strings.UI_RESET),
+                                                enabled = hasPendingChanges,
+                                                onClick = onRequestReset,
+                                            ),
+                                            DropdownItem(
+                                                text = I18n.get(Strings.UI_RESTART_SCOPE_APPS),
+                                                onClick = onRequestRestartScopeApps,
+                                            ),
+                                            DropdownItem(
+                                                text = I18n.get(Strings.UI_EXPORT_LOGS),
+                                                onClick = onExportLogs,
+                                            ),
+                                        ),
+                                ),
+                            show = menuExpanded && menuEnabled,
+                            onDismiss = { menuExpanded = false },
+                            onDismissFinished = { menuExpanded = false },
+                            maxHeight = null,
+                            dropdownColors = DropdownDefaults.dropdownColors(),
+                            renderInRootScaffold = true,
+                            collapseOnSelection = true,
+                        )
+                    }
+                },
             )
         },
     ) { paddingValues, _ ->

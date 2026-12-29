@@ -259,6 +259,8 @@ class MainActivity : ComponentActivity() {
                         container.dashboardUseCase::setHideModuleFromRecentsEnabled,
                     onHideModuleLauncherIconChange =
                         container.dashboardUseCase::setHideModuleLauncherIconEnabled,
+                    onUseFloatingBottomBarChange =
+                        container.dashboardUseCase::setUseFloatingBottomBarEnabled,
                     onVerboseLogEnabledChange =
                         container.dashboardUseCase::setVerboseLogEnabled,
                     onNetworkSpeedIntervalChange =

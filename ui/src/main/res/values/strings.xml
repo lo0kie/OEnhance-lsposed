@@ -361,6 +361,7 @@
     <string name="ui_update_open_release">查看更新</string>
     <string name="ui_update_up_to_date_summary">当前版本 {version}</string>
     <string name="ui_update_up_to_date_title">已是最新版本</string>
+    <string name="ui_use_floating_bottom_bar_title">使用悬浮底栏</string>
     <string name="ui_verbose_log_summary">开启后记录详细日志（仅用于调试）</string>
     <string name="ui_verbose_log_title">记录详细日志</string>
     <string name="upstream_reference_action">知道了</string>

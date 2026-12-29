@@ -265,6 +265,12 @@ class SharedPreferencesSettingsRepository(
         }
     }
 
+    override fun setUseFloatingBottomBarEnabled(enabled: Boolean) {
+        if (update { it.copy(useFloatingBottomBarEnabled = enabled) }) {
+            OEnhanceLog.i("设置变更：useFloatingBottomBar=$enabled")
+        }
+    }
+
     override fun setVerboseLogEnabled(enabled: Boolean) {
         if (update { it.copy(verboseLogEnabled = enabled) }) {
             OEnhanceLog.i("设置变更：verboseLogEnabled=$enabled")

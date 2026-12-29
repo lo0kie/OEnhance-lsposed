@@ -196,6 +196,10 @@ class DashboardUseCase(
         settingsRepository.setHideModuleFromRecentsEnabled(enabled)
     }
 
+    fun setUseFloatingBottomBarEnabled(enabled: Boolean) {
+        settingsRepository.setUseFloatingBottomBarEnabled(enabled)
+    }
+
     fun setHideModuleLauncherIconEnabled(enabled: Boolean) {
         settingsRepository.setHideModuleLauncherIconEnabled(enabled)
     }

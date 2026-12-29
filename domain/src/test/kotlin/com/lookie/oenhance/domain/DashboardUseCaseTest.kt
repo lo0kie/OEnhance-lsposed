@@ -812,6 +812,10 @@ private class FakeSettingsRepository : SettingsRepository {
         state.value = state.value.copy(hideModuleLauncherIconEnabled = enabled)
     }
 
+    override fun setUseFloatingBottomBarEnabled(enabled: Boolean) {
+        state.value = state.value.copy(useFloatingBottomBarEnabled = enabled)
+    }
+
     override fun setVerboseLogEnabled(enabled: Boolean) {
         state.value = state.value.copy(verboseLogEnabled = enabled)
     }

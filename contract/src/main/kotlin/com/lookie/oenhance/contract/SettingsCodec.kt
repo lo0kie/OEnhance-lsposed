@@ -308,6 +308,11 @@ object SettingsCodec {
                 } else {
                     false
                 },
+            useFloatingBottomBarEnabled =
+                source.getBoolean(
+                    KEY_USE_FLOATING_BOTTOM_BAR_ENABLED,
+                    true,
+                ),
             verboseLogEnabled =
                 if (storedVersion >= 41) {
                     source.getBoolean(KEY_VERBOSE_LOG_ENABLED, false)
@@ -494,6 +499,8 @@ object SettingsCodec {
                     normalized.hideModuleFromRecentsEnabled,
                 KEY_HIDE_MODULE_LAUNCHER_ICON_ENABLED to
                     normalized.hideModuleLauncherIconEnabled,
+                KEY_USE_FLOATING_BOTTOM_BAR_ENABLED to
+                    normalized.useFloatingBottomBarEnabled,
                 KEY_VERBOSE_LOG_ENABLED to normalized.verboseLogEnabled,
             )
         CorePatchOption.entries.forEach { option ->
