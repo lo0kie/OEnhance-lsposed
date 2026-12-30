@@ -61,6 +61,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.STATUS_BAR_ICON_SORT,
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
                 EnhancementFeature.HIDE_DESKTOP_TEXT,
+                EnhancementFeature.HIDE_DESKTOP_APPS,
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS,
                 EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
                 EnhancementFeature.HIDE_DEVELOPER_MODE,
@@ -162,6 +163,14 @@ class DashboardUseCaseTest {
             requireNotNull(definitions[EnhancementFeature.SHOW_RECENT_MEMORY_INFO])
         val recentAppIconDetails =
             requireNotNull(definitions[EnhancementFeature.RECENT_APP_ICON_DETAILS])
+        val hideDesktopText =
+            requireNotNull(definitions[EnhancementFeature.HIDE_DESKTOP_TEXT])
+        val hideDesktopApps =
+            requireNotNull(definitions[EnhancementFeature.HIDE_DESKTOP_APPS])
+        assertEquals(FeatureAvailability.READY, hideDesktopText.availability)
+        assertEquals(FeatureAvailability.READY, hideDesktopApps.availability)
+        assertEquals(FeatureCategory.LAUNCHER_AND_DISPLAY, hideDesktopText.category)
+        assertEquals(FeatureCategory.LAUNCHER_AND_DISPLAY, hideDesktopApps.category)
         val corePatch = requireNotNull(definitions[EnhancementFeature.CORE_PATCH])
         val allowScreenCapture =
             requireNotNull(definitions[EnhancementFeature.ALLOW_SCREEN_CAPTURE])
@@ -660,6 +669,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.HIDE_DESKTOP_TEXT ->
                     state.value.copy(hideDesktopTextEnabled = enabled)
+
+                EnhancementFeature.HIDE_DESKTOP_APPS ->
+                    state.value.copy(hideDesktopAppsEnabled = enabled)
 
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->
                     state.value.copy(hideBatteryChargingIconEnabled = enabled)

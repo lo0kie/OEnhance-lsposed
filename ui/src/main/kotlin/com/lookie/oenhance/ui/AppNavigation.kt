@@ -246,6 +246,7 @@ fun AppNavigation(
                                     FeatureDestination.ALLOW_ALL_APPS_FLOATING_WINDOW_APPS,
                                     FeatureDestination.ALLOW_ALL_APPS_SPLIT_SCREEN_APPS,
                                     FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS,
+                                    FeatureDestination.HIDE_DESKTOP_APPS,
                                 ),
                         onOpenFeatureDestination = { destination ->
                             when (destination) {
@@ -283,6 +284,13 @@ fun AppNavigation(
                                     navController.push(
                                         AppRoute.AppPicker(
                                             AppSelectionKey.DISABLE_APP_BRIGHTNESS.name,
+                                        ),
+                                    )
+                                }
+                                FeatureDestination.HIDE_DESKTOP_APPS -> {
+                                    navController.push(
+                                        AppRoute.AppPicker(
+                                            AppSelectionKey.HIDE_DESKTOP_APPS.name,
                                         ),
                                     )
                                 }
@@ -417,6 +425,8 @@ fun AppNavigation(
                                         )
                                     AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
                                         I18n.get(Strings.FEATURE_DISABLE_APP_BRIGHTNESS_TITLE)
+                                    AppSelectionKey.HIDE_DESKTOP_APPS ->
+                                        I18n.get(Strings.FEATURE_HIDE_DESKTOP_APPS_TITLE)
                                 },
                             selectionKey = key,
                         selected = current.state.settings.appSelections(key),
@@ -921,7 +931,22 @@ private fun AppRootShell(
                                     supportedDestinations = supportedDestinations,
                                     onOpenFeatureDestination = { destination ->
                                         exitFeatureSearch()
-                                        if (destination.appSelectionKey() != null) {
+                                        if (
+                                            destination ==
+                                                FeatureDestination.HIDE_DESKTOP_APPS
+                                        ) {
+                                            if (
+                                                !state.settings.isFeatureEnabled(
+                                                    EnhancementFeature.HIDE_DESKTOP_APPS,
+                                                )
+                                            ) {
+                                                onFeatureEnabledChange(
+                                                    EnhancementFeature.HIDE_DESKTOP_APPS,
+                                                    true,
+                                                )
+                                            }
+                                            onOpenFeatureDestination(destination)
+                                        } else if (destination.appSelectionKey() != null) {
                                             appScopeDialogDestination = destination
                                             appScopeDialogTitle =
                                                 destination.appScopeTitle()

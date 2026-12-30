@@ -18,6 +18,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(hideStatusBarCarrierEnabled = true),
                 EnhancementFeature.HIDE_DESKTOP_TEXT to
                     EnhancementSettings(hideDesktopTextEnabled = true),
+                EnhancementFeature.HIDE_DESKTOP_APPS to
+                    EnhancementSettings(hideDesktopAppsEnabled = true),
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS to
                     EnhancementSettings(hideSelectedNotificationsEnabled = true),
                 EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT to
@@ -255,6 +257,38 @@ class EnhancementSettingsTest {
         HideCarrierSurface.entries.forEach { surface ->
             assertFalse(cleared.isHideCarrierSurfaceEnabled(surface))
         }
+    }
+
+    @Test
+    fun `hide desktop apps selections are saved independently and fixed to selected mode`() {
+        val primary = AppSelection("com.example.app")
+        val clone = AppSelection("com.example.app", 999)
+        val settings =
+            EnhancementSettings()
+                .withFeatureEnabled(EnhancementFeature.HIDE_DESKTOP_APPS, true)
+                .withAppSelections(
+                    AppSelectionKey.HIDE_DESKTOP_APPS,
+                    setOf(primary, clone),
+                )
+
+        assertTrue(settings.isFeatureEnabled(EnhancementFeature.HIDE_DESKTOP_APPS))
+        assertEquals(
+            setOf(primary, clone),
+            settings.appSelections(AppSelectionKey.HIDE_DESKTOP_APPS),
+        )
+        assertTrue(settings.isAppSelected(AppSelectionKey.HIDE_DESKTOP_APPS, clone))
+        assertFalse(settings.isAppSelected(AppSelectionKey.HIDE_DESKTOP_APPS, "com.other.app"))
+        assertEquals(
+            AppSelectionMode.SELECTED_APPS,
+            settings.selectionMode(AppSelectionKey.HIDE_DESKTOP_APPS),
+        )
+        assertEquals(
+            AppSelectionMode.SELECTED_APPS,
+            settings.withSelectionMode(
+                AppSelectionKey.HIDE_DESKTOP_APPS,
+                AppSelectionMode.ALL_APPS,
+            ).selectionMode(AppSelectionKey.HIDE_DESKTOP_APPS),
+        )
     }
 
     @Test

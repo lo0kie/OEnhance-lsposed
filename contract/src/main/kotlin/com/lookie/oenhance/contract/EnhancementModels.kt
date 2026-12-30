@@ -5,6 +5,7 @@ enum class EnhancementFeature {
     STATUS_BAR_ICON_SORT,
     HIDE_STATUS_BAR_CARRIER,
     HIDE_DESKTOP_TEXT,
+    HIDE_DESKTOP_APPS,
     HIDE_SELECTED_NOTIFICATIONS,
     REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
     HIDE_DEVELOPER_MODE,
@@ -94,6 +95,7 @@ enum class FeatureDestination {
     ALLOW_ALL_APPS_FLOATING_WINDOW_APPS,
     ALLOW_ALL_APPS_SPLIT_SCREEN_APPS,
     DISABLE_APP_BRIGHTNESS_APPS,
+    HIDE_DESKTOP_APPS,
 }
 
 enum class AppSelectionMode {
@@ -179,6 +181,7 @@ enum class AppSelectionKey(
     ALLOW_ALL_APPS_FLOATING_WINDOW(KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_APPS),
     ALLOW_ALL_APPS_SPLIT_SCREEN(KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_APPS),
     DISABLE_APP_BRIGHTNESS(KEY_DISABLE_APP_BRIGHTNESS_APPS),
+    HIDE_DESKTOP_APPS(KEY_HIDE_DESKTOP_APPS),
 }
 
 data class AppSelection(
@@ -224,6 +227,8 @@ data class EnhancementSettings(
     val removeCountdownPhoneManagerAllowlistEnabled: Boolean = false,
     val filePickerDefaultFilesEnabled: Boolean = false,
     val hideDesktopTextEnabled: Boolean = false,
+    val hideDesktopAppsEnabled: Boolean = false,
+    val hideDesktopApps: Set<AppSelection> = emptySet(),
     val hideDesktopTextAppEnabled: Boolean = false,
     val hideDesktopTextFolderEnabled: Boolean = false,
     val hideDesktopTextFolderAppEnabled: Boolean = false,
@@ -301,6 +306,8 @@ data class EnhancementSettings(
                 allowAllAppsSplitScreenSelectionMode
             AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
                 disableAppBrightnessSelectionMode
+            AppSelectionKey.HIDE_DESKTOP_APPS ->
+                AppSelectionMode.SELECTED_APPS
         }
 
     fun withSelectionMode(
@@ -317,6 +324,7 @@ data class EnhancementSettings(
                 copy(allowAllAppsSplitScreenSelectionMode = mode)
             AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
                 copy(disableAppBrightnessSelectionMode = mode)
+            AppSelectionKey.HIDE_DESKTOP_APPS -> this
         }
 
     fun isAppSelected(
@@ -333,6 +341,7 @@ data class EnhancementSettings(
                 selection in allowAllAppsSplitScreenApps
             AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
                 selection in disableAppBrightnessApps
+            AppSelectionKey.HIDE_DESKTOP_APPS -> selection in hideDesktopApps
         }
 
     fun appSelections(key: AppSelectionKey): Set<AppSelection> =
@@ -345,6 +354,7 @@ data class EnhancementSettings(
                 allowAllAppsSplitScreenApps
             AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
                 disableAppBrightnessApps
+            AppSelectionKey.HIDE_DESKTOP_APPS -> hideDesktopApps
         }
 
     fun isAppSelected(
@@ -372,6 +382,8 @@ data class EnhancementSettings(
                 copy(allowAllAppsSplitScreenApps = selections)
             AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
                 copy(disableAppBrightnessApps = selections)
+            AppSelectionKey.HIDE_DESKTOP_APPS ->
+                copy(hideDesktopApps = selections)
         }
 
     fun isFeatureEnabled(feature: EnhancementFeature): Boolean =
@@ -380,6 +392,7 @@ data class EnhancementSettings(
             EnhancementFeature.STATUS_BAR_ICON_SORT -> statusBarIconSortEnabled
             EnhancementFeature.HIDE_STATUS_BAR_CARRIER -> hideStatusBarCarrierEnabled
             EnhancementFeature.HIDE_DESKTOP_TEXT -> hideDesktopTextEnabled
+            EnhancementFeature.HIDE_DESKTOP_APPS -> hideDesktopAppsEnabled
             EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                 hideSelectedNotificationsEnabled
             EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
@@ -513,6 +526,8 @@ data class EnhancementSettings(
                 copy(hideStatusBarCarrierEnabled = enabled)
             EnhancementFeature.HIDE_DESKTOP_TEXT ->
                 copy(hideDesktopTextEnabled = enabled)
+            EnhancementFeature.HIDE_DESKTOP_APPS ->
+                copy(hideDesktopAppsEnabled = enabled)
             EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                 copy(hideSelectedNotificationsEnabled = enabled)
             EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->

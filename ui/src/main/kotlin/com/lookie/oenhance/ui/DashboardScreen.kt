@@ -1188,6 +1188,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.HIDE_DESKTOP_TEXT,
             )
 
+        EnhancementFeature.HIDE_DESKTOP_APPS ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_HIDE_DESKTOP_APPS_TITLE),
+                summary = null,
+                glyph = AppGlyph.HIDE_DESKTOP_APPS,
+            )
+
         EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_HIDE_SELECTED_NOTIFICATIONS_TITLE),

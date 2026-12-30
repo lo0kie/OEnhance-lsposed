@@ -33,6 +33,8 @@ const val KEY_HIDE_DEVELOPER_MODE_ENABLED = "hide_developer_mode_enabled"
 const val KEY_FILE_PICKER_DEFAULT_FILES_ENABLED =
     "file_picker_default_files_enabled"
 const val KEY_HIDE_DESKTOP_TEXT_ENABLED = "hide_desktop_text_enabled"
+const val KEY_HIDE_DESKTOP_APPS_ENABLED = "hide_desktop_apps_enabled"
+const val KEY_HIDE_DESKTOP_APPS = "hide_desktop_apps"
 const val KEY_HIDE_DESKTOP_TEXT_APP_ENABLED = "hide_desktop_text_app_enabled"
 const val KEY_HIDE_DESKTOP_TEXT_FOLDER_ENABLED = "hide_desktop_text_folder_enabled"
 const val KEY_HIDE_DESKTOP_TEXT_FOLDER_APP_ENABLED =
@@ -105,7 +107,7 @@ const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
 const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
     "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 49
+const val CURRENT_SCHEMA_VERSION = 50
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(

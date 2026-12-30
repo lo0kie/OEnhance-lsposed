@@ -129,6 +129,7 @@ enum class AppGlyph {
     STATUS_BAR_ICON_SORT,
     HIDE_STATUS_BAR_CARRIER,
     HIDE_DESKTOP_TEXT,
+    HIDE_DESKTOP_APPS,
     HIDE_SELECTED_NOTIFICATIONS,
     REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
     HIDE_DEVELOPER_MODE,
@@ -228,6 +229,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.VERBOSE_LOG -> TablerIcons.Outline.ListDetails
         AppGlyph.HIDE_STATUS_BAR_CARRIER -> TablerIcons.Outline.CellSignalOff
         AppGlyph.HIDE_DESKTOP_TEXT -> TablerIcons.Outline.TextColor
+        AppGlyph.HIDE_DESKTOP_APPS -> TablerIcons.Outline.AppsOff
         AppGlyph.HIDE_SELECTED_NOTIFICATIONS -> TablerIcons.Outline.BellOff
         AppGlyph.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
             TablerIcons.Outline.ScanEye

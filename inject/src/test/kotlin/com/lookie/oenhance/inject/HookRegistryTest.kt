@@ -311,6 +311,24 @@ class HookRegistryTest {
     }
 
     @Test
+    fun `launcher hide desktop apps uses its own switch and process scope`() {
+        val launcher = profile(LAUNCHER_PACKAGE, "app", 37)
+        val hideDesktopApps =
+            HookRegistry.plan(launcher).registrations.single {
+                it.specification.adapterId == "launcher-hide-desktop-apps-api33"
+            }
+
+        assertTrue(
+            hideDesktopApps.instantiate(launcher).featureSpec.feature ==
+                EnhancementFeature.HIDE_DESKTOP_APPS,
+        )
+        assertEquals(
+            HookProcessScope.App(LAUNCHER_PACKAGE),
+            hideDesktopApps.processScope,
+        )
+    }
+
+    @Test
     fun `phone manager allowlist countdown uses remove countdown feature and process scope`() {
         val phoneManager = profile(PHONE_MANAGER_PACKAGE, "app", 37)
         val hook =

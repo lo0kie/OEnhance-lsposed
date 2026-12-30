@@ -68,6 +68,13 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.LAUNCHER),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.HIDE_DESKTOP_APPS,
+                category = FeatureCategory.LAUNCHER_AND_DISPLAY,
+                availability = FeatureAvailability.READY,
+                destination = FeatureDestination.HIDE_DESKTOP_APPS,
+                requiredScopes = setOf(LsposedScope.LAUNCHER),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.FORCE_DARK_ALL_APPS,
                 category = FeatureCategory.LAUNCHER_AND_DISPLAY,
                 availability = FeatureAvailability.READY,

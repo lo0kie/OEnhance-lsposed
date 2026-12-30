@@ -144,6 +144,8 @@ internal fun FeatureDestination.appSelectionKey(): AppSelectionKey? =
             AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN
         FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS ->
             AppSelectionKey.DISABLE_APP_BRIGHTNESS
+        FeatureDestination.HIDE_DESKTOP_APPS ->
+            AppSelectionKey.HIDE_DESKTOP_APPS
         else -> null
     }
 
@@ -157,6 +159,8 @@ internal fun FeatureDestination.appScopeTitle(): String =
             I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_SPLIT_SCREEN_TITLE)
         FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS ->
             I18n.get(Strings.FEATURE_DISABLE_APP_BRIGHTNESS_TITLE)
+        FeatureDestination.HIDE_DESKTOP_APPS ->
+            I18n.get(Strings.FEATURE_HIDE_DESKTOP_APPS_TITLE)
         else -> ""
     }
 
@@ -171,4 +175,6 @@ internal fun AppSelectionKey.feature(): EnhancementFeature =
             EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN
         AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
             EnhancementFeature.DISABLE_APP_BRIGHTNESS
+        AppSelectionKey.HIDE_DESKTOP_APPS ->
+            EnhancementFeature.HIDE_DESKTOP_APPS
     }

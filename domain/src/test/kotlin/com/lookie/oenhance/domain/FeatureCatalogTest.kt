@@ -69,6 +69,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.HIDE_DESKTOP_TEXT to
                     setOf(LsposedScope.LAUNCHER),
+                EnhancementFeature.HIDE_DESKTOP_APPS to
+                    setOf(LsposedScope.LAUNCHER),
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS to
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT to
@@ -150,12 +152,15 @@ class FeatureCatalogTest {
                     com.lookie.oenhance.contract.FeatureDestination.ALLOW_ALL_APPS_SPLIT_SCREEN_APPS,
                 EnhancementFeature.DISABLE_APP_BRIGHTNESS to
                     com.lookie.oenhance.contract.FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS,
+                EnhancementFeature.HIDE_DESKTOP_APPS to
+                    FeatureDestination.HIDE_DESKTOP_APPS,
             ),
             listOf(
                 EnhancementFeature.DARK_SPLASH,
                 EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
                 EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
                 EnhancementFeature.DISABLE_APP_BRIGHTNESS,
+                EnhancementFeature.HIDE_DESKTOP_APPS,
             ).associateWith { feature -> definitions.getValue(feature).destination },
         )
     }

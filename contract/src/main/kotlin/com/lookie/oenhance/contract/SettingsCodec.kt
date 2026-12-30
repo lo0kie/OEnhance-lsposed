@@ -167,6 +167,20 @@ object SettingsCodec {
             hideDesktopTextEnabled =
                 storedVersion >= 38 &&
                     source.getBoolean(KEY_HIDE_DESKTOP_TEXT_ENABLED, false),
+            hideDesktopAppsEnabled =
+                storedVersion >= 50 &&
+                    source.getBoolean(KEY_HIDE_DESKTOP_APPS_ENABLED, false),
+            hideDesktopApps =
+                if (storedVersion >= 50) {
+                    source
+                        .getString(KEY_HIDE_DESKTOP_APPS, null)
+                        .orEmpty()
+                        .split('|')
+                        .mapNotNull(AppSelection::fromKey)
+                        .toSet()
+                } else {
+                    emptySet()
+                },
             hideDesktopTextAppEnabled =
                 storedVersion >= 38 &&
                     source.getBoolean(KEY_HIDE_DESKTOP_TEXT_APP_ENABLED, false),
@@ -491,6 +505,8 @@ object SettingsCodec {
                     normalized.filePickerDefaultFilesEnabled,
                 KEY_HIDE_DESKTOP_TEXT_ENABLED to
                     normalized.hideDesktopTextEnabled,
+                KEY_HIDE_DESKTOP_APPS_ENABLED to
+                    normalized.hideDesktopAppsEnabled,
                 KEY_HIDE_DESKTOP_TEXT_APP_ENABLED to
                     normalized.hideDesktopTextAppEnabled,
                 KEY_HIDE_DESKTOP_TEXT_FOLDER_ENABLED to
@@ -625,6 +641,11 @@ object SettingsCodec {
                             .map(AppSelection::key)
                             .sorted()
                             .joinToString("|"),
+                    KEY_HIDE_DESKTOP_APPS to
+                        normalized.hideDesktopApps
+                            .map(AppSelection::key)
+                            .sorted()
+                            .joinToString("|"),
                 ),
         )
     }
@@ -672,6 +693,8 @@ object SettingsCodec {
                         encoded.strings[KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE],
                     KEY_DISABLE_APP_BRIGHTNESS_APPS to
                         encoded.strings[KEY_DISABLE_APP_BRIGHTNESS_APPS],
+                    KEY_HIDE_DESKTOP_APPS to
+                        encoded.strings[KEY_HIDE_DESKTOP_APPS],
                     KEY_XIAOBU_FONT_WEIGHT_MODE to
                         encoded.strings[KEY_XIAOBU_FONT_WEIGHT_MODE],
                 ),

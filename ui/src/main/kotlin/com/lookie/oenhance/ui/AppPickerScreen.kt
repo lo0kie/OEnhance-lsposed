@@ -144,7 +144,9 @@ fun AppPickerScreen(
     var hasLoaded by remember { mutableStateOf(false) }
     var selectedSnapshot by remember { mutableStateOf(selected) }
     var pinnedSelection by remember { mutableStateOf(selected) }
-    var showSystemApps by remember { mutableStateOf(false) }
+    var showSystemApps by remember {
+        mutableStateOf(selectionKey == AppSelectionKey.HIDE_DESKTOP_APPS)
+    }
     var menuExpanded by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
@@ -164,7 +166,12 @@ fun AppPickerScreen(
     LaunchedEffect(loader, selectionKey, refreshKey, canReadAppList) {
         if (!canReadAppList) return@LaunchedEffect
         try {
-            val loaded = withContext(Dispatchers.IO) { loader.load() }
+            val loaded =
+                withContext(Dispatchers.IO) {
+                    loader.load(
+                        launchableOnly = selectionKey == AppSelectionKey.HIDE_DESKTOP_APPS,
+                    )
+                }
             val snapshot = latestSelected
             allApps = loaded
             selectedSnapshot = snapshot
@@ -598,10 +605,14 @@ private class AppPickerLoader(
         discoverAlternateUserIds()
     }
 
-    fun load(): List<AppPickerItem> {
-        val installed =
-            runCatching { packageManager.getInstalledApplications(0) }
-                .getOrDefault(emptyList())
+    fun load(launchableOnly: Boolean = false): List<AppPickerItem> {
+        val installed = queryPrimaryApps(launchableOnly = launchableOnly)
+        val launchablePackages =
+            if (launchableOnly) {
+                installed.mapTo(HashSet()) { info -> info.packageName }
+            } else {
+                null
+            }
         val result = ArrayList<AppPickerItem>(installed.size + alternateUserIds.size * 8)
         installed.mapTo(result) { info ->
             toItem(
@@ -612,7 +623,7 @@ private class AppPickerLoader(
             )
         }
         alternateUserIds.forEachIndexed { index, userId ->
-            runCatching { queryLaunchableAppsAsUser(userId) }
+            runCatching { queryLaunchableAppsAsUser(userId, launchablePackages) }
                 .getOrDefault(emptyList())
                 .mapTo(result) { info ->
                     toItem(
@@ -624,7 +635,8 @@ private class AppPickerLoader(
                 }
         }
         OEnhanceLog.i(
-            "通用应用选择页加载：主用户=${installed.size}，分身用户=${alternateUserIds.size}，总计=${result.size}",
+            "通用应用选择页加载：主用户=${installed.size}，分身用户=${alternateUserIds.size}，" +
+                "仅桌面图标=$launchableOnly，总计=${result.size}",
         )
         val order =
             AppPickerNameOrder.comparator<AppPickerItem>(
@@ -633,6 +645,27 @@ private class AppPickerLoader(
                 tieBreak = { it.selection.key },
             )
         return result.distinctBy { it.selection.key }.sortedWith(order)
+    }
+
+    private fun queryPrimaryApps(
+        launchableOnly: Boolean,
+    ): List<android.content.pm.ApplicationInfo> {
+        if (!launchableOnly) {
+            return runCatching { packageManager.getInstalledApplications(0) }
+                .getOrDefault(emptyList())
+        }
+        return runCatching {
+                val intent =
+                    Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_LAUNCHER)
+                packageManager.queryIntentActivities(intent, 0)
+                    .mapNotNull { resolveInfo ->
+                        resolveInfo.activityInfo?.applicationInfo
+                    }
+                    .distinctBy { info -> info.packageName }
+            }.onFailure { error ->
+                OEnhanceLog.w("查询有桌面图标的应用失败", error)
+            }.getOrDefault(emptyList())
     }
 
     fun cachedIcon(key: String): ImageBitmap? = iconCache.get(key)
@@ -722,6 +755,7 @@ private class AppPickerLoader(
 
     private fun queryLaunchableAppsAsUser(
         userId: Int,
+        allowedPackages: Set<String>? = null,
     ): List<android.content.pm.ApplicationInfo> {
         val binder =
             runCatching {
@@ -771,6 +805,9 @@ private class AppPickerLoader(
                     .mapNotNull { it as? android.content.pm.ResolveInfo }
                     .mapNotNull { it.activityInfo?.applicationInfo }
                     .distinctBy { it.packageName }
+                    .filter { info ->
+                        allowedPackages == null || info.packageName in allowedPackages
+                    }
             if (apps.isNotEmpty()) {
                 OEnhanceLog.i("分身应用查询：user=$userId，数量=${apps.size}")
                 return apps
@@ -790,6 +827,9 @@ private class AppPickerLoader(
                                 .getOrNull()
                     }
                     .distinctBy { it.packageName }
+                    .filter { info ->
+                        allowedPackages == null || info.packageName in allowedPackages
+                    }
             if (apps.isNotEmpty()) {
                 OEnhanceLog.i("分身应用查询（pm）：user=$userId，数量=${apps.size}")
                 return apps

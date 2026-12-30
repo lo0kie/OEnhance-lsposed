@@ -182,6 +182,44 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 49 keeps hide desktop apps disabled until schema 50`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 49),
+                booleans = mapOf(KEY_HIDE_DESKTOP_APPS_ENABLED to true),
+                strings = mapOf(KEY_HIDE_DESKTOP_APPS to "0:com.example.app"),
+            )
+
+        val decoded = SettingsCodec.decode(values)
+        assertFalse(decoded.hideDesktopAppsEnabled)
+        assertTrue(decoded.hideDesktopApps.isEmpty())
+    }
+
+    @Test
+    fun `schema 50 restores hide desktop apps`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 50),
+                booleans = mapOf(KEY_HIDE_DESKTOP_APPS_ENABLED to true),
+                strings =
+                    mapOf(
+                        KEY_HIDE_DESKTOP_APPS to
+                            "0:com.example.app|999:com.example.app",
+                    ),
+            )
+
+        val decoded = SettingsCodec.decode(values)
+        assertTrue(decoded.hideDesktopAppsEnabled)
+        assertEquals(
+            setOf(
+                AppSelection("com.example.app"),
+                AppSelection("com.example.app", 999),
+            ),
+            decoded.hideDesktopApps,
+        )
+    }
+
+    @Test
     fun `encoded settings round trip without losing normalized values`() {
         val original =
             EnhancementSettings(
@@ -199,6 +237,12 @@ class SettingsCodecTest {
                 hideDesktopTextFolderEnabled = false,
                 hideDesktopTextFolderAppEnabled = true,
                 hideDesktopTextWidgetEnabled = false,
+                hideDesktopAppsEnabled = true,
+                hideDesktopApps =
+                    setOf(
+                        AppSelection("com.example.app"),
+                        AppSelection("com.example.app", 999),
+                    ),
                 hideSelectedNotificationsEnabled = true,
                 hideNotificationDndEnabled = true,
                 hideNotificationDeveloperOptionsEnabled = true,
@@ -277,6 +321,13 @@ class SettingsCodecTest {
                 AppSelection("com.tencent.mobileqq", 999),
             ),
             decoded.allowAllAppsSplitScreenApps,
+        )
+        assertEquals(
+            setOf(
+                AppSelection("com.example.app"),
+                AppSelection("com.example.app", 999),
+            ),
+            decoded.hideDesktopApps,
         )
     }
 
@@ -570,6 +621,7 @@ class SettingsCodecTest {
                 KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_APPS,
                 KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE,
                 KEY_DISABLE_APP_BRIGHTNESS_APPS,
+                KEY_HIDE_DESKTOP_APPS,
                 KEY_XIAOBU_FONT_WEIGHT_MODE,
             ),
             encoded.strings.keys,
