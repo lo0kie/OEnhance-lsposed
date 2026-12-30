@@ -11,6 +11,7 @@ import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.HideDesktopTextTarget
+import com.lookie.oenhance.contract.HideNotificationTarget
 import com.lookie.oenhance.contract.RemoveCountdownTarget
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
@@ -100,6 +101,10 @@ class DashboardUseCase(
 
     fun setHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>) {
         settingsRepository.setHideDesktopTextTargets(hidden)
+    }
+
+    fun setHideNotificationTargets(targets: Set<HideNotificationTarget>) {
+        settingsRepository.setHideNotificationTargets(targets)
     }
 
     fun setRemoveCountdownTargets(targets: Set<RemoveCountdownTarget>) {

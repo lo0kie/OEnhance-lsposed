@@ -255,6 +255,35 @@ Hook 行为：
 - 生命周期：功能开启时安装两个背景入口；关闭后通用功能生命周期立即移除 Hook，之后生成的启动画面恢复系统原生颜色
 - 回退：类或方法缺失、背景无法采样或处理异常时返回原始结果并记录日志，不中断 SystemUI
 
+## 隐藏选中的通知（免打扰已开启 / 开发者选项已开启）
+
+- 宿主进程：SystemUI（`com.android.systemui`）
+
+### 免打扰已开启
+
+- 控制器：`com.oplus.systemui.statusbar.notification.helper.DndAlertHelper`
+- 通知入口：`operateNotification(int, long)` 在非零免打扰模式调用 `NotificationManager.notifyAsUser` 发布常驻通知，通知 id 为 `0x2711`（10001）、tag 为空、channel 为 `channel_dnd_notice`，标题资源 `dnd_setting_opened` 在中文下为「“免打扰”已开启」
+- 原生取消：`operateNotification(0, ...)` 调用 `cancelAsUser(null, 0x2711, UserHandle.CURRENT)` 移除通知
+
+Hook 行为：
+
+- 总开关开启且勾选「免打扰已开启」时，拦截非零免打扰模式的 `operateNotification(int, long)`，不发布免打扰通知，并清理当前已显示的同一通知
+- 免打扰关闭调用 `operateNotification(0, ...)` 时保留原生取消流程；设置更新时若目标仍生效则再次清理已显示的免打扰通知，使开启开关后立即生效
+- 只屏蔽该条系统通知的展示，不修改免打扰模式、通知渠道或其他应用通知；关闭功能或取消勾选后保留原生行为，下次免打扰状态变化时恢复显示
+- 找不到 `DndAlertHelper` 或 `operateNotification` 时记录日志并保留原生通知行为
+
+### 开发者选项已开启
+
+- 控制器：`com.oplus.systemui.statusbar.controller.SystemPromptController`
+- 通知入口：`updateDeveloperMode()` 在开发者选项开启时调用 `NotificationManager.notify(null, 0x2712, notification)` 发布通知，通知 id 为 `0x2712`（10002）、tag 为空、channel 为 `INS`，标题资源 `developer_notification_title` 在中文下为「“开发者选项”已开启」，内容资源 `developer_notification_content` 为「存在系统异常、崩溃等风险，点击关闭」
+- 原生取消：开发者选项关闭时调用 `NotificationManager.cancel(0x2712)` 移除通知
+
+Hook 行为：
+
+- 总开关开启且勾选「开发者选项已开启」时，拦截 `updateDeveloperMode()`，不发布开发者选项通知，并清理当前已显示的同一通知
+- 设置更新时若目标仍生效则再次清理已显示的开发者选项通知，使开启开关后立即生效；只屏蔽该条系统通知的展示，不修改开发者选项或系统设置状态
+- 关闭功能或取消勾选后保留原生行为，下次开发者选项状态变化时恢复显示；找不到 `SystemPromptController` 或 `updateDeveloperMode` 时记录日志并保留原生通知行为
+
 ## 隐藏桌面文字
 
 - 宿主进程：Launcher（`com.android.launcher`，与桌面同进程）

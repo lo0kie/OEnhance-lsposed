@@ -22,6 +22,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowUp
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowsSort
 import io.github.lyxnx.compose.ui.tablericons.outline.BatteryOff
+import io.github.lyxnx.compose.ui.tablericons.outline.BellOff
 import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
 import io.github.lyxnx.compose.ui.tablericons.outline.CircleCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.Checklist
@@ -126,6 +127,7 @@ enum class AppGlyph {
     STATUS_BAR_ICON_SORT,
     HIDE_STATUS_BAR_CARRIER,
     HIDE_DESKTOP_TEXT,
+    HIDE_SELECTED_NOTIFICATIONS,
     HIDE_BATTERY_CHARGING_ICON,
     ARROW_UP,
     ARROW_DOWN,
@@ -222,6 +224,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.VERBOSE_LOG -> TablerIcons.Outline.ListDetails
         AppGlyph.HIDE_STATUS_BAR_CARRIER -> TablerIcons.Outline.CellSignalOff
         AppGlyph.HIDE_DESKTOP_TEXT -> TablerIcons.Outline.TextColor
+        AppGlyph.HIDE_SELECTED_NOTIFICATIONS -> TablerIcons.Outline.BellOff
         AppGlyph.HIDE_BATTERY_CHARGING_ICON -> TablerIcons.Outline.BatteryOff
         AppGlyph.STATUS_BAR_ICON_SORT -> TablerIcons.Outline.ArrowsSort
         AppGlyph.ARROW_UP -> TablerIcons.Outline.ArrowUp

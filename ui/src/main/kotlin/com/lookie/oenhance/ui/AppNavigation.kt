@@ -38,6 +38,7 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.HideDesktopTextTarget
+import com.lookie.oenhance.contract.HideNotificationTarget
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -78,6 +79,7 @@ fun AppNavigation(
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
+    onHideNotificationTargetsChange: (Set<HideNotificationTarget>) -> Unit,
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
@@ -137,6 +139,7 @@ fun AppNavigation(
                 onFeatureEnabledChange = onFeatureEnabledChange,
                 onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
                 onHideDesktopTextTargetsChange = onHideDesktopTextTargetsChange,
+                onHideNotificationTargetsChange = onHideNotificationTargetsChange,
                 onRemoveCountdownTargetsChange = onRemoveCountdownTargetsChange,
                 onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                 onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
@@ -200,6 +203,8 @@ fun AppNavigation(
                             current.onHideCarrierSurfacesChange,
                         onHideDesktopTextTargetsChange =
                             current.onHideDesktopTextTargetsChange,
+                        onHideNotificationTargetsChange =
+                            current.onHideNotificationTargetsChange,
                         onRemoveCountdownTargetsChange =
                             current.onRemoveCountdownTargetsChange,
                         onFluidCloudAutoHideSecondsChange =
@@ -480,6 +485,7 @@ private data class AppRootParameters(
     val onFeatureEnabledChange: (EnhancementFeature, Boolean) -> FeatureMutationResult,
     val onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     val onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
+    val onHideNotificationTargetsChange: (Set<HideNotificationTarget>) -> Unit,
     val onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     val onNetworkSpeedIntervalChange: (Int) -> Unit,
     val onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
@@ -529,6 +535,7 @@ private fun AppRootShell(
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
+    onHideNotificationTargetsChange: (Set<HideNotificationTarget>) -> Unit,
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
@@ -903,6 +910,8 @@ private fun AppRootShell(
                                         onHideCarrierSurfacesChange,
                                     onHideDesktopTextTargetsChange =
                                         onHideDesktopTextTargetsChange,
+                                    onHideNotificationTargetsChange =
+                                        onHideNotificationTargetsChange,
                                     onRemoveCountdownTargetsChange =
                                         onRemoveCountdownTargetsChange,
                                     onFluidCloudAutoHideSecondsChange =

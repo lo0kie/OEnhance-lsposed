@@ -264,6 +264,27 @@ class HookRegistryTest {
     }
 
     @Test
+    fun `system ui hide notifications uses its own switch and process scope`() {
+        val systemUi = HookRegistry.plan(profile(SYSTEM_UI_PACKAGE, "app", 37))
+        val hideNotifications =
+            systemUi.registrations.single {
+                it.specification.adapterId == "system-ui-hide-notifications-api33"
+            }
+
+        assertTrue(
+            hideNotifications
+                .instantiate(profile(SYSTEM_UI_PACKAGE, "app", 37))
+                .featureSpec
+                .feature ==
+                EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS,
+        )
+        assertTrue(
+            hideNotifications.processScope ==
+                HookProcessScope.App(SYSTEM_UI_PACKAGE),
+        )
+    }
+
+    @Test
     fun `tethering vpn upstream is always active and api 35 gated`() {
         val host = profile(TETHERING_PACKAGE, "com.android.networkstack.process", 37)
         val registration =

@@ -16,6 +16,7 @@ import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.HideDesktopTextTarget
+import com.lookie.oenhance.contract.HideNotificationTarget
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.RemoveCountdownTarget
 import com.lookie.oenhance.contract.MODULE_PACKAGE
@@ -88,6 +89,16 @@ class SharedPreferencesSettingsRepository(
     override fun setCorePatchOption(option: CorePatchOption, enabled: Boolean) {
         if (update { it.withCorePatchOption(option, enabled) }) {
             OEnhanceLog.i("Core Patch 设置变更：option=$option, enabled=$enabled")
+        }
+    }
+
+    override fun setHideNotificationTargets(targets: Set<HideNotificationTarget>) {
+        if (update { it.withHideNotificationTargets(targets) }) {
+            OEnhanceLog.i(
+                "隐藏选中通知项变更：" +
+                    targets.sortedBy(HideNotificationTarget::ordinal)
+                        .joinToString(separator = ",") { target -> target.name },
+            )
         }
     }
 

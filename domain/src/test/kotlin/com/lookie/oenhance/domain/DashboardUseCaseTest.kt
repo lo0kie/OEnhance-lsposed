@@ -12,6 +12,7 @@ import com.lookie.oenhance.contract.FeatureAvailability
 import com.lookie.oenhance.contract.FeatureCategory
 import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.HideDesktopTextTarget
+import com.lookie.oenhance.contract.HideNotificationTarget
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.RemoveCountdownTarget
@@ -60,6 +61,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.STATUS_BAR_ICON_SORT,
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
                 EnhancementFeature.HIDE_DESKTOP_TEXT,
+                EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS,
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
@@ -297,6 +299,38 @@ class DashboardUseCaseTest {
         assertTrue(
             useCase.current().settings
                 .isHideDesktopTextTargetEnabled(HideDesktopTextTarget.WIDGET),
+        )
+    }
+
+    @Test
+    fun `hide notification targets are applied in one settings mutation`() {
+        val useCase =
+            DashboardUseCase(
+                repository,
+                PlatformInspector { platform },
+                allScopes,
+            )
+
+        useCase.setHideNotificationTargets(
+            setOf(
+                HideNotificationTarget.DND_ENABLED,
+                HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED,
+            ),
+        )
+
+        assertTrue(
+            useCase.current().settings
+                .isFeatureEnabled(EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS),
+        )
+        assertTrue(
+            useCase.current().settings
+                .isHideNotificationTargetEnabled(HideNotificationTarget.DND_ENABLED),
+        )
+        assertTrue(
+            useCase.current().settings
+                .isHideNotificationTargetEnabled(
+                    HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED,
+                ),
         )
     }
 
@@ -639,6 +673,9 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.FLUID_CLOUD_AUTO_HIDE ->
                     state.value.copy(fluidCloudAutoHideEnabled = enabled)
 
+                EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
+                    state.value.copy(hideSelectedNotificationsEnabled = enabled)
+
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
                     state.value.copy(removeHearingSafetyReminderEnabled = enabled)
 
@@ -694,6 +731,10 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override fun setHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>) {
         state.value = state.value.withHideDesktopTextTargets(hidden)
+    }
+
+    override fun setHideNotificationTargets(targets: Set<HideNotificationTarget>) {
+        state.value = state.value.withHideNotificationTargets(targets)
     }
 
     override fun setRemoveCountdownTargets(targets: Set<RemoveCountdownTarget>) {

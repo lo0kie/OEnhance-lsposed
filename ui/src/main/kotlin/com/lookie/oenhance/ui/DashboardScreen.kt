@@ -38,6 +38,7 @@ import com.lookie.oenhance.contract.FeatureDefinition
 import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.HideDesktopTextTarget
+import com.lookie.oenhance.contract.HideNotificationTarget
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.RemoveCountdownTarget
 import com.lookie.oenhance.contract.Strings
@@ -89,6 +90,7 @@ fun DashboardScreen(
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
+    onHideNotificationTargetsChange: (Set<HideNotificationTarget>) -> Unit,
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
@@ -334,6 +336,7 @@ fun DashboardScreen(
                 onFeatureEnabledChange = onFeatureEnabledChange,
                 onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
                 onHideDesktopTextTargetsChange = onHideDesktopTextTargetsChange,
+                onHideNotificationTargetsChange = onHideNotificationTargetsChange,
                 onRemoveCountdownTargetsChange = onRemoveCountdownTargetsChange,
                 onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                 onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
@@ -375,6 +378,7 @@ fun DashboardScreen(
                     onFeatureEnabledChange = onFeatureEnabledChange,
                     onHideCarrierSurfacesChange = onHideCarrierSurfacesChange,
                     onHideDesktopTextTargetsChange = onHideDesktopTextTargetsChange,
+                    onHideNotificationTargetsChange = onHideNotificationTargetsChange,
                     onRemoveCountdownTargetsChange = onRemoveCountdownTargetsChange,
                     onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                     onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
@@ -395,6 +399,7 @@ private fun DashboardContent(
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
+    onHideNotificationTargetsChange: (Set<HideNotificationTarget>) -> Unit,
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
@@ -452,6 +457,8 @@ private fun DashboardContent(
                                 onHideCarrierSurfacesChange,
                             onHideDesktopTextTargetsChange =
                                 onHideDesktopTextTargetsChange,
+                            onHideNotificationTargetsChange =
+                                onHideNotificationTargetsChange,
                             onRemoveCountdownTargetsChange =
                                 onRemoveCountdownTargetsChange,
                             onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
@@ -498,6 +505,7 @@ private fun FeatureRow(
     onFeatureEnabledChange: (EnhancementFeature, Boolean) -> Unit,
     onHideCarrierSurfacesChange: (Set<HideCarrierSurface>) -> Unit,
     onHideDesktopTextTargetsChange: (Set<HideDesktopTextTarget>) -> Unit,
+    onHideNotificationTargetsChange: (Set<HideNotificationTarget>) -> Unit,
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
@@ -507,6 +515,7 @@ private fun FeatureRow(
     val presentation = definition.feature.presentation()
     var showHideCarrierSurfaceDialog by rememberSaveable { mutableStateOf(false) }
     var showHideDesktopTextDialog by rememberSaveable { mutableStateOf(false) }
+    var showHideNotificationDialog by rememberSaveable { mutableStateOf(false) }
     var showRemoveCountdownDialog by rememberSaveable { mutableStateOf(false) }
     var showNetworkSpeedIntervalDialog by rememberSaveable { mutableStateOf(false) }
     var showFluidCloudAutoHideDialog by rememberSaveable { mutableStateOf(false) }
@@ -805,6 +814,70 @@ private fun FeatureRow(
             )
             return
         }
+        if (definition.feature == EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS) {
+            val selectedTargets =
+                HideNotificationTarget.entries
+                    .filter { target ->
+                        settings.isHideNotificationTargetEnabled(target)
+                    }.toSet()
+            SwitchWithDividerPreference(
+                checked =
+                    settings.isFeatureEnabled(definition.feature) &&
+                        selectedTargets.isNotEmpty(),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        if (enabled) {
+                            showHideNotificationDialog = true
+                        } else {
+                            onFeatureEnabledChange(definition.feature, false)
+                        }
+                    }
+                },
+                title = presentation.title,
+                summary =
+                    I18n.format(
+                        Strings.HIDE_SELECTED_NOTIFICATIONS_SELECTION_SUMMARY,
+                        "count" to selectedTargets.size.toString(),
+                    ),
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        showHideNotificationDialog = true
+                    }
+                },
+            )
+            LaunchedEffect(controlsEnabled) {
+                if (!controlsEnabled) {
+                    showHideNotificationDialog = false
+                }
+            }
+            HideNotificationDialog(
+                show = showHideNotificationDialog,
+                initialTargets = selectedTargets,
+                onDismissRequest = {
+                    showHideNotificationDialog = false
+                },
+                onConfirm = { targets ->
+                    showHideNotificationDialog = false
+                    if (controlsEnabled) {
+                        onHideNotificationTargetsChange(targets)
+                        if (
+                            targets.isNotEmpty() &&
+                                !settings.isFeatureEnabled(definition.feature)
+                        ) {
+                            onFeatureEnabledChange(definition.feature, true)
+                        }
+                    }
+                },
+            )
+            return
+        }
         if (definition.feature == EnhancementFeature.REMOVE_COUNTDOWN) {
             val selectedTargets =
                 RemoveCountdownTarget.entries
@@ -1074,6 +1147,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 title = I18n.get(Strings.FEATURE_HIDE_DESKTOP_TEXT_TITLE),
                 summary = null,
                 glyph = AppGlyph.HIDE_DESKTOP_TEXT,
+            )
+
+        EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_HIDE_SELECTED_NOTIFICATIONS_TITLE),
+                summary = null,
+                glyph = AppGlyph.HIDE_SELECTED_NOTIFICATIONS,
             )
 
         EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->

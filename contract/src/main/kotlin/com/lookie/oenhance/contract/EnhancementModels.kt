@@ -5,6 +5,7 @@ enum class EnhancementFeature {
     STATUS_BAR_ICON_SORT,
     HIDE_STATUS_BAR_CARRIER,
     HIDE_DESKTOP_TEXT,
+    HIDE_SELECTED_NOTIFICATIONS,
     REMOVE_COUNTDOWN,
     FILE_PICKER_DEFAULT_FILES,
     HIDE_BATTERY_CHARGING_ICON,
@@ -155,6 +156,11 @@ enum class HideDesktopTextTarget {
     WIDGET,
 }
 
+enum class HideNotificationTarget {
+    DND_ENABLED,
+    DEVELOPER_OPTIONS_ENABLED,
+}
+
 enum class RemoveCountdownTarget {
     GALLERY_RECYCLE_DELETE,
 }
@@ -215,6 +221,9 @@ data class EnhancementSettings(
     val hideDesktopTextFolderEnabled: Boolean = false,
     val hideDesktopTextFolderAppEnabled: Boolean = false,
     val hideDesktopTextWidgetEnabled: Boolean = false,
+    val hideSelectedNotificationsEnabled: Boolean = false,
+    val hideNotificationDndEnabled: Boolean = false,
+    val hideNotificationDeveloperOptionsEnabled: Boolean = false,
     val hideBatteryChargingIconEnabled: Boolean = false,
     val skipInstallerScanEnabled: Boolean = false,
     val removeInstallerDowngradeRestrictionEnabled: Boolean = false,
@@ -362,6 +371,8 @@ data class EnhancementSettings(
             EnhancementFeature.STATUS_BAR_ICON_SORT -> statusBarIconSortEnabled
             EnhancementFeature.HIDE_STATUS_BAR_CARRIER -> hideStatusBarCarrierEnabled
             EnhancementFeature.HIDE_DESKTOP_TEXT -> hideDesktopTextEnabled
+            EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
+                hideSelectedNotificationsEnabled
             EnhancementFeature.REMOVE_COUNTDOWN -> removeCountdownEnabled
             EnhancementFeature.FILE_PICKER_DEFAULT_FILES -> filePickerDefaultFilesEnabled
             EnhancementFeature.HIDE_BATTERY_CHARGING_ICON -> hideBatteryChargingIconEnabled
@@ -455,6 +466,24 @@ data class EnhancementSettings(
             hideDesktopTextWidgetEnabled = HideDesktopTextTarget.WIDGET in hidden,
         )
 
+    fun isHideNotificationTargetEnabled(target: HideNotificationTarget): Boolean =
+        when (target) {
+            HideNotificationTarget.DND_ENABLED -> hideNotificationDndEnabled
+            HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED ->
+                hideNotificationDeveloperOptionsEnabled
+        }
+
+    fun withHideNotificationTargets(
+        targets: Set<HideNotificationTarget>,
+    ): EnhancementSettings =
+        copy(
+            hideSelectedNotificationsEnabled = targets.isNotEmpty(),
+            hideNotificationDndEnabled =
+                HideNotificationTarget.DND_ENABLED in targets,
+            hideNotificationDeveloperOptionsEnabled =
+                HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED in targets,
+        )
+
     fun withFeatureEnabled(
         feature: EnhancementFeature,
         enabled: Boolean,
@@ -468,6 +497,8 @@ data class EnhancementSettings(
                 copy(hideStatusBarCarrierEnabled = enabled)
             EnhancementFeature.HIDE_DESKTOP_TEXT ->
                 copy(hideDesktopTextEnabled = enabled)
+            EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
+                copy(hideSelectedNotificationsEnabled = enabled)
             EnhancementFeature.REMOVE_COUNTDOWN ->
                 copy(removeCountdownEnabled = enabled)
             EnhancementFeature.FILE_PICKER_DEFAULT_FILES ->

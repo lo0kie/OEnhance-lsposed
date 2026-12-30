@@ -10,6 +10,7 @@ import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.HideCarrierSurface
 import com.lookie.oenhance.contract.HideDesktopTextTarget
+import com.lookie.oenhance.contract.HideNotificationTarget
 import com.lookie.oenhance.contract.RemoveCountdownTarget
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.PlatformInfo
@@ -25,6 +26,8 @@ interface SettingsRepository {
     fun setHideCarrierSurfaces(hidden: Set<HideCarrierSurface>)
 
     fun setHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>)
+
+    fun setHideNotificationTargets(targets: Set<HideNotificationTarget>)
 
     fun setRemoveCountdownTargets(targets: Set<RemoveCountdownTarget>)
 

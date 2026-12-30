@@ -225,6 +225,8 @@ class MainActivity : ComponentActivity() {
                         container.dashboardUseCase::setHideCarrierSurfaces,
                     onHideDesktopTextTargetsChange =
                         container.dashboardUseCase::setHideDesktopTextTargets,
+                    onHideNotificationTargetsChange =
+                        container.dashboardUseCase::setHideNotificationTargets,
                     onRemoveCountdownTargetsChange =
                         container.dashboardUseCase::setRemoveCountdownTargets,
                     onStatusBarIconOrderChange =

@@ -45,6 +45,7 @@
     <string name="feature_force_dark_all_apps_title">支持所有应用暗色</string>
     <string name="feature_hide_battery_charging_icon_title">隐藏状态栏充电闪电图标</string>
     <string name="feature_hide_desktop_text_title">隐藏桌面文字</string>
+    <string name="feature_hide_selected_notifications_title">隐藏选中的通知</string>
     <string name="feature_hide_status_bar_carrier_title">隐藏运营商</string>
     <string name="feature_icon_summary">扩展 ColorOS 默认图标样式</string>
     <string name="feature_icon_title">图标样式增强</string>
@@ -78,6 +79,10 @@
     <string name="hide_desktop_text_target_folder">文件夹</string>
     <string name="hide_desktop_text_target_folder_app">文件夹内应用</string>
     <string name="hide_desktop_text_target_widget">组件</string>
+    <string name="hide_selected_notifications_dialog_title">选择要隐藏的通知</string>
+    <string name="hide_selected_notifications_selection_summary">已选 {count} 项</string>
+    <string name="hide_selected_notifications_target_dnd_enabled">免打扰已开启</string>
+    <string name="hide_selected_notifications_target_developer_options_enabled">开发者选项已开启</string>
     <string name="network_speed_interval_row_summary">当前设置：{ms} 毫秒</string>
     <string name="network_speed_interval_value">{ms} 毫秒</string>
     <string name="remove_countdown_dialog_title">选择要移除的倒计时</string>

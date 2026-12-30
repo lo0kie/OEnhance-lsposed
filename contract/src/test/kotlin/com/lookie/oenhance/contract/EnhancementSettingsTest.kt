@@ -18,6 +18,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(hideStatusBarCarrierEnabled = true),
                 EnhancementFeature.HIDE_DESKTOP_TEXT to
                     EnhancementSettings(hideDesktopTextEnabled = true),
+                EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS to
+                    EnhancementSettings(hideSelectedNotificationsEnabled = true),
                 EnhancementFeature.REMOVE_COUNTDOWN to
                     EnhancementSettings(removeCountdownEnabled = true),
                 EnhancementFeature.FILE_PICKER_DEFAULT_FILES to
@@ -114,6 +116,47 @@ class EnhancementSettingsTest {
         assertTrue(
             gallery.isRemoveCountdownTargetEnabled(
                 RemoveCountdownTarget.GALLERY_RECYCLE_DELETE,
+            ),
+        )
+    }
+
+    @Test
+    fun `hide notification targets enable feature only when selected`() {
+        val empty = EnhancementSettings().withHideNotificationTargets(emptySet())
+        assertFalse(empty.hideSelectedNotificationsEnabled)
+        HideNotificationTarget.entries.forEach { target ->
+            assertFalse(empty.isHideNotificationTargetEnabled(target))
+        }
+
+        val dnd =
+            EnhancementSettings().withHideNotificationTargets(
+                setOf(HideNotificationTarget.DND_ENABLED),
+            )
+        assertTrue(dnd.hideSelectedNotificationsEnabled)
+        assertTrue(
+            dnd.isHideNotificationTargetEnabled(
+                HideNotificationTarget.DND_ENABLED,
+            ),
+        )
+        assertFalse(
+            dnd.isHideNotificationTargetEnabled(
+                HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED,
+            ),
+        )
+
+        val developerOptions =
+            EnhancementSettings().withHideNotificationTargets(
+                setOf(HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED),
+            )
+        assertTrue(developerOptions.hideSelectedNotificationsEnabled)
+        assertTrue(
+            developerOptions.isHideNotificationTargetEnabled(
+                HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED,
+            ),
+        )
+        assertFalse(
+            developerOptions.isHideNotificationTargetEnabled(
+                HideNotificationTarget.DND_ENABLED,
             ),
         )
     }

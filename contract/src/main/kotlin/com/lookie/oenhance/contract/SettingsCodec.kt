@@ -128,6 +128,21 @@ object SettingsCodec {
                 } else {
                     false
                 },
+            hideSelectedNotificationsEnabled =
+                storedVersion >= 45 &&
+                    source.getBoolean(
+                        KEY_HIDE_SELECTED_NOTIFICATIONS_ENABLED,
+                        false,
+                    ),
+            hideNotificationDndEnabled =
+                storedVersion >= 45 &&
+                    source.getBoolean(KEY_HIDE_NOTIFICATION_DND_ENABLED, false),
+            hideNotificationDeveloperOptionsEnabled =
+                storedVersion >= 46 &&
+                    source.getBoolean(
+                        KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED,
+                        false,
+                    ),
             filePickerDefaultFilesEnabled =
                 storedVersion >= 44 &&
                     source.getBoolean(KEY_FILE_PICKER_DEFAULT_FILES_ENABLED, false),
@@ -442,6 +457,12 @@ object SettingsCodec {
                     normalized.removeCountdownEnabled,
                 KEY_REMOVE_COUNTDOWN_GALLERY_RECYCLE_DELETE_ENABLED to
                     normalized.removeCountdownGalleryRecycleDeleteEnabled,
+                KEY_HIDE_SELECTED_NOTIFICATIONS_ENABLED to
+                    normalized.hideSelectedNotificationsEnabled,
+                KEY_HIDE_NOTIFICATION_DND_ENABLED to
+                    normalized.hideNotificationDndEnabled,
+                KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED to
+                    normalized.hideNotificationDeveloperOptionsEnabled,
                 KEY_FILE_PICKER_DEFAULT_FILES_ENABLED to
                     normalized.filePickerDefaultFilesEnabled,
                 KEY_HIDE_DESKTOP_TEXT_ENABLED to

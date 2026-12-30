@@ -57,6 +57,43 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 44 keeps hide selected notifications disabled until its own schema`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 44),
+                booleans =
+                    mapOf(
+                        KEY_HIDE_SELECTED_NOTIFICATIONS_ENABLED to true,
+                        KEY_HIDE_NOTIFICATION_DND_ENABLED to true,
+                    ),
+            )
+
+        val decoded = SettingsCodec.decode(values)
+        assertFalse(decoded.hideSelectedNotificationsEnabled)
+        assertFalse(decoded.hideNotificationDndEnabled)
+        assertFalse(decoded.hideNotificationDeveloperOptionsEnabled)
+    }
+
+    @Test
+    fun `schema 45 keeps developer options notification disabled until schema 46`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 45),
+                booleans =
+                    mapOf(
+                        KEY_HIDE_SELECTED_NOTIFICATIONS_ENABLED to true,
+                        KEY_HIDE_NOTIFICATION_DND_ENABLED to true,
+                        KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED to true,
+                    ),
+            )
+
+        val decoded = SettingsCodec.decode(values)
+        assertTrue(decoded.hideSelectedNotificationsEnabled)
+        assertTrue(decoded.hideNotificationDndEnabled)
+        assertFalse(decoded.hideNotificationDeveloperOptionsEnabled)
+    }
+
+    @Test
     fun `encoded settings round trip without losing normalized values`() {
         val original =
             EnhancementSettings(
@@ -74,6 +111,9 @@ class SettingsCodecTest {
                 hideDesktopTextFolderEnabled = false,
                 hideDesktopTextFolderAppEnabled = true,
                 hideDesktopTextWidgetEnabled = false,
+                hideSelectedNotificationsEnabled = true,
+                hideNotificationDndEnabled = true,
+                hideNotificationDeveloperOptionsEnabled = true,
                 removeAppCloneLimitEnabled = true,
                 statusBarIconOrder = listOf("wifi", "mobile", "battery"),
                 statusBarIconHiddenSlots = setOf("battery"),

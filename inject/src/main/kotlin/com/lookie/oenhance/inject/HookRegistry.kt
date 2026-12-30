@@ -232,6 +232,12 @@ internal object HookRegistry {
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
+                feature = "hide_selected_notifications",
+                adapter = "system-ui-hide-notifications-api33",
+            ) { SystemUiHideNotificationHook() }
+        registrations +=
+            app(
+                packageName = SYSTEM_UI_PACKAGE,
                 feature = "hide_battery_charging_icon",
                 adapter = "system-ui-hide-battery-charging-icon-api33",
             ) { SystemUiBatteryChargingIconHook() }

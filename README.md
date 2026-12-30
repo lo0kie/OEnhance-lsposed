@@ -19,6 +19,7 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 - 解除应用分身上限：解除 ColorOS 应用分身最多 5 个的 clone user 上限（`system` 作用域）
 - 移除听力安全提醒弹窗：屏蔽高音量安全提醒，解除音量限制与自动降音
 - 移除倒计时：移除系统应用中的各种倒计时，当前支持相册「最近删除 - 彻底删除」确认弹窗的 3 秒倒计时（需 `com.coloros.gallery3d` 作用域）
+- 隐藏选中的通知：可勾选要隐藏的系统通知，当前支持「免打扰已开启」「开发者选项已开启」通知（需 `com.android.systemui` 作用域）
 - 文件选择器默认打开「文件」：应用调起 ColorOS 文件选择器时直接进入「文件」页，不再默认停留在「最近」（需 `com.coloros.filemanager` 作用域）
 - 屏蔽 ColorOS 在 VPN 连接下弹出的「无法连接网络」警告弹窗，不会断开或修改 VPN 连接
 - 禁止三指上滑唤起小布记忆与内容采集，不影响三指截屏等其他三指手势
@@ -102,4 +103,4 @@ OEnhance 原创代码使用 [MIT](LICENSE)。界面组件库为 [COUI](https://g
 
 Tabler 的许可需要区分图标设计与本项目实际使用的 Compose 制品：上游 [Tabler Icons](https://github.com/tabler/tabler-icons) 图标设计使用 MIT；`tabler-icons-android:3.52.0` 的 POM 声明 Apache-2.0。两者对应文本均随 APK 分发。COUI、YukiHook 与 Tabler Compose 制品的 Apache-2.0 全文及第三方 NOTICE 位于 APK 的 `assets/licenses/`。
 
-部分功能的宿主接口与行为参考了公开的开源项目，包括 Core Patch N、screenshot 和 XiaobuIME-Material。本仓库没有并入这些项目的源码、资源或提交历史；参考项目、对照提交、各自许可及实现边界详见 [上游参考与来源说明](docs/upstream-references.md)。
+部分功能的宿主接口与行为参考了公开的开源项目，包括 Core Patch N、screenshot、XiaobuIME-Material。本仓库没有并入这些项目的源码、资源或提交历史；参考项目、对照提交、各自许可及实现边界详见 [上游参考与来源说明](docs/upstream-references.md)。
