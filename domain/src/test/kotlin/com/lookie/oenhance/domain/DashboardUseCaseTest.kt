@@ -192,11 +192,11 @@ class DashboardUseCaseTest {
         assertEquals(FeatureAvailability.READY, forceDarkAllApps.availability)
         assertEquals(FeatureAvailability.READY, xiaobuMaterial.availability)
         assertEquals(
-            FeatureCategory.STATUS_BAR_AND_DISPLAY,
+            FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
             clockSeconds.category,
         )
         assertEquals(
-            FeatureCategory.STATUS_BAR_AND_DISPLAY,
+            FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
             statusBarIconSort.category,
         )
         assertEquals(
@@ -208,7 +208,7 @@ class DashboardUseCaseTest {
             removeInstallerDowngradeRestriction.category,
         )
         assertEquals(
-            FeatureCategory.STATUS_BAR_AND_DISPLAY,
+            FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
             networkSpeedRefresh.category,
         )
         assertEquals(
@@ -238,7 +238,7 @@ class DashboardUseCaseTest {
             allowScreenCapture.category,
         )
         assertEquals(
-            FeatureCategory.STATUS_BAR_AND_DISPLAY,
+            FeatureCategory.LAUNCHER_AND_DISPLAY,
             forceDarkAllApps.category,
         )
         assertEquals(FeatureCategory.SYSTEM_BEHAVIOR, xiaobuMaterial.category)

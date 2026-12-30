@@ -36,10 +36,11 @@ enum class EnhancementFeature {
 }
 
 enum class FeatureCategory {
-    STATUS_BAR_AND_DISPLAY,
-    INSTALLER_AND_SECURITY,
+    STATUS_BAR_AND_NOTIFICATIONS,
+    LAUNCHER_AND_DISPLAY,
     MULTITASKING,
     SYSTEM_BEHAVIOR,
+    INSTALLER_AND_SECURITY,
 }
 
 enum class CorePatchOption(

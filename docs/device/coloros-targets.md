@@ -201,7 +201,7 @@ Hook 行为：
 - 触控板事件、非小布记忆分支或功能关闭时调用原方法，不影响三指下滑截屏、三指长按区域截屏、左右滑动切换应用与分屏回退
 - 找不到策略类、入口或判定字段时保持原生行为并记录日志
 
-## 允许所有应用浮窗
+## 强制支持应用浮窗
 
 - 入口模式：功能开关开启后点击功能项弹出「全部应用 / 指定应用」单选弹窗，选「指定应用」进入多选应用页；`allowAllAppsFloatingWindowSelectionMode` 默认 `ALL_APPS`，`SELECTED_APPS` 时仅对 `allowAllAppsFloatingWindowApps` 生效
 - 宿主进程：`system_server`（LSPosed 作用域 `system`）
@@ -213,7 +213,7 @@ Hook 行为：
 - 用户匹配：参数未提供 userId 时按包名匹配任意已选用户（含分身），提供 userId 时按 `(userId, packageName)` 精确匹配
 - 边界：只改变单应用是否允许以自由浮窗打开的准入判定，不修改 `getMaxWinNum`、多小窗数量上限或系统全局的小窗开关状态
 
-## 允许所有应用分屏
+## 强制支持应用分屏
 
 - 入口模式：与浮窗一致，`allowAllAppsSplitScreenSelectionMode` 默认 `ALL_APPS`，`SELECTED_APPS` 时仅对 `allowAllAppsSplitScreenApps` 生效
 - 宿主进程：`system_server`（LSPosed 作用域 `system`）

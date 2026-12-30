@@ -10,9 +10,10 @@ import com.lookie.oenhance.contract.LsposedScope
 class FeatureCatalog {
     fun all(): List<FeatureDefinition> =
         listOf(
+            // 状态栏与通知
             FeatureDefinition(
                 feature = EnhancementFeature.STATUS_BAR_SECONDS,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
                 availability = FeatureAvailability.READY,
                 destination = FeatureDestination.STATUS_BAR_TIME_DISPLAY,
                 requiredScopes =
@@ -23,44 +24,52 @@ class FeatureCatalog {
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.STATUS_BAR_ICON_SORT,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
                 availability = FeatureAvailability.READY,
                 destination = FeatureDestination.STATUS_BAR_ICON_ORDER,
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.NETWORK_SPEED_REFRESH_1S,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
                 availability = FeatureAvailability.READY,
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.FLUID_CLOUD_AUTO_HIDE,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
                 availability = FeatureAvailability.READY,
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
                 availability = FeatureAvailability.READY,
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.HIDE_BATTERY_CHARGING_ICON,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
                 availability = FeatureAvailability.READY,
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS,
+                category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SYSTEM_UI),
+            ),
+
+            // 桌面与显示
+            FeatureDefinition(
                 feature = EnhancementFeature.HIDE_DESKTOP_TEXT,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                category = FeatureCategory.LAUNCHER_AND_DISPLAY,
                 availability = FeatureAvailability.READY,
                 requiredScopes = setOf(LsposedScope.LAUNCHER),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.FORCE_DARK_ALL_APPS,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                category = FeatureCategory.LAUNCHER_AND_DISPLAY,
                 availability = FeatureAvailability.READY,
                 destination = FeatureDestination.THIRD_PARTY_DARK_MODE,
                 requiredScopes =
@@ -70,24 +79,25 @@ class FeatureCatalog {
                     ),
             ),
             FeatureDefinition(
-                feature = EnhancementFeature.CORE_PATCH,
-                category = FeatureCategory.INSTALLER_AND_SECURITY,
+                feature = EnhancementFeature.DARK_SPLASH,
+                category = FeatureCategory.LAUNCHER_AND_DISPLAY,
                 availability = FeatureAvailability.READY,
-                destination = FeatureDestination.CORE_PATCH_PAGE,
+                destination = FeatureDestination.DARK_SPLASH_EXCLUDED_APPS,
+                requiredScopes = setOf(LsposedScope.SYSTEM_UI),
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.DISABLE_APP_BRIGHTNESS,
+                category = FeatureCategory.LAUNCHER_AND_DISPLAY,
+                availability = FeatureAvailability.READY,
+                destination = FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS,
                 requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
             FeatureDefinition(
-                feature = EnhancementFeature.SKIP_INSTALLER_SCAN,
-                category = FeatureCategory.INSTALLER_AND_SECURITY,
-                availability = FeatureAvailability.READY,
-                requiredScopes = setOf(LsposedScope.PACKAGE_INSTALLER),
+                feature = EnhancementFeature.ICON_STYLE,
+                category = FeatureCategory.LAUNCHER_AND_DISPLAY,
             ),
-            FeatureDefinition(
-                feature = EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
-                category = FeatureCategory.INSTALLER_AND_SECURITY,
-                availability = FeatureAvailability.READY,
-                requiredScopes = setOf(LsposedScope.PACKAGE_INSTALLER),
-            ),
+
+            // 多任务
             FeatureDefinition(
                 feature = EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
                 category = FeatureCategory.MULTITASKING,
@@ -109,17 +119,31 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.LAUNCHER),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.RECENT_APP_ICON_DETAILS,
+                category = FeatureCategory.MULTITASKING,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.LAUNCHER),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.SHOW_RECENT_MEMORY_INFO,
                 category = FeatureCategory.MULTITASKING,
                 availability = FeatureAvailability.READY,
                 destination = FeatureDestination.RECENT_TASK_MANAGEMENT,
                 requiredScopes = setOf(LsposedScope.LAUNCHER),
             ),
+
+            // 系统行为
             FeatureDefinition(
-                feature = EnhancementFeature.RECENT_APP_ICON_DETAILS,
-                category = FeatureCategory.MULTITASKING,
+                feature = EnhancementFeature.HIDE_DEVELOPER_MODE,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,
-                requiredScopes = setOf(LsposedScope.LAUNCHER),
+                requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SCREEN_RECOGNITION),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER,
@@ -142,24 +166,6 @@ class FeatureCatalog {
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,
                 requiredScopes = setOf(LsposedScope.FILE_MANAGER),
-            ),
-            FeatureDefinition(
-                feature = EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS,
-                category = FeatureCategory.SYSTEM_BEHAVIOR,
-                availability = FeatureAvailability.READY,
-                requiredScopes = setOf(LsposedScope.SYSTEM_UI),
-            ),
-            FeatureDefinition(
-                feature = EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
-                category = FeatureCategory.SYSTEM_BEHAVIOR,
-                availability = FeatureAvailability.READY,
-                requiredScopes = setOf(LsposedScope.SCREEN_RECOGNITION),
-            ),
-            FeatureDefinition(
-                feature = EnhancementFeature.HIDE_DEVELOPER_MODE,
-                category = FeatureCategory.SYSTEM_BEHAVIOR,
-                availability = FeatureAvailability.READY,
-                requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
@@ -190,19 +196,6 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
             FeatureDefinition(
-                feature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
-                category = FeatureCategory.INSTALLER_AND_SECURITY,
-                availability = FeatureAvailability.READY,
-                requiredScopes =
-                    setOf(
-                        LsposedScope.SYSTEM_FRAMEWORK,
-                        LsposedScope.SYSTEM_UI,
-                        LsposedScope.SCREENSHOT,
-                        LsposedScope.APP_PLATFORM,
-                        LsposedScope.SCREEN_RECORDER,
-                    ),
-            ),
-            FeatureDefinition(
                 feature = EnhancementFeature.XIAOBU_MATERIAL,
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,
@@ -216,23 +209,39 @@ class FeatureCatalog {
                 availability = FeatureAvailability.PLANNED,
                 requiredScopes = setOf(LsposedScope.XIAOBU_KEYBOARD),
             ),
+
+            // 安装与安全
             FeatureDefinition(
-                feature = EnhancementFeature.DARK_SPLASH,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
+                feature = EnhancementFeature.CORE_PATCH,
+                category = FeatureCategory.INSTALLER_AND_SECURITY,
                 availability = FeatureAvailability.READY,
-                destination = FeatureDestination.DARK_SPLASH_EXCLUDED_APPS,
-                requiredScopes = setOf(LsposedScope.SYSTEM_UI),
-            ),
-            FeatureDefinition(
-                feature = EnhancementFeature.DISABLE_APP_BRIGHTNESS,
-                category = FeatureCategory.STATUS_BAR_AND_DISPLAY,
-                availability = FeatureAvailability.READY,
-                destination = FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS,
+                destination = FeatureDestination.CORE_PATCH_PAGE,
                 requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
             FeatureDefinition(
-                feature = EnhancementFeature.ICON_STYLE,
-                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                feature = EnhancementFeature.SKIP_INSTALLER_SCAN,
+                category = FeatureCategory.INSTALLER_AND_SECURITY,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.PACKAGE_INSTALLER),
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
+                category = FeatureCategory.INSTALLER_AND_SECURITY,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.PACKAGE_INSTALLER),
+            ),
+            FeatureDefinition(
+                feature = EnhancementFeature.ALLOW_SCREEN_CAPTURE,
+                category = FeatureCategory.INSTALLER_AND_SECURITY,
+                availability = FeatureAvailability.READY,
+                requiredScopes =
+                    setOf(
+                        LsposedScope.SYSTEM_FRAMEWORK,
+                        LsposedScope.SYSTEM_UI,
+                        LsposedScope.SCREENSHOT,
+                        LsposedScope.APP_PLATFORM,
+                        LsposedScope.SCREEN_RECORDER,
+                    ),
             ),
         )
 }

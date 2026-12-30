@@ -1103,13 +1103,15 @@ private fun FeatureRow(
 
 private fun FeatureCategory.title(): String =
     when (this) {
-        FeatureCategory.STATUS_BAR_AND_DISPLAY ->
-            I18n.get(Strings.CATEGORY_STATUS_BAR_AND_DISPLAY)
-        FeatureCategory.INSTALLER_AND_SECURITY ->
-            I18n.get(Strings.CATEGORY_INSTALLER_AND_SECURITY)
+        FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS ->
+            I18n.get(Strings.CATEGORY_STATUS_BAR_AND_NOTIFICATIONS)
+        FeatureCategory.LAUNCHER_AND_DISPLAY ->
+            I18n.get(Strings.CATEGORY_LAUNCHER_AND_DISPLAY)
         FeatureCategory.MULTITASKING -> I18n.get(Strings.CATEGORY_MULTITASKING)
         FeatureCategory.SYSTEM_BEHAVIOR ->
             I18n.get(Strings.CATEGORY_SYSTEM_BEHAVIOR)
+        FeatureCategory.INSTALLER_AND_SECURITY ->
+            I18n.get(Strings.CATEGORY_INSTALLER_AND_SECURITY)
     }
 
 private fun FeatureAvailability.label(): String =
