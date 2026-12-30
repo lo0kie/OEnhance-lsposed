@@ -26,18 +26,20 @@ import io.github.lyxnx.compose.ui.tablericons.outline.BrandGithub
 import io.github.lyxnx.compose.ui.tablericons.outline.CircleCheck
 import io.github.lyxnx.compose.ui.tablericons.outline.Checklist
 import io.github.lyxnx.compose.ui.tablericons.outline.Clock
+import io.github.lyxnx.compose.ui.tablericons.outline.CloudOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Code
 import io.github.lyxnx.compose.ui.tablericons.outline.CopyPlus
 import io.github.lyxnx.compose.ui.tablericons.outline.Cpu
 import io.github.lyxnx.compose.ui.tablericons.outline.DeviceMobile
 import io.github.lyxnx.compose.ui.tablericons.outline.EarOff
-import io.github.lyxnx.compose.ui.tablericons.outline.EyeOff
 import io.github.lyxnx.compose.ui.tablericons.outline.FileExport
 import io.github.lyxnx.compose.ui.tablericons.outline.FileImport
+import io.github.lyxnx.compose.ui.tablericons.outline.FileSearch
 import io.github.lyxnx.compose.ui.tablericons.outline.Folder
 import io.github.lyxnx.compose.ui.tablericons.outline.CellSignalOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
+import io.github.lyxnx.compose.ui.tablericons.outline.HistoryOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Home
 import io.github.lyxnx.compose.ui.tablericons.outline.HourglassOff
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutColumns
@@ -48,6 +50,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.InfoCircle
 import io.github.lyxnx.compose.ui.tablericons.outline.InfoSquare
 import io.github.lyxnx.compose.ui.tablericons.outline.Keyboard
 import io.github.lyxnx.compose.ui.tablericons.outline.Language
+import io.github.lyxnx.compose.ui.tablericons.outline.ListDetails
 import io.github.lyxnx.compose.ui.tablericons.outline.Moon
 import io.github.lyxnx.compose.ui.tablericons.outline.Packages
 import io.github.lyxnx.compose.ui.tablericons.outline.Palette
@@ -65,6 +68,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.ShieldOff
 import io.github.lyxnx.compose.ui.tablericons.outline.SunMoon
 import io.github.lyxnx.compose.ui.tablericons.outline.Typography
 import io.github.lyxnx.compose.ui.tablericons.outline.TextColor
+import io.github.lyxnx.compose.ui.tablericons.outline.Versions
 import io.github.lyxnx.compose.ui.tablericons.outline.ZoomIn
 
 enum class AppGlyph {
@@ -181,13 +185,13 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.LANGUAGE -> TablerIcons.Outline.Language
         AppGlyph.DEVICE -> TablerIcons.Outline.DeviceMobile
         AppGlyph.HOOK_FRAMEWORK -> TablerIcons.Outline.Code
-        AppGlyph.VERSION -> TablerIcons.Outline.InfoCircle
+        AppGlyph.VERSION -> TablerIcons.Outline.Versions
         AppGlyph.UPDATE -> TablerIcons.Outline.Refresh
         AppGlyph.REPOSITORY -> TablerIcons.Outline.BrandGithub
         AppGlyph.DARK_SPLASH -> TablerIcons.Outline.AppWindow
         AppGlyph.ICON_STYLE -> TablerIcons.Outline.Icons
         AppGlyph.CLOCK_SECONDS -> TablerIcons.Outline.Clock
-        AppGlyph.INSTALLER_SCAN_OFF -> TablerIcons.Outline.ShieldOff
+        AppGlyph.INSTALLER_SCAN_OFF -> TablerIcons.Outline.FileSearch
         AppGlyph.INSTALLER_DOWNGRADE_OFF -> TablerIcons.Outline.PackageImport
         AppGlyph.VPN_WARNING_OFF -> TablerIcons.Outline.AlertTriangleOff
         AppGlyph.VPN_TETHERING -> TablerIcons.Outline.Router
@@ -198,7 +202,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.FILE_PICKER_DEFAULT_FILES -> TablerIcons.Outline.Folder
         AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
         AppGlyph.APP_CLONE_LIMIT -> TablerIcons.Outline.CopyPlus
-        AppGlyph.FLUID_CLOUD_AUTO_HIDE -> TablerIcons.Outline.EyeOff
+        AppGlyph.FLUID_CLOUD_AUTO_HIDE -> TablerIcons.Outline.CloudOff
         AppGlyph.FLOATING_WINDOW -> TablerIcons.Outline.PictureInPicture
         AppGlyph.ALL_APPS_SPLIT_SCREEN -> TablerIcons.Outline.LayoutBoardSplit
         AppGlyph.RECENT_SPLIT_SCREEN_OFF -> TablerIcons.Outline.LayoutColumns
@@ -213,9 +217,9 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.SCOPE_COUNT -> TablerIcons.Outline.Checklist
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
         AppGlyph.SELECT_ALL -> TablerIcons.Outline.SelectAll
-        AppGlyph.HIDE_FROM_RECENTS -> TablerIcons.Outline.EyeOff
+        AppGlyph.HIDE_FROM_RECENTS -> TablerIcons.Outline.HistoryOff
         AppGlyph.HIDE_LAUNCHER_ICON -> TablerIcons.Outline.AppsOff
-        AppGlyph.VERBOSE_LOG -> TablerIcons.Outline.Checklist
+        AppGlyph.VERBOSE_LOG -> TablerIcons.Outline.ListDetails
         AppGlyph.HIDE_STATUS_BAR_CARRIER -> TablerIcons.Outline.CellSignalOff
         AppGlyph.HIDE_DESKTOP_TEXT -> TablerIcons.Outline.TextColor
         AppGlyph.HIDE_BATTERY_CHARGING_ICON -> TablerIcons.Outline.BatteryOff
