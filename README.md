@@ -16,9 +16,10 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 - 状态栏实时网速刷新间隔从原生 4 秒缩短为 1 秒（需系统已开启实时网速显示）
 - 流体云自动隐藏：流体云（LiveAlert）显示后按滑杆设置的 5–30 秒时长自动收起（默认 5 秒）
 - 隐藏桌面文字：按「应用 / 文件夹 / 文件夹内应用 / 组件」四档隐藏 Launcher 图标文字（需 `com.android.launcher` 作用域）
+- 隐藏桌面应用：开启后进入多选应用页（仅列出有桌面图标的应用），隐藏所选应用的桌面图标、文件夹内图标与应用抽屉入口，不改动桌面布局数据库（需 `com.android.launcher` 作用域）
 - 解除应用分身上限：解除 ColorOS 应用分身最多 5 个的 clone user 上限（`system` 作用域）
 - 移除听力安全提醒弹窗：屏蔽高音量安全提醒，解除音量限制与自动降音
-- 移除倒计时：移除系统应用中的各种倒计时，当前支持相册「最近删除 - 彻底删除」确认弹窗的 3 秒倒计时（需 `com.coloros.gallery3d` 作用域）
+- 移除倒计时：移除系统应用中的各种倒计时，当前支持相册「最近删除 - 彻底删除」确认弹窗的 3 秒倒计时，以及手机管家「添加到白名单」确认弹窗的 5 秒倒计时（需 `com.coloros.gallery3d`、`com.coloros.phonemanager` 作用域）
 - 隐藏选中的通知：可勾选要隐藏的系统通知，当前支持「免打扰已开启」「开发者选项已开启」通知（需 `com.android.systemui` 作用域）
 - 解除小布识屏隐私限制：允许小布识屏在带隐私保护的页面上继续提取内容（需 `com.coloros.colordirectservice` 作用域）
 - 隐藏开发者模式：对普通应用隐藏开发者选项、USB 调试与无线调试的开启状态，系统与 shell 仍读取真实值（需 `system` 作用域）
@@ -46,7 +47,7 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 
 - 目标平台：ColorOS / Android 13 及以上；当前 Hook 入口按 OnePlus 15（PLK110）/ ColorOS 17.0.2.301 适配
 - LSPosed API：101 至 102
-- LSPosed 推荐作用域：`system`（系统框架）、`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`、`com.coloros.gallery3d`、`com.coloros.filemanager`
+- LSPosed 推荐作用域：`system`（系统框架）、`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`、`com.coloros.gallery3d`、`com.coloros.phonemanager`、`com.coloros.filemanager`
 - 指令集：`arm64-v8a`
 
 ## 安装
