@@ -143,6 +143,12 @@ object SettingsCodec {
                         KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED,
                         false,
                     ),
+            removeScreenRecognitionPrivacyLimitEnabled =
+                storedVersion >= 48 &&
+                    source.getBoolean(
+                        KEY_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_ENABLED,
+                        false,
+                    ),
             hideDeveloperModeEnabled =
                 storedVersion >= 47 &&
                     source.getBoolean(KEY_HIDE_DEVELOPER_MODE_ENABLED, false),
@@ -466,6 +472,8 @@ object SettingsCodec {
                     normalized.hideNotificationDndEnabled,
                 KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED to
                     normalized.hideNotificationDeveloperOptionsEnabled,
+                KEY_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_ENABLED to
+                    normalized.removeScreenRecognitionPrivacyLimitEnabled,
                 KEY_HIDE_DEVELOPER_MODE_ENABLED to
                     normalized.hideDeveloperModeEnabled,
                 KEY_FILE_PICKER_DEFAULT_FILES_ENABLED to

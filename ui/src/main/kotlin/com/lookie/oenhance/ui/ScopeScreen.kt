@@ -364,6 +364,7 @@ private fun LsposedScope.label(): String =
             LsposedScope.XIAOBU_KEYBOARD -> Strings.SCOPE_XIAOBU_KEYBOARD
             LsposedScope.GALLERY -> Strings.SCOPE_GALLERY
             LsposedScope.FILE_MANAGER -> Strings.SCOPE_FILE_MANAGER
+            LsposedScope.SCREEN_RECOGNITION -> Strings.SCOPE_SCREEN_RECOGNITION
             LsposedScope.TETHERING -> Strings.SCOPE_TETHERING
         },
     )

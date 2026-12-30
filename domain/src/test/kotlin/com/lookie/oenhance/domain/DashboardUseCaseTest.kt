@@ -62,6 +62,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
                 EnhancementFeature.HIDE_DESKTOP_TEXT,
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS,
+                EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
                 EnhancementFeature.HIDE_DEVELOPER_MODE,
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
@@ -676,6 +677,11 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                     state.value.copy(hideSelectedNotificationsEnabled = enabled)
+
+                EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
+                    state.value.copy(
+                        removeScreenRecognitionPrivacyLimitEnabled = enabled,
+                    )
 
                 EnhancementFeature.HIDE_DEVELOPER_MODE ->
                     state.value.copy(hideDeveloperModeEnabled = enabled)

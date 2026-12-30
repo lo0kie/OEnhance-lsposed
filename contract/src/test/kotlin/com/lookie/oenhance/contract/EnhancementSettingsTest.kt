@@ -20,6 +20,10 @@ class EnhancementSettingsTest {
                     EnhancementSettings(hideDesktopTextEnabled = true),
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS to
                     EnhancementSettings(hideSelectedNotificationsEnabled = true),
+                EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT to
+                    EnhancementSettings(
+                        removeScreenRecognitionPrivacyLimitEnabled = true,
+                    ),
                 EnhancementFeature.HIDE_DEVELOPER_MODE to
                     EnhancementSettings(hideDeveloperModeEnabled = true),
                 EnhancementFeature.REMOVE_COUNTDOWN to

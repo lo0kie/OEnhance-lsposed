@@ -1193,6 +1193,19 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.HIDE_SELECTED_NOTIFICATIONS,
             )
 
+        EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
+            FeaturePresentation(
+                title =
+                    I18n.get(
+                        Strings.FEATURE_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_TITLE,
+                    ),
+                summary =
+                    I18n.get(
+                        Strings.FEATURE_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_SUMMARY,
+                    ),
+                glyph = AppGlyph.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
+            )
+
         EnhancementFeature.HIDE_DEVELOPER_MODE ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_HIDE_DEVELOPER_MODE_TITLE),

@@ -2,6 +2,7 @@ package com.lookie.oenhance.inject
 
 import com.lookie.oenhance.contract.GALLERY_PACKAGE
 import com.lookie.oenhance.contract.FILE_MANAGER_PACKAGE
+import com.lookie.oenhance.contract.SCREEN_RECOGNITION_PACKAGE
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
@@ -326,6 +327,12 @@ internal object HookRegistry {
                 feature = "file_picker_default_files",
                 adapter = "file-picker-default-files-api33",
             ) { FilePickerDefaultFilesHook() }
+        registrations +=
+            app(
+                packageName = SCREEN_RECOGNITION_PACKAGE,
+                feature = "remove_screen_recognition_privacy_limit",
+                adapter = "screen-recognition-privacy-api33",
+            ) { ScreenRecognitionPrivacyHook() }
         registrations +=
             app(
                 packageName = TETHERING_PACKAGE,

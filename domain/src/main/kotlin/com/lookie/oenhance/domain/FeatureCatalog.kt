@@ -150,6 +150,12 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SCREEN_RECOGNITION),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.HIDE_DEVELOPER_MODE,
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,

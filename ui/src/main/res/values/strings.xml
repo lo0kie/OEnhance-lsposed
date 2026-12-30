@@ -48,6 +48,8 @@
     <string name="feature_hide_developer_mode_summary">向应用隐藏开发者选项与 ADB 调试状态</string>
     <string name="feature_hide_developer_mode_title">隐藏开发者模式</string>
     <string name="feature_hide_selected_notifications_title">隐藏选中的通知</string>
+    <string name="feature_remove_screen_recognition_privacy_limit_summary">允许小布识屏识别带隐私保护的页面</string>
+    <string name="feature_remove_screen_recognition_privacy_limit_title">解除小布识屏隐私限制</string>
     <string name="feature_hide_status_bar_carrier_title">隐藏运营商</string>
     <string name="feature_icon_summary">扩展 ColorOS 默认图标样式</string>
     <string name="feature_icon_title">图标样式增强</string>
@@ -98,6 +100,7 @@
     <string name="scope_package_installer">软件包安装程序</string>
     <string name="scope_screen_recorder">系统录屏</string>
     <string name="scope_screenshot">系统截屏</string>
+    <string name="scope_screen_recognition">小布识屏</string>
     <string name="scope_settings">系统设置</string>
     <string name="scope_subsystem">子系统服务框架</string>
     <string name="scope_system_framework">系统框架</string>

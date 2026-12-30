@@ -25,6 +25,8 @@ const val KEY_HIDE_SELECTED_NOTIFICATIONS_ENABLED =
 const val KEY_HIDE_NOTIFICATION_DND_ENABLED = "hide_notification_dnd_enabled"
 const val KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED =
     "hide_notification_developer_options_enabled"
+const val KEY_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_ENABLED =
+    "remove_screen_recognition_privacy_limit_enabled"
 const val KEY_HIDE_DEVELOPER_MODE_ENABLED = "hide_developer_mode_enabled"
 const val KEY_FILE_PICKER_DEFAULT_FILES_ENABLED =
     "file_picker_default_files_enabled"
@@ -101,7 +103,7 @@ const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
 const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
     "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 47
+const val CURRENT_SCHEMA_VERSION = 48
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(
@@ -220,6 +222,7 @@ const val OPLUS_SCREEN_RECORDER_PACKAGE = "com.oplus.screenrecorder"
 const val XIAOBU_KEYBOARD_PACKAGE = "com.oplus.keyboard"
 const val GALLERY_PACKAGE = "com.coloros.gallery3d"
 const val FILE_MANAGER_PACKAGE = "com.coloros.filemanager"
+const val SCREEN_RECOGNITION_PACKAGE = "com.coloros.colordirectservice"
 const val SYSTEM_FRAMEWORK_SCOPE = "system"
 const val SYSTEM_FRAMEWORK_PACKAGE = "android"
 const val SETTINGS_UPDATED_ACTION = "com.lookie.oenhance.action.SETTINGS_UPDATED"

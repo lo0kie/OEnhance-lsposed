@@ -335,6 +335,15 @@ Hook 行为：
 - 保持 ColorOS 原生双页结构与标题菜单切换，仅改变首次打开的默认页
 - 找不到主页面、初始化方法或默认页字段时记录日志并保留原生默认页行为
 
+## 解除小布识屏隐私限制
+
+- 宿主进程：小布识屏（`com.coloros.colordirectservice`，`17.7.16`）
+- 隐私判定：窗口状态工具类通过 `OplusWindowManager#getVisibleWindowInfo(int)` 返回的窗口列表判断是否存在 `FLAG_SECURE`（`0x2000`）窗口，结果写入窗口状态类的 `hasSecureWindow` 字段（`17.7.16` 为 `z76.c`，`17.7.14` 为 `z66.c`）及依赖检查报告
+- 原生行为：存在安全窗口时，启动前判定与采集解析入口 `com.oplus.infocollection.collection.core.a#u(...)` 都会直接中止，并提示「隐私页面无法提取」
+- Hook 行为：功能生效时清理 `OplusWindowManager#getVisibleWindowInfo(int)` 与 `getAllVisibleWindowInfo()` 返回窗口的 `FLAG_SECURE` 标记，兼容不同版本混淆类名；同时对 `z76` / `z66` 构造方法的安全窗口实参兜底改写为 `false`
+- 截屏策略：对 `com.oplus.screenshot.OplusScreenCapture$CaptureArgs` 构造方法注入 `mCaptureSecureLayers = true`、`mAllowProtected = true` 与 `mUid = -1`，避免安全窗口实际截屏被涂黑
+- 找不到窗口查询方法、窗口状态构造方法或截屏参数构造方法时记录日志并保留对应原生限制；关闭功能后 Hook 随功能生命周期移除，恢复原生限制
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。

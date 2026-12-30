@@ -6,6 +6,7 @@ enum class EnhancementFeature {
     HIDE_STATUS_BAR_CARRIER,
     HIDE_DESKTOP_TEXT,
     HIDE_SELECTED_NOTIFICATIONS,
+    REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
     HIDE_DEVELOPER_MODE,
     REMOVE_COUNTDOWN,
     FILE_PICKER_DEFAULT_FILES,
@@ -115,6 +116,7 @@ enum class LsposedScope(
     XIAOBU_KEYBOARD(XIAOBU_KEYBOARD_PACKAGE),
     GALLERY(GALLERY_PACKAGE),
     FILE_MANAGER(FILE_MANAGER_PACKAGE),
+    SCREEN_RECOGNITION(SCREEN_RECOGNITION_PACKAGE),
     TETHERING(TETHERING_PACKAGE),
 }
 
@@ -225,6 +227,7 @@ data class EnhancementSettings(
     val hideSelectedNotificationsEnabled: Boolean = false,
     val hideNotificationDndEnabled: Boolean = false,
     val hideNotificationDeveloperOptionsEnabled: Boolean = false,
+    val removeScreenRecognitionPrivacyLimitEnabled: Boolean = false,
     val hideDeveloperModeEnabled: Boolean = false,
     val hideBatteryChargingIconEnabled: Boolean = false,
     val skipInstallerScanEnabled: Boolean = false,
@@ -375,6 +378,8 @@ data class EnhancementSettings(
             EnhancementFeature.HIDE_DESKTOP_TEXT -> hideDesktopTextEnabled
             EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                 hideSelectedNotificationsEnabled
+            EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
+                removeScreenRecognitionPrivacyLimitEnabled
             EnhancementFeature.HIDE_DEVELOPER_MODE -> hideDeveloperModeEnabled
             EnhancementFeature.REMOVE_COUNTDOWN -> removeCountdownEnabled
             EnhancementFeature.FILE_PICKER_DEFAULT_FILES -> filePickerDefaultFilesEnabled
@@ -502,6 +507,8 @@ data class EnhancementSettings(
                 copy(hideDesktopTextEnabled = enabled)
             EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                 copy(hideSelectedNotificationsEnabled = enabled)
+            EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
+                copy(removeScreenRecognitionPrivacyLimitEnabled = enabled)
             EnhancementFeature.HIDE_DEVELOPER_MODE ->
                 copy(hideDeveloperModeEnabled = enabled)
             EnhancementFeature.REMOVE_COUNTDOWN ->

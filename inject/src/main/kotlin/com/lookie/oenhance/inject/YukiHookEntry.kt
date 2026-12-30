@@ -14,6 +14,7 @@ import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
 import com.highcapable.yukihookapi.hook.xposed.reload.lifecycle.registerModuleLifecycle
 import com.lookie.oenhance.contract.GALLERY_PACKAGE
 import com.lookie.oenhance.contract.FILE_MANAGER_PACKAGE
+import com.lookie.oenhance.contract.SCREEN_RECOGNITION_PACKAGE
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.LogResponse
 import com.lookie.oenhance.contract.OEnhanceLog
@@ -55,6 +56,7 @@ import java.util.concurrent.atomic.AtomicBoolean
         XIAOBU_KEYBOARD_PACKAGE,
         GALLERY_PACKAGE,
         FILE_MANAGER_PACKAGE,
+        SCREEN_RECOGNITION_PACKAGE,
         TETHERING_PACKAGE,
     ],
     staticScope = true,

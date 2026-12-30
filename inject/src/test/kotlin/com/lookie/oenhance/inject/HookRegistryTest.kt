@@ -6,6 +6,7 @@ import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
+import com.lookie.oenhance.contract.SCREEN_RECOGNITION_PACKAGE
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
@@ -281,6 +282,30 @@ class HookRegistryTest {
         assertTrue(
             hideNotifications.processScope ==
                 HookProcessScope.App(SYSTEM_UI_PACKAGE),
+        )
+    }
+
+    @Test
+    fun `screen recognition privacy limit uses its own switch and process scope`() {
+        val screenRecognition =
+            HookRegistry.plan(
+                profile(SCREEN_RECOGNITION_PACKAGE, "app", 37),
+            )
+        val privacyHook =
+            screenRecognition.registrations.single {
+                it.specification.adapterId == "screen-recognition-privacy-api33"
+            }
+
+        assertTrue(
+            privacyHook
+                .instantiate(profile(SCREEN_RECOGNITION_PACKAGE, "app", 37))
+                .featureSpec
+                .feature ==
+                EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
+        )
+        assertTrue(
+            privacyHook.processScope ==
+                HookProcessScope.App(SCREEN_RECOGNITION_PACKAGE),
         )
     }
 

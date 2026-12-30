@@ -118,6 +118,38 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 47 keeps screen recognition privacy limit disabled until schema 48`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 47),
+                booleans =
+                    mapOf(
+                        KEY_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_ENABLED to true,
+                    ),
+            )
+
+        assertFalse(
+            SettingsCodec.decode(values).removeScreenRecognitionPrivacyLimitEnabled,
+        )
+    }
+
+    @Test
+    fun `schema 48 restores screen recognition privacy limit`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 48),
+                booleans =
+                    mapOf(
+                        KEY_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_ENABLED to true,
+                    ),
+            )
+
+        assertTrue(
+            SettingsCodec.decode(values).removeScreenRecognitionPrivacyLimitEnabled,
+        )
+    }
+
+    @Test
     fun `encoded settings round trip without losing normalized values`() {
         val original =
             EnhancementSettings(
@@ -138,6 +170,7 @@ class SettingsCodecTest {
                 hideSelectedNotificationsEnabled = true,
                 hideNotificationDndEnabled = true,
                 hideNotificationDeveloperOptionsEnabled = true,
+                removeScreenRecognitionPrivacyLimitEnabled = true,
                 hideDeveloperModeEnabled = true,
                 removeAppCloneLimitEnabled = true,
                 statusBarIconOrder = listOf("wifi", "mobile", "battery"),
