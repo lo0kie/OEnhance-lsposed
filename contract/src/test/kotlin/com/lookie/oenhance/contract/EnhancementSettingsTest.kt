@@ -124,6 +124,39 @@ class EnhancementSettingsTest {
                 RemoveCountdownTarget.GALLERY_RECYCLE_DELETE,
             ),
         )
+        assertFalse(
+            gallery.isRemoveCountdownTargetEnabled(
+                RemoveCountdownTarget.PHONE_MANAGER_ALLOWLIST,
+            ),
+        )
+
+        val phoneManager =
+            EnhancementSettings().withRemoveCountdownTargets(
+                setOf(RemoveCountdownTarget.PHONE_MANAGER_ALLOWLIST),
+            )
+        assertTrue(phoneManager.removeCountdownEnabled)
+        assertTrue(
+            phoneManager.isRemoveCountdownTargetEnabled(
+                RemoveCountdownTarget.PHONE_MANAGER_ALLOWLIST,
+            ),
+        )
+        assertFalse(
+            phoneManager.isRemoveCountdownTargetEnabled(
+                RemoveCountdownTarget.GALLERY_RECYCLE_DELETE,
+            ),
+        )
+
+        val both =
+            EnhancementSettings().withRemoveCountdownTargets(
+                setOf(
+                    RemoveCountdownTarget.GALLERY_RECYCLE_DELETE,
+                    RemoveCountdownTarget.PHONE_MANAGER_ALLOWLIST,
+                ),
+            )
+        assertTrue(both.removeCountdownEnabled)
+        RemoveCountdownTarget.entries.forEach { target ->
+            assertTrue(both.isRemoveCountdownTargetEnabled(target))
+        }
     }
 
     @Test

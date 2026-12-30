@@ -6,6 +6,7 @@ import android.os.Build
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.FILE_MANAGER_PACKAGE
 import com.lookie.oenhance.contract.GALLERY_PACKAGE
+import com.lookie.oenhance.contract.PHONE_MANAGER_PACKAGE
 import com.lookie.oenhance.contract.MODULE_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_APP_PLATFORM_PACKAGE
 import com.lookie.oenhance.contract.OPLUS_SCREEN_RECORDER_PACKAGE
@@ -86,6 +87,7 @@ internal data class HostProfile(
                 OPLUS_SCREEN_RECORDER_PACKAGE,
                 XIAOBU_KEYBOARD_PACKAGE,
                 GALLERY_PACKAGE,
+                PHONE_MANAGER_PACKAGE,
                 FILE_MANAGER_PACKAGE,
             )
 

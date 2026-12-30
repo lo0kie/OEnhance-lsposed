@@ -21,6 +21,7 @@ class ScopeRestartContractTest {
                 "com.oplus.screenrecorder",
                 "com.oplus.keyboard",
                 "com.coloros.gallery3d",
+                "com.coloros.phonemanager",
                 "com.coloros.filemanager",
                 "com.coloros.colordirectservice",
                 "com.android.networkstack.tethering",

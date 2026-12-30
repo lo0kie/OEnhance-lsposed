@@ -150,6 +150,38 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 48 keeps phone manager allowlist countdown disabled until schema 49`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 48),
+                booleans =
+                    mapOf(
+                        KEY_REMOVE_COUNTDOWN_PHONE_MANAGER_ALLOWLIST_ENABLED to true,
+                    ),
+            )
+
+        assertFalse(
+            SettingsCodec.decode(values).removeCountdownPhoneManagerAllowlistEnabled,
+        )
+    }
+
+    @Test
+    fun `schema 49 restores phone manager allowlist countdown`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 49),
+                booleans =
+                    mapOf(
+                        KEY_REMOVE_COUNTDOWN_PHONE_MANAGER_ALLOWLIST_ENABLED to true,
+                    ),
+            )
+
+        assertTrue(
+            SettingsCodec.decode(values).removeCountdownPhoneManagerAllowlistEnabled,
+        )
+    }
+
+    @Test
     fun `encoded settings round trip without losing normalized values`() {
         val original =
             EnhancementSettings(
@@ -172,6 +204,9 @@ class SettingsCodecTest {
                 hideNotificationDeveloperOptionsEnabled = true,
                 removeScreenRecognitionPrivacyLimitEnabled = true,
                 hideDeveloperModeEnabled = true,
+                removeCountdownEnabled = true,
+                removeCountdownGalleryRecycleDeleteEnabled = true,
+                removeCountdownPhoneManagerAllowlistEnabled = true,
                 removeAppCloneLimitEnabled = true,
                 statusBarIconOrder = listOf("wifi", "mobile", "battery"),
                 statusBarIconHiddenSlots = setOf("battery"),

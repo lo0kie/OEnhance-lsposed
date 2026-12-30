@@ -94,9 +94,11 @@
     <string name="remove_countdown_dialog_title">选择要移除的倒计时</string>
     <string name="remove_countdown_selection_summary">已选 {count} 项</string>
     <string name="remove_countdown_target_gallery_recycle_delete">相册 - 最近删除 - 彻底删除</string>
+    <string name="remove_countdown_target_phone_manager_allowlist">手机管家 - 添加到白名单</string>
     <string name="scope_app_platform">应用平台服务</string>
     <string name="scope_file_manager">文件管理</string>
     <string name="scope_gallery">相册</string>
+    <string name="scope_phone_manager">手机管家</string>
     <string name="scope_launcher">桌面与最近任务</string>
     <string name="scope_network_service">网络服务</string>
     <string name="scope_package_installer">软件包安装程序</string>

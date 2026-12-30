@@ -6,6 +6,7 @@ import com.lookie.oenhance.contract.SCREEN_RECOGNITION_PACKAGE
 import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
+import com.lookie.oenhance.contract.PHONE_MANAGER_PACKAGE
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
 import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
@@ -321,6 +322,12 @@ internal object HookRegistry {
                 feature = "remove_countdown",
                 adapter = "gallery-remove-countdown-api33",
             ) { GalleryRemoveCountdownHook() }
+        registrations +=
+            app(
+                packageName = PHONE_MANAGER_PACKAGE,
+                feature = "remove_countdown",
+                adapter = "phonemanager-remove-countdown-api33",
+            ) { PhoneManagerRemoveCountdownHook() }
         registrations +=
             app(
                 packageName = FILE_MANAGER_PACKAGE,

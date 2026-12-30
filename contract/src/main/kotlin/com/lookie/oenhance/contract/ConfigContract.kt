@@ -20,6 +20,8 @@ const val KEY_HIDE_CARRIER_LOCKSCREEN_ENABLED =
 const val KEY_REMOVE_COUNTDOWN_ENABLED = "remove_countdown_enabled"
 const val KEY_REMOVE_COUNTDOWN_GALLERY_RECYCLE_DELETE_ENABLED =
     "remove_countdown_gallery_recycle_delete_enabled"
+const val KEY_REMOVE_COUNTDOWN_PHONE_MANAGER_ALLOWLIST_ENABLED =
+    "remove_countdown_phone_manager_allowlist_enabled"
 const val KEY_HIDE_SELECTED_NOTIFICATIONS_ENABLED =
     "hide_selected_notifications_enabled"
 const val KEY_HIDE_NOTIFICATION_DND_ENABLED = "hide_notification_dnd_enabled"
@@ -103,7 +105,7 @@ const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
 const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
     "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 48
+const val CURRENT_SCHEMA_VERSION = 49
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(
@@ -221,6 +223,7 @@ const val OPLUS_APP_PLATFORM_PACKAGE = "com.oplus.appplatform"
 const val OPLUS_SCREEN_RECORDER_PACKAGE = "com.oplus.screenrecorder"
 const val XIAOBU_KEYBOARD_PACKAGE = "com.oplus.keyboard"
 const val GALLERY_PACKAGE = "com.coloros.gallery3d"
+const val PHONE_MANAGER_PACKAGE = "com.coloros.phonemanager"
 const val FILE_MANAGER_PACKAGE = "com.coloros.filemanager"
 const val SCREEN_RECOGNITION_PACKAGE = "com.coloros.colordirectservice"
 const val SYSTEM_FRAMEWORK_SCOPE = "system"

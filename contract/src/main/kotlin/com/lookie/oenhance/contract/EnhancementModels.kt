@@ -116,6 +116,7 @@ enum class LsposedScope(
     SCREEN_RECORDER(OPLUS_SCREEN_RECORDER_PACKAGE),
     XIAOBU_KEYBOARD(XIAOBU_KEYBOARD_PACKAGE),
     GALLERY(GALLERY_PACKAGE),
+    PHONE_MANAGER(PHONE_MANAGER_PACKAGE),
     FILE_MANAGER(FILE_MANAGER_PACKAGE),
     SCREEN_RECOGNITION(SCREEN_RECOGNITION_PACKAGE),
     TETHERING(TETHERING_PACKAGE),
@@ -167,6 +168,7 @@ enum class HideNotificationTarget {
 
 enum class RemoveCountdownTarget {
     GALLERY_RECYCLE_DELETE,
+    PHONE_MANAGER_ALLOWLIST,
 }
 
 enum class AppSelectionKey(
@@ -219,6 +221,7 @@ data class EnhancementSettings(
     val hideCarrierLockscreenEnabled: Boolean = false,
     val removeCountdownEnabled: Boolean = false,
     val removeCountdownGalleryRecycleDeleteEnabled: Boolean = false,
+    val removeCountdownPhoneManagerAllowlistEnabled: Boolean = false,
     val filePickerDefaultFilesEnabled: Boolean = false,
     val hideDesktopTextEnabled: Boolean = false,
     val hideDesktopTextAppEnabled: Boolean = false,
@@ -458,12 +461,16 @@ data class EnhancementSettings(
             removeCountdownEnabled = targets.isNotEmpty(),
             removeCountdownGalleryRecycleDeleteEnabled =
                 RemoveCountdownTarget.GALLERY_RECYCLE_DELETE in targets,
+            removeCountdownPhoneManagerAllowlistEnabled =
+                RemoveCountdownTarget.PHONE_MANAGER_ALLOWLIST in targets,
         )
 
     fun isRemoveCountdownTargetEnabled(target: RemoveCountdownTarget): Boolean =
         when (target) {
             RemoveCountdownTarget.GALLERY_RECYCLE_DELETE ->
                 removeCountdownGalleryRecycleDeleteEnabled
+            RemoveCountdownTarget.PHONE_MANAGER_ALLOWLIST ->
+                removeCountdownPhoneManagerAllowlistEnabled
         }
 
     fun withHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>): EnhancementSettings =

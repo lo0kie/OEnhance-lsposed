@@ -135,4 +135,6 @@ private fun RemoveCountdownTarget.label(): String =
     when (this) {
         RemoveCountdownTarget.GALLERY_RECYCLE_DELETE ->
             I18n.get(Strings.REMOVE_COUNTDOWN_TARGET_GALLERY_RECYCLE_DELETE)
+        RemoveCountdownTarget.PHONE_MANAGER_ALLOWLIST ->
+            I18n.get(Strings.REMOVE_COUNTDOWN_TARGET_PHONE_MANAGER_ALLOWLIST)
     }

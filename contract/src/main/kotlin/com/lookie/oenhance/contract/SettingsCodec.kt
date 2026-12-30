@@ -128,6 +128,15 @@ object SettingsCodec {
                 } else {
                     false
                 },
+            removeCountdownPhoneManagerAllowlistEnabled =
+                if (storedVersion >= 49) {
+                    source.getBoolean(
+                        KEY_REMOVE_COUNTDOWN_PHONE_MANAGER_ALLOWLIST_ENABLED,
+                        false,
+                    )
+                } else {
+                    false
+                },
             hideSelectedNotificationsEnabled =
                 storedVersion >= 45 &&
                     source.getBoolean(
@@ -466,6 +475,8 @@ object SettingsCodec {
                     normalized.removeCountdownEnabled,
                 KEY_REMOVE_COUNTDOWN_GALLERY_RECYCLE_DELETE_ENABLED to
                     normalized.removeCountdownGalleryRecycleDeleteEnabled,
+                KEY_REMOVE_COUNTDOWN_PHONE_MANAGER_ALLOWLIST_ENABLED to
+                    normalized.removeCountdownPhoneManagerAllowlistEnabled,
                 KEY_HIDE_SELECTED_NOTIFICATIONS_ENABLED to
                     normalized.hideSelectedNotificationsEnabled,
                 KEY_HIDE_NOTIFICATION_DND_ENABLED to

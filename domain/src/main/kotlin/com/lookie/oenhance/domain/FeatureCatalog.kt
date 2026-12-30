@@ -159,7 +159,7 @@ class FeatureCatalog {
                 feature = EnhancementFeature.REMOVE_COUNTDOWN,
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,
-                requiredScopes = setOf(LsposedScope.GALLERY),
+                requiredScopes = setOf(LsposedScope.GALLERY, LsposedScope.PHONE_MANAGER),
             ),
             FeatureDefinition(
                 feature = EnhancementFeature.FILE_PICKER_DEFAULT_FILES,

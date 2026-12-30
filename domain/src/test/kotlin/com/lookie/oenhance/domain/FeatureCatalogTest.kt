@@ -95,7 +95,7 @@ class FeatureCatalogTest {
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER to
                     setOf(LsposedScope.SYSTEM_FRAMEWORK, LsposedScope.SYSTEM_UI),
                 EnhancementFeature.REMOVE_COUNTDOWN to
-                    setOf(LsposedScope.GALLERY),
+                    setOf(LsposedScope.GALLERY, LsposedScope.PHONE_MANAGER),
                 EnhancementFeature.FILE_PICKER_DEFAULT_FILES to
                     setOf(LsposedScope.FILE_MANAGER),
                 EnhancementFeature.REMOVE_VPN_NETWORK_WARNING to

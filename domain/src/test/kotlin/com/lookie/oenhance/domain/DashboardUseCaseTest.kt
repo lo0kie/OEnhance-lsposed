@@ -346,13 +346,22 @@ class DashboardUseCaseTest {
             )
 
         useCase.setRemoveCountdownTargets(
-            setOf(RemoveCountdownTarget.GALLERY_RECYCLE_DELETE),
+            setOf(
+                RemoveCountdownTarget.GALLERY_RECYCLE_DELETE,
+                RemoveCountdownTarget.PHONE_MANAGER_ALLOWLIST,
+            ),
         )
 
         assertTrue(
             useCase.current().settings
                 .isRemoveCountdownTargetEnabled(
                     RemoveCountdownTarget.GALLERY_RECYCLE_DELETE,
+                ),
+        )
+        assertTrue(
+            useCase.current().settings
+                .isRemoveCountdownTargetEnabled(
+                    RemoveCountdownTarget.PHONE_MANAGER_ALLOWLIST,
                 ),
         )
         assertTrue(useCase.current().settings.removeCountdownEnabled)

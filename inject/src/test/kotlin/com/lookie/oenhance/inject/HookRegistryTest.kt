@@ -6,6 +6,7 @@ import com.lookie.oenhance.contract.LAUNCHER_PACKAGE
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.NETWORK_SERVICE_PACKAGE
 import com.lookie.oenhance.contract.PACKAGE_INSTALLER_PACKAGE
+import com.lookie.oenhance.contract.PHONE_MANAGER_PACKAGE
 import com.lookie.oenhance.contract.SCREEN_RECOGNITION_PACKAGE
 import com.lookie.oenhance.contract.SETTINGS_PACKAGE
 import com.lookie.oenhance.contract.SUBSYSTEM_PACKAGE
@@ -306,6 +307,24 @@ class HookRegistryTest {
         assertTrue(
             privacyHook.processScope ==
                 HookProcessScope.App(SCREEN_RECOGNITION_PACKAGE),
+        )
+    }
+
+    @Test
+    fun `phone manager allowlist countdown uses remove countdown feature and process scope`() {
+        val phoneManager = profile(PHONE_MANAGER_PACKAGE, "app", 37)
+        val hook =
+            HookRegistry.plan(phoneManager).registrations.single {
+                it.specification.adapterId == "phonemanager-remove-countdown-api33"
+            }
+
+        assertTrue(
+            hook.instantiate(phoneManager).featureSpec.feature ==
+                EnhancementFeature.REMOVE_COUNTDOWN,
+        )
+        assertEquals(
+            HookProcessScope.App(PHONE_MANAGER_PACKAGE),
+            hook.processScope,
         )
     }
 
