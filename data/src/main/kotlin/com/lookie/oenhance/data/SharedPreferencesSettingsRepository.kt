@@ -52,9 +52,13 @@ class SharedPreferencesSettingsRepository(
 
     init {
         OEnhanceLog.setVerboseLoggingEnabled(mutableSettings.value.verboseLogEnabled)
-        publisher?.publish(mutableSettings.value)
-        syncLauncherIconState(mutableSettings.value.hideModuleLauncherIconEnabled)
         OEnhanceLog.i("本地配置加载完成：schema=$CURRENT_SCHEMA_VERSION")
+    }
+
+    fun syncInitialState() {
+        publishCurrent()
+        syncLauncherIconState(mutableSettings.value.hideModuleLauncherIconEnabled)
+        OEnhanceLog.i("本地配置首次同步完成")
     }
 
     override val settings: StateFlow<EnhancementSettings> =

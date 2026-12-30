@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -63,12 +64,14 @@ import io.github.suqi8.coui.kmp.nav.core.NavDisplay
 import io.github.suqi8.coui.kmp.nav.core.NavEntryBuilder
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 @Composable
 fun AppNavigation(
     navController: NavController,
     state: DashboardSnapshot,
+    statusBarVisibleIconSlots: StateFlow<Set<String>>,
     moduleActive: Boolean?,
     loadingText: String?,
     updateCheckInProgress: Boolean,
@@ -129,6 +132,7 @@ fun AppNavigation(
         rememberUpdatedState(
             AppRootParameters(
                 state = state,
+                statusBarVisibleIconSlots = statusBarVisibleIconSlots,
                 moduleActive = moduleActive,
                 loadingText = loadingText,
                 updateCheckInProgress = updateCheckInProgress,
@@ -361,8 +365,11 @@ fun AppNavigation(
                 }
                 entry<AppRoute.StatusBarIconOrder> {
                     val current = parameters.value
+                    val visibleSlots by
+                        current.statusBarVisibleIconSlots.collectAsState()
                     StatusBarIconOrderScreen(
                         state = current.state,
+                        visibleSlots = visibleSlots,
                         moduleActive = current.moduleActive,
                         onEnabledChange = { enabled ->
                             reportMutationResult(
@@ -485,6 +492,7 @@ private fun logModuleScopeRefresh(snapshot: ModuleScopeSnapshot) {
 
 private data class AppRootParameters(
     val state: DashboardSnapshot,
+    val statusBarVisibleIconSlots: StateFlow<Set<String>>,
     val moduleActive: Boolean?,
     val loadingText: String?,
     val updateCheckInProgress: Boolean,

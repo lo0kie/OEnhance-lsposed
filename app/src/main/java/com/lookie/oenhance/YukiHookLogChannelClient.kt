@@ -18,10 +18,9 @@ internal class YukiHookLogChannelClient(context: Context) {
     val hostCount: Int = LOG_HOST_PACKAGES.size
     @Volatile var onVersionStateChanged: (() -> Unit)? = null
 
-    private val namespaces: Map<String, YukiHookDataChannel.Namespace> =
-        LOG_HOST_PACKAGES.associateWith { hostPackage ->
-            context.applicationContext.dataChannel(hostPackage)
-        }
+    private val applicationContext = context.applicationContext
+    private val registrationLock = Any()
+    @Volatile private var registeredNamespaces: Map<String, YukiHookDataChannel.Namespace>? = null
     private val versionLock = Any()
     private val versionMatches = mutableMapOf<String, Boolean>()
     private val collectionLock = ReentrantLock()
@@ -32,8 +31,25 @@ internal class YukiHookLogChannelClient(context: Context) {
     private var lastResponseTimeNanos = 0L
     @Volatile private var progressCallback: ((LogExportProgress) -> Unit)? = null
 
-    init {
-        namespaces.forEach { (hostPackage, namespace) ->
+    fun initialize() {
+        namespaces()
+    }
+
+    private fun namespaces(): Map<String, YukiHookDataChannel.Namespace> {
+        registeredNamespaces?.let { return it }
+        return synchronized(registrationLock) {
+            registeredNamespaces ?: registerNamespaces().also { created ->
+                registeredNamespaces = created
+            }
+        }
+    }
+
+    private fun registerNamespaces(): Map<String, YukiHookDataChannel.Namespace> {
+        val created =
+            LOG_HOST_PACKAGES.associateWith { hostPackage ->
+                applicationContext.dataChannel(hostPackage)
+            }
+        created.forEach { (hostPackage, namespace) ->
             namespace.with {
                 wait<String>(RESPONSE_KEY) { raw ->
                     runCatching { handleResponse(hostPackage, raw) }
@@ -43,10 +59,11 @@ internal class YukiHookLogChannelClient(context: Context) {
                 }
             }
         }
+        return created
     }
 
     fun refreshVersionChecks() {
-        namespaces.forEach { (hostPackage, namespace) ->
+        namespaces().forEach { (hostPackage, namespace) ->
             namespace.with {
                 checkVersionMatch { matched ->
                     runCatching {
@@ -91,7 +108,7 @@ internal class YukiHookLogChannelClient(context: Context) {
             progressCallback = onProgress
         }
         val request = LogRequest(requestId = requestId)
-        namespaces.forEach { (hostPackage, namespace) ->
+        namespaces().forEach { (hostPackage, namespace) ->
             runCatching {
                     namespace.put(
                         ChannelData(

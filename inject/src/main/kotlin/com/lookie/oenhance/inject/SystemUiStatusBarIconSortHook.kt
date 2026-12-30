@@ -59,6 +59,14 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         ConcurrentHashMap<Class<*>, Optional<Field>>()
     private val containers =
         Collections.newSetFromMap(WeakHashMap<ViewGroup, Boolean>())
+    private val containerVisibleSlots =
+        Collections.synchronizedMap(
+            WeakHashMap<ViewGroup, List<String>>(),
+        )
+    private val containerAttachListeners =
+        Collections.synchronizedMap(
+            WeakHashMap<ViewGroup, View.OnAttachStateChangeListener>(),
+        )
     private val moduleIgnoredSlots =
         Collections.synchronizedMap(
             WeakHashMap<ViewGroup, MutableSet<String>>(),
@@ -100,6 +108,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         appliedLogged.set(false)
         viewOrderLogged.set(false)
         appliedVisualOrder = null
+        synchronized(containerVisibleSlots) { containerVisibleSlots.clear() }
         currentSettings = session.snapshot()
         installVisibleSlotsResponder()
         val listClass =
@@ -309,6 +318,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
             forceNative = true
             restoreKnownLists()
             removePreDrawListeners()
+            synchronized(containerVisibleSlots) { containerVisibleSlots.clear() }
             forceNative = false
         }
     }
@@ -669,6 +679,18 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
             }
         preDrawListeners[container] = listener
         container.viewTreeObserver.addOnPreDrawListener(listener)
+        if (!containerAttachListeners.containsKey(container)) {
+            val attachListener =
+                object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(view: View) = Unit
+
+                    override fun onViewDetachedFromWindow(view: View) {
+                        removeContainerVisibleSlots(container)
+                    }
+                }
+            containerAttachListeners[container] = attachListener
+            container.addOnAttachStateChangeListener(attachListener)
+        }
     }
 
     private fun refreshContainers() {
@@ -736,11 +758,13 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         }
         val defaultVisibleSlots =
             collectDefaultVisibleSlots(container, battery, hiddenSlots)
-        publishVisibleSlots(
-            orderStatusBarIconSlots(
-                defaultVisibleSlots,
-                settings?.statusBarIconOrder.orEmpty(),
-            ),
+        updateContainerVisibleSlots(
+            container = container,
+            slots =
+                orderStatusBarIconSlots(
+                    defaultVisibleSlots,
+                    settings?.statusBarIconOrder.orEmpty(),
+                ),
         )
         if (!featureEnabled) {
             appliedVisualOrder = null
@@ -1205,6 +1229,46 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
             }
         }
         return slots.toList()
+    }
+
+    private fun updateContainerVisibleSlots(
+        container: ViewGroup,
+        slots: List<String>,
+    ) {
+        val normalized =
+            slots
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+                .distinct()
+        val union =
+            synchronized(containerVisibleSlots) {
+                containerVisibleSlots[container] = normalized
+                visibleSlotsUnionLocked()
+            }
+        publishVisibleSlots(union)
+    }
+
+    private fun removeContainerVisibleSlots(container: ViewGroup) {
+        val union =
+            synchronized(containerVisibleSlots) {
+                containerVisibleSlots.remove(container)
+                visibleSlotsUnionLocked()
+            }
+        if (!disposed) {
+            publishVisibleSlots(union)
+        }
+    }
+
+    private fun visibleSlotsUnionLocked(): List<String> {
+        val knownContainers =
+            synchronized(containers) {
+                containers.toList()
+            }
+        val union = LinkedHashSet<String>()
+        knownContainers.forEach { container ->
+            containerVisibleSlots[container]?.let(union::addAll)
+        }
+        return union.toList()
     }
 
     private fun installVisibleSlotsResponder() {

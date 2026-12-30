@@ -17,9 +17,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
 import com.highcapable.yukihookapi.YukiHook
+import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.Strings
 import com.lookie.oenhance.contract.SettingsTransferCodec
@@ -38,13 +41,17 @@ import com.lookie.oenhance.ui.toDesignSystemAccentColor
 import com.lookie.oenhance.ui.toDesignSystemThemeMode
 import io.github.suqi8.coui.kmp.nav.core.rememberNavController
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
     private var logExportController: LogExportController? = null
+    private var deferredInitialized = false
+    private var pendingResumeRefresh = false
     private val logExportStage = mutableStateOf<LogExportStage?>(null)
     private val logExportProgress = mutableStateOf<LogExportProgress?>(null)
     private val updateCheckRunning = mutableStateOf(false)
@@ -110,14 +117,31 @@ class MainActivity : ComponentActivity() {
 
         val container = app.container
         val featureDestinationLauncher = AndroidFeatureDestinationLauncher(this)
-        val supportedExternalDestinations =
-            featureDestinationLauncher.supportedDestinations()
-        observeModuleState()
         setContent {
             val navController =
                 rememberNavController<AppRoute>(AppRoute.RootShell)
             val snackbarState = rememberAppSnackbarState()
             val coroutineScope = rememberCoroutineScope()
+            var supportedExternalDestinations by remember {
+                mutableStateOf(emptySet<FeatureDestination>())
+            }
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                val initializedNow =
+                    container.initializeAfterFirstFrame()
+                supportedExternalDestinations =
+                    withContext(Dispatchers.IO) {
+                        featureDestinationLauncher.supportedDestinations()
+                    }
+                deferredInitialized = true
+                observeModuleState()
+                if (pendingResumeRefresh) {
+                    pendingResumeRefresh = false
+                    if (!initializedNow) {
+                        refreshAfterResume()
+                    }
+                }
+            }
             val showMessage: (String) -> Unit = { message ->
                 coroutineScope.launch {
                     snackbarState.showMessage(message)
@@ -162,6 +186,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             LaunchedEffect(state.settings.hideModuleFromRecentsEnabled) {
+                withFrameNanos { }
                 applyRecentsVisibility(
                     hideFromRecents = state.settings.hideModuleFromRecentsEnabled,
                 )
@@ -195,6 +220,7 @@ class MainActivity : ComponentActivity() {
                 AppNavigation(
                     navController = navController,
                     state = state,
+                    statusBarVisibleIconSlots = container.dashboardUseCase.statusBarVisibleIconSlots,
                     moduleActive = moduleActive,
                     loadingText =
                         when (logExportStage.value) {
@@ -320,9 +346,21 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         val app = application as OEnhanceApplication
-        if (app.startupCheckReport.passed) {
-            app.container.dashboardUseCase.refreshModuleScope()
-            app.container.statusBarVisibleIconsClient.refresh()
+        if (!app.startupCheckReport.passed) return
+        if (!deferredInitialized) {
+            pendingResumeRefresh = true
+            return
+        }
+        refreshAfterResume()
+    }
+
+    private fun refreshAfterResume() {
+        val container = (application as OEnhanceApplication).container
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                container.dashboardUseCase.refreshModuleScope()
+                container.statusBarVisibleIconsClient.refresh()
+            }
         }
     }
 
@@ -468,22 +506,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateModuleState(available: Boolean) {
+        val container = (application as OEnhanceApplication).container
         if (available) {
-            (application as OEnhanceApplication).container.logChannelClient.refreshVersionChecks()
-            (application as OEnhanceApplication)
-                .container
-                .dashboardUseCase
-                .refreshModuleRuntime()
-            (application as OEnhanceApplication)
-                .container
-                .dashboardUseCase
-                .refreshModuleScope()
             pendingInactiveJob?.cancel()
             pendingInactiveJob = null
             if (moduleActiveState.value != true) {
                 OEnhanceLog.i("YukiHook 模块服务已连接")
             }
             moduleActiveState.value = true
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) {
+                    container.logChannelClient.refreshVersionChecks()
+                    container.dashboardUseCase.refreshModuleRuntime()
+                    container.dashboardUseCase.refreshModuleScope()
+                }
+            }
             return
         }
         moduleActiveState.value = null
@@ -492,10 +529,9 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 delay(MODULE_SERVICE_CONNECT_GRACE_MILLIS)
                 moduleActiveState.value = false
-                (application as OEnhanceApplication)
-                    .container
-                    .dashboardUseCase
-                    .refreshModuleRuntime()
+                withContext(Dispatchers.IO) {
+                    container.dashboardUseCase.refreshModuleRuntime()
+                }
                 OEnhanceLog.w("YukiHook 模块服务未连接")
             }
     }

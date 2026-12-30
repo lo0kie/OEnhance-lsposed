@@ -16,6 +16,7 @@ import com.lookie.oenhance.contract.RemoveCountdownTarget
 import com.lookie.oenhance.contract.LsposedScope
 import com.lookie.oenhance.contract.ModuleRuntimeInfo
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.PlatformInfo
 import com.lookie.oenhance.contract.ThemeMode
 import com.lookie.oenhance.contract.XiaobuFontWeightMode
 import kotlinx.coroutines.flow.Flow
@@ -37,21 +38,20 @@ class DashboardUseCase(
                 MutableStateFlow(emptySet())
         },
 ) {
-    private val platform by lazy { platformInspector.inspect() }
+    private val platform = MutableStateFlow(PlatformInfo())
     private val features by lazy { featureCatalog.all() }
-    private val moduleRuntime = MutableStateFlow(readModuleRuntime())
-    private val moduleScope = MutableStateFlow(readModuleScope())
+    private val moduleRuntime = MutableStateFlow(ModuleRuntimeInfo())
+    private val moduleScope = MutableStateFlow(ModuleScopeSnapshot.unavailable)
 
-    init {
-        OEnhanceLog.i("仪表盘用例初始化：features=${features.size}")
-    }
+    val statusBarVisibleIconSlots: StateFlow<Set<String>>
+        get() = statusBarVisibleIconsSource.slots
 
     fun observe(): Flow<DashboardSnapshot> =
         combine(
             settingsRepository.settings,
+            platform,
             moduleRuntime,
             moduleScope,
-            statusBarVisibleIconsSource.slots,
             ::snapshot,
         )
             .also { OEnhanceLog.d { "观察设置变化流" } }
@@ -59,10 +59,21 @@ class DashboardUseCase(
     fun current(): DashboardSnapshot =
         snapshot(
             settings = settingsRepository.settings.value,
+            platform = platform.value,
             runtime = moduleRuntime.value,
             scope = moduleScope.value,
-            visibleSlots = statusBarVisibleIconsSource.slots.value,
         )
+
+    fun refreshPlatform() {
+        val info =
+            runCatching(platformInspector::inspect)
+                .onFailure { error ->
+                    OEnhanceLog.w("读取设备环境失败", error)
+                }
+                .getOrNull()
+                ?: return
+        platform.value = info
+    }
 
     fun refreshModuleRuntime() {
         moduleRuntime.value = readModuleRuntime()
@@ -293,10 +304,10 @@ class DashboardUseCase(
             }
 
     private fun snapshot(
-        settings: com.lookie.oenhance.contract.EnhancementSettings,
+        settings: EnhancementSettings,
+        platform: PlatformInfo,
         runtime: ModuleRuntimeInfo,
         scope: ModuleScopeSnapshot,
-        visibleSlots: Set<String>,
     ): DashboardSnapshot =
         DashboardSnapshot(
             settings = settings,
@@ -304,6 +315,5 @@ class DashboardUseCase(
             platform = platform,
             moduleRuntime = runtime,
             scopePackages = scope.selectedPackages,
-            statusBarVisibleIconSlots = visibleSlots,
         )
 }

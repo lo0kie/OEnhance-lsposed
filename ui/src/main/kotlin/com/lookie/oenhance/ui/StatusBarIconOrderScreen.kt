@@ -70,6 +70,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun StatusBarIconOrderScreen(
     state: DashboardSnapshot,
+    visibleSlots: Set<String>,
     moduleActive: Boolean?,
     onEnabledChange: (Boolean) -> Unit,
     onOnlyVisibleChange: (Boolean) -> Unit,
@@ -95,7 +96,6 @@ fun StatusBarIconOrderScreen(
                 configured = settings.statusBarIconOrder,
             )
         }
-    val visibleSlots = state.statusBarVisibleIconSlots
     val slots =
         remember(
             allSlots,

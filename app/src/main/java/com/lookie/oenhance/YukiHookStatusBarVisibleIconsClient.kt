@@ -14,32 +14,63 @@ import kotlinx.coroutines.flow.StateFlow
 internal class YukiHookStatusBarVisibleIconsClient(
     context: Context,
 ) : StatusBarVisibleIconsSource {
-    private val namespace: YukiHookDataChannel.Namespace =
-        context.applicationContext.dataChannel(SYSTEM_UI_PACKAGE)
+    private val applicationContext = context.applicationContext
     private val mutableSlots = MutableStateFlow<Set<String>>(emptySet())
+    private val registrationLock = Any()
+
+    @Volatile
+    private var registeredNamespace: YukiHookDataChannel.Namespace? = null
+    private var pendingRefresh = false
 
     override val slots: StateFlow<Set<String>> = mutableSlots
 
-    init {
-        namespace.with {
-            wait<String>(StatusBarVisibleIconsWire.RESPONSE_KEY) { raw ->
-                runCatching {
-                        val decoded = StatusBarVisibleIconsWire.decode(raw)
-                        if (decoded != mutableSlots.value) {
-                            mutableSlots.value = decoded
-                            OEnhanceLog.i(
-                                "状态栏当前显示图标已更新：count=${decoded.size}",
-                            )
-                        }
-                    }
-                    .onFailure { error ->
-                        OEnhanceLog.w("状态栏可见图标数据解析失败", error)
-                    }
+    fun initialize() {
+        val namespace =
+            registeredNamespace ?: synchronized(registrationLock) {
+                registeredNamespace ?: registerNamespace()
             }
+        val shouldRefresh =
+            synchronized(registrationLock) {
+                if (pendingRefresh) {
+                    pendingRefresh = false
+                    true
+                } else {
+                    false
+                }
+            }
+        if (shouldRefresh) {
+            sendRefresh(namespace)
         }
     }
 
     fun refresh() {
+        val namespace =
+            synchronized(registrationLock) {
+                val current = registeredNamespace
+                if (current == null) {
+                    pendingRefresh = true
+                    null
+                } else {
+                    current
+                }
+            }
+        if (namespace != null) {
+            sendRefresh(namespace)
+        }
+    }
+
+    private fun registerNamespace(): YukiHookDataChannel.Namespace {
+        val created = applicationContext.dataChannel(SYSTEM_UI_PACKAGE)
+        created.with {
+            wait<String>(StatusBarVisibleIconsWire.RESPONSE_KEY) { raw ->
+                handleResponse(raw)
+            }
+        }
+        registeredNamespace = created
+        return created
+    }
+
+    private fun sendRefresh(namespace: YukiHookDataChannel.Namespace) {
         runCatching {
                 namespace.put(
                     ChannelData(
@@ -50,6 +81,18 @@ internal class YukiHookStatusBarVisibleIconsClient(
             }
             .onFailure { error ->
                 OEnhanceLog.w("请求状态栏当前显示图标失败", error)
+            }
+    }
+
+    private fun handleResponse(raw: String) {
+        runCatching {
+                val decoded = StatusBarVisibleIconsWire.decode(raw)
+                if (decoded != mutableSlots.value) {
+                    mutableSlots.value = decoded
+                }
+            }
+            .onFailure { error ->
+                OEnhanceLog.w("状态栏可见图标数据解析失败", error)
             }
     }
 }

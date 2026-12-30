@@ -93,7 +93,7 @@ interface SettingsRepository {
     fun reset()
 }
 
-interface SettingsPublisher {
+fun interface SettingsPublisher {
     fun publish(settings: EnhancementSettings)
 }
 

@@ -679,13 +679,13 @@ data class EnhancementSettings(
 }
 
 data class PlatformInfo(
-    val manufacturer: String,
-    val model: String,
-    val androidVersion: String,
-    val sdkInt: Int,
-    val displayId: String,
-    val kernelVersion: String,
-    val appVersion: String,
+    val manufacturer: String = "",
+    val model: String = "",
+    val androidVersion: String = "",
+    val sdkInt: Int = -1,
+    val displayId: String = "",
+    val kernelVersion: String = "",
+    val appVersion: String = "",
 )
 
 data class ModuleRuntimeInfo(
@@ -782,7 +782,6 @@ data class DashboardSnapshot(
     val platform: PlatformInfo,
     val moduleRuntime: ModuleRuntimeInfo = ModuleRuntimeInfo(),
     val scopePackages: Set<String> = emptySet(),
-    val statusBarVisibleIconSlots: Set<String> = emptySet(),
 ) {
     val availableFeatureCount: Int
         get() =

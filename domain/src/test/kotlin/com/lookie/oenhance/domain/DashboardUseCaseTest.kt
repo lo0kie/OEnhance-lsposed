@@ -115,6 +115,8 @@ class DashboardUseCaseTest {
                 moduleRuntimeSource = ModuleRuntimeSource { runtime },
             )
 
+        assertEquals(ModuleRuntimeInfo(), useCase.current().moduleRuntime)
+        useCase.refreshModuleRuntime()
         assertEquals(runtime, useCase.current().moduleRuntime)
 
         runtime =
@@ -125,6 +127,37 @@ class DashboardUseCaseTest {
         useCase.refreshModuleRuntime()
 
         assertEquals(runtime, useCase.current().moduleRuntime)
+    }
+
+    @Test
+    fun `platform inspection and visible icon slots are deferred and decoupled`() {
+        var inspectCount = 0
+        val visibleSlots = MutableStateFlow<Set<String>>(emptySet())
+        val useCase =
+            DashboardUseCase(
+                settingsRepository = repository,
+                platformInspector =
+                    PlatformInspector {
+                        inspectCount += 1
+                        platform
+                    },
+                moduleScopeSource = allScopes,
+                statusBarVisibleIconsSource =
+                    object : StatusBarVisibleIconsSource {
+                        override val slots: StateFlow<Set<String>> = visibleSlots
+                    },
+            )
+
+        assertEquals(0, inspectCount)
+        assertEquals(PlatformInfo(), useCase.current().platform)
+
+        visibleSlots.value = setOf("wifi")
+        assertEquals(PlatformInfo(), useCase.current().platform)
+        assertEquals(setOf("wifi"), useCase.statusBarVisibleIconSlots.value)
+
+        useCase.refreshPlatform()
+        assertEquals(1, inspectCount)
+        assertEquals(platform, useCase.current().platform)
     }
 
     @Test

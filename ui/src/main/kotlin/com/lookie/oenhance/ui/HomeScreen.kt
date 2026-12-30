@@ -134,7 +134,12 @@ fun HomeScreen(
         I18n.format(
             Strings.UI_SYSTEM_VERSION_VALUE,
             "android" to platform.androidVersion.ifBlank { unknown },
-            "sdk" to platform.sdkInt.toString(),
+            "sdk" to
+                platform.sdkInt
+                    .takeIf { sdk -> sdk > 0 }
+                    ?.toString()
+                    .orEmpty()
+                    .ifBlank { unknown },
         )
     val runtime = state.moduleRuntime
     val frameworkName =
