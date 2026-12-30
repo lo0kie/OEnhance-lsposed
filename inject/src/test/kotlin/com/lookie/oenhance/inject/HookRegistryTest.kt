@@ -285,6 +285,21 @@ class HookRegistryTest {
     }
 
     @Test
+    fun `system server hide developer mode uses its own switch and process scope`() {
+        val system = profile("android", "system", 37)
+        val hideDeveloperMode =
+            HookRegistry.plan(system).registrations.single {
+                it.specification.adapterId == "system-hide-developer-mode-api33"
+            }
+
+        assertTrue(
+            hideDeveloperMode.instantiate(system).featureSpec.feature ==
+                EnhancementFeature.HIDE_DEVELOPER_MODE,
+        )
+        assertTrue(hideDeveloperMode.processScope == HookProcessScope.System)
+    }
+
+    @Test
     fun `tethering vpn upstream is always active and api 35 gated`() {
         val host = profile(TETHERING_PACKAGE, "com.android.networkstack.process", 37)
         val registration =

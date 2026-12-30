@@ -942,6 +942,43 @@ private fun FeatureRow(
             )
             return
         }
+        if (definition.feature == EnhancementFeature.HIDE_DEVELOPER_MODE) {
+            SwitchWithDividerPreference(
+                checked = settings.isFeatureEnabled(definition.feature),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        onFeatureEnabledChange(definition.feature, enabled)
+                    }
+                },
+                title = presentation.title,
+                summary = presentation.summary,
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        showUpstreamReferenceDialog = true
+                    }
+                },
+            )
+            LaunchedEffect(controlsEnabled) {
+                if (!controlsEnabled) {
+                    showUpstreamReferenceDialog = false
+                }
+            }
+            UpstreamReferenceDialog(
+                show = showUpstreamReferenceDialog,
+                repository = "dongdevcom/HideDevMode",
+                onDismissRequest = {
+                    showUpstreamReferenceDialog = false
+                },
+            )
+            return
+        }
         if (definition.feature == EnhancementFeature.ALLOW_SCREEN_CAPTURE) {
             SwitchWithDividerPreference(
                 checked = settings.isFeatureEnabled(definition.feature),
@@ -1154,6 +1191,13 @@ private fun EnhancementFeature.presentation(): FeaturePresentation =
                 title = I18n.get(Strings.FEATURE_HIDE_SELECTED_NOTIFICATIONS_TITLE),
                 summary = null,
                 glyph = AppGlyph.HIDE_SELECTED_NOTIFICATIONS,
+            )
+
+        EnhancementFeature.HIDE_DEVELOPER_MODE ->
+            FeaturePresentation(
+                title = I18n.get(Strings.FEATURE_HIDE_DEVELOPER_MODE_TITLE),
+                summary = I18n.get(Strings.FEATURE_HIDE_DEVELOPER_MODE_SUMMARY),
+                glyph = AppGlyph.HIDE_DEVELOPER_MODE,
             )
 
         EnhancementFeature.HIDE_BATTERY_CHARGING_ICON ->

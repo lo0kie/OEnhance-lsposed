@@ -71,6 +71,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.LAUNCHER),
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS to
                     setOf(LsposedScope.SYSTEM_UI),
+                EnhancementFeature.HIDE_DEVELOPER_MODE to
+                    setOf(LsposedScope.SYSTEM_FRAMEWORK),
                 EnhancementFeature.FORCE_DARK_ALL_APPS to
                     setOf(LsposedScope.SYSTEM_FRAMEWORK, LsposedScope.SETTINGS),
                 EnhancementFeature.CORE_PATCH to setOf(LsposedScope.SYSTEM_FRAMEWORK),

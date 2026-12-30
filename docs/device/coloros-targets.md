@@ -292,6 +292,17 @@ Hook 行为：
 - 四档分类：`view.id` 资源名 `folder_icon_name` → 文件夹；`widget_name` / `card_name` → 组件；父链含 `com.android.launcher3.folder.` → 文件夹内应用；其余 `BubbleTextView` → 应用
 - 恢复：关闭对应档或关闭总开关后，把保存的原 `mTextAlpha` 值通过 `setTextAlpha(原值)` 写回
 
+## 隐藏开发者模式
+
+- 宿主进程：`system_server`（LSPosed 作用域 `system`）
+- 读取入口：`android.content.ContentProvider$Transport#call(...)`（boot classpath，功能运行中启停时也能即时挂载 / 移除）；`call` 签名随 Android 版本变化（`String callingPkg` / `AttributionSource`），逐个挂载并按参数内容定位，不依赖固定参数位置
+- 原生行为：SettingsProvider 接收 `GET_global` / `GET_secure` / `GET_system` 后返回包含 `value` 的 `Bundle`，`value` 为对应设置项的字符串值
+- Hook 行为：功能生效时，普通应用（`appId = uid % 100000 >= 10000`）读取 `development_settings_enabled`、`adb_enabled` 或 `adb_wifi_enabled` 时直接返回仅含 `value = 0` 的 `Bundle`，不再进入 SettingsProvider；响应不带 `_track_generation`，客户端的 `NameValueCache` 不会缓存该值，后续读取仍返回 0
+- 豁免范围：系统、Settings、shell 与 root（`appId < 10000`）调用原方法读取真实值，开发者选项、USB 调试与无线调试保持可用
+- 已打开且此前已缓存这些设置值的应用需重新进入后才会读到伪装值；功能关闭后 Hook 随功能生命周期移除，后续读取恢复真实值
+- 只改变读取结果，不修改设置数据库；仅覆盖经 `ContentProvider#call` 的 Settings 读取，不处理 `ContentResolver#query` 直读或 shell `settings` 命令
+- 找不到 `ContentProvider$Transport` 或 `call` 入口时记录日志并保留原生行为
+
 ## 解除应用分身上限
 
 - 宿主进程：`system_server`（LSPosed 作用域 `system`）

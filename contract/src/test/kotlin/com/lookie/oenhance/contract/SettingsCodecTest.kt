@@ -94,6 +94,30 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 46 keeps hide developer mode disabled until schema 47`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 46),
+                booleans = mapOf(KEY_HIDE_DEVELOPER_MODE_ENABLED to true),
+            )
+
+        val decoded = SettingsCodec.decode(values)
+        assertFalse(decoded.hideDeveloperModeEnabled)
+    }
+
+    @Test
+    fun `schema 47 restores hide developer mode`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 47),
+                booleans = mapOf(KEY_HIDE_DEVELOPER_MODE_ENABLED to true),
+            )
+
+        val decoded = SettingsCodec.decode(values)
+        assertTrue(decoded.hideDeveloperModeEnabled)
+    }
+
+    @Test
     fun `encoded settings round trip without losing normalized values`() {
         val original =
             EnhancementSettings(
@@ -114,6 +138,7 @@ class SettingsCodecTest {
                 hideSelectedNotificationsEnabled = true,
                 hideNotificationDndEnabled = true,
                 hideNotificationDeveloperOptionsEnabled = true,
+                hideDeveloperModeEnabled = true,
                 removeAppCloneLimitEnabled = true,
                 statusBarIconOrder = listOf("wifi", "mobile", "battery"),
                 statusBarIconHiddenSlots = setOf("battery"),

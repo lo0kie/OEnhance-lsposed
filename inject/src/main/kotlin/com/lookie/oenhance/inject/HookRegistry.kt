@@ -150,6 +150,11 @@ internal object HookRegistry {
             ) { SystemServerHearingSafetyHook() }
         registrations +=
             system(
+                feature = "hide_developer_mode",
+                adapter = "system-hide-developer-mode-api33",
+            ) { SystemServerHideDeveloperModeHook() }
+        registrations +=
+            system(
                 feature = "scope_restart",
                 adapter = "system-scope-restart-api33",
             ) { SystemServerScopeRestartHook() }

@@ -20,6 +20,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(hideDesktopTextEnabled = true),
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS to
                     EnhancementSettings(hideSelectedNotificationsEnabled = true),
+                EnhancementFeature.HIDE_DEVELOPER_MODE to
+                    EnhancementSettings(hideDeveloperModeEnabled = true),
                 EnhancementFeature.REMOVE_COUNTDOWN to
                     EnhancementSettings(removeCountdownEnabled = true),
                 EnhancementFeature.FILE_PICKER_DEFAULT_FILES to

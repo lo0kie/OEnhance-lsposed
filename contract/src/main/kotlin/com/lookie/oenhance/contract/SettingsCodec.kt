@@ -143,6 +143,9 @@ object SettingsCodec {
                         KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED,
                         false,
                     ),
+            hideDeveloperModeEnabled =
+                storedVersion >= 47 &&
+                    source.getBoolean(KEY_HIDE_DEVELOPER_MODE_ENABLED, false),
             filePickerDefaultFilesEnabled =
                 storedVersion >= 44 &&
                     source.getBoolean(KEY_FILE_PICKER_DEFAULT_FILES_ENABLED, false),
@@ -463,6 +466,8 @@ object SettingsCodec {
                     normalized.hideNotificationDndEnabled,
                 KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED to
                     normalized.hideNotificationDeveloperOptionsEnabled,
+                KEY_HIDE_DEVELOPER_MODE_ENABLED to
+                    normalized.hideDeveloperModeEnabled,
                 KEY_FILE_PICKER_DEFAULT_FILES_ENABLED to
                     normalized.filePickerDefaultFilesEnabled,
                 KEY_HIDE_DESKTOP_TEXT_ENABLED to

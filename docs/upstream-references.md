@@ -36,6 +36,22 @@ OEnhance 的原创代码按仓库根目录的 MIT 许可证分发。下面记录
 - 参考范围：SystemUI 中系统启动画面的 `SplashViewBuilder` / `SplashScreenWindowAttrs` 入口、浅色背景判定、颜色压暗策略，以及只处理系统启动画面、不进入应用窗口 Hook 的作用域边界。
 - 本仓库实现：`SystemUiDarkSplashHook`、`DarkSplashColorPolicy`、`SplashSurfaceDarkener` 及其功能生命周期登记。代码按 OEnhance 的 YukiHook、按需启停、失败回退和日志架构实现；没有并入 DarkSplash 的应用目标清单或应用进程 Hook。
 
+## HideDevMode
+
+- 上游：<https://github.com/dongdevcom/HideDevMode>
+- 对照提交：[`e62d8842cb08c1734b17c4e31a8eeaee4f6dfe43`](https://github.com/dongdevcom/HideDevMode/commit/e62d8842cb08c1734b17c4e31a8eeaee4f6dfe43)
+- 上游自有源码许可：MIT
+- 参考范围：在 system_server 内拦截 SettingsProvider 读取，向普通应用伪造开发者选项与 ADB / 无线调试状态，仅对 appId >= 10000 生效而保留系统与 shell 真实值的 Hook 点选择与开关语义。
+- 本仓库实现：`SystemServerHideDeveloperModeHook` 及其契约、设置页和文案。代码按本项目的 YukiHook 生命周期、实时开关、失败回退和日志设施实现，只挂系统框架的 `ContentProvider$Transport#call`，不包含上游源码文件。
+
+## AdbHide
+
+- 上游：<https://github.com/enchantedglycerin/AdbHide>
+- 对照提交：[`063690939a841f5d6d6349fcb9b7569cb5ce92f7`](https://github.com/enchantedglycerin/AdbHide/commit/063690939a841f5d6d6349fcb9b7569cb5ce92f7)
+- 上游自有源码许可：MIT
+- 参考范围：隐藏开发者模式 / ADB 调试需伪造的三个设置键、普通应用与系统 UID 的区分方式，以及只拦截读取、不改设置数据库的边界。
+- 本仓库实现：与 HideDevMode 合并为同一功能，由 `SystemServerHideDeveloperModeHook` 独立实现；未引入上游源码。
+
 ## 第三方依赖
 
 COUI 2.3.0、YukiHook API 1.5.2 与 `tabler-icons-android:3.52.0` 等第三方制品遵循 Apache-2.0。APK 在 `assets/licenses/apache-2.0.txt` 随包提供许可证全文，并在 `assets/licenses/third-party-notices.txt` 记录组件、来源和 NOTICE 信息。

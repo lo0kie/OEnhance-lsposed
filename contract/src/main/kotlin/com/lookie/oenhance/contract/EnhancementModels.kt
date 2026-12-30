@@ -6,6 +6,7 @@ enum class EnhancementFeature {
     HIDE_STATUS_BAR_CARRIER,
     HIDE_DESKTOP_TEXT,
     HIDE_SELECTED_NOTIFICATIONS,
+    HIDE_DEVELOPER_MODE,
     REMOVE_COUNTDOWN,
     FILE_PICKER_DEFAULT_FILES,
     HIDE_BATTERY_CHARGING_ICON,
@@ -224,6 +225,7 @@ data class EnhancementSettings(
     val hideSelectedNotificationsEnabled: Boolean = false,
     val hideNotificationDndEnabled: Boolean = false,
     val hideNotificationDeveloperOptionsEnabled: Boolean = false,
+    val hideDeveloperModeEnabled: Boolean = false,
     val hideBatteryChargingIconEnabled: Boolean = false,
     val skipInstallerScanEnabled: Boolean = false,
     val removeInstallerDowngradeRestrictionEnabled: Boolean = false,
@@ -373,6 +375,7 @@ data class EnhancementSettings(
             EnhancementFeature.HIDE_DESKTOP_TEXT -> hideDesktopTextEnabled
             EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                 hideSelectedNotificationsEnabled
+            EnhancementFeature.HIDE_DEVELOPER_MODE -> hideDeveloperModeEnabled
             EnhancementFeature.REMOVE_COUNTDOWN -> removeCountdownEnabled
             EnhancementFeature.FILE_PICKER_DEFAULT_FILES -> filePickerDefaultFilesEnabled
             EnhancementFeature.HIDE_BATTERY_CHARGING_ICON -> hideBatteryChargingIconEnabled
@@ -499,6 +502,8 @@ data class EnhancementSettings(
                 copy(hideDesktopTextEnabled = enabled)
             EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                 copy(hideSelectedNotificationsEnabled = enabled)
+            EnhancementFeature.HIDE_DEVELOPER_MODE ->
+                copy(hideDeveloperModeEnabled = enabled)
             EnhancementFeature.REMOVE_COUNTDOWN ->
                 copy(removeCountdownEnabled = enabled)
             EnhancementFeature.FILE_PICKER_DEFAULT_FILES ->

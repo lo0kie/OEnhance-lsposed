@@ -62,6 +62,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
                 EnhancementFeature.HIDE_DESKTOP_TEXT,
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS,
+                EnhancementFeature.HIDE_DEVELOPER_MODE,
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON,
                 EnhancementFeature.SKIP_INSTALLER_SCAN,
                 EnhancementFeature.REMOVE_INSTALLER_DOWNGRADE_RESTRICTION,
@@ -675,6 +676,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                     state.value.copy(hideSelectedNotificationsEnabled = enabled)
+
+                EnhancementFeature.HIDE_DEVELOPER_MODE ->
+                    state.value.copy(hideDeveloperModeEnabled = enabled)
 
                 EnhancementFeature.REMOVE_HEARING_SAFETY_REMINDER ->
                     state.value.copy(removeHearingSafetyReminderEnabled = enabled)

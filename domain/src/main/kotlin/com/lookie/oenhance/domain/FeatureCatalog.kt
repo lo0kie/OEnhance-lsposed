@@ -150,6 +150,12 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.HIDE_DEVELOPER_MODE,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.REMOVE_VPN_NETWORK_WARNING,
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,

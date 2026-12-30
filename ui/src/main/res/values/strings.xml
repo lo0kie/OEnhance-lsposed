@@ -45,6 +45,8 @@
     <string name="feature_force_dark_all_apps_title">支持所有应用暗色</string>
     <string name="feature_hide_battery_charging_icon_title">隐藏状态栏充电闪电图标</string>
     <string name="feature_hide_desktop_text_title">隐藏桌面文字</string>
+    <string name="feature_hide_developer_mode_summary">向应用隐藏开发者选项与 ADB 调试状态</string>
+    <string name="feature_hide_developer_mode_title">隐藏开发者模式</string>
     <string name="feature_hide_selected_notifications_title">隐藏选中的通知</string>
     <string name="feature_hide_status_bar_carrier_title">隐藏运营商</string>
     <string name="feature_icon_summary">扩展 ColorOS 默认图标样式</string>
