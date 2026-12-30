@@ -106,4 +106,16 @@ OEnhance 原创代码使用 [MIT](LICENSE)。界面组件库为 [COUI](https://g
 
 Tabler 的许可需要区分图标设计与本项目实际使用的 Compose 制品：上游 [Tabler Icons](https://github.com/tabler/tabler-icons) 图标设计使用 MIT；`tabler-icons-android:3.52.0` 的 POM 声明 Apache-2.0。两者对应文本均随 APK 分发。COUI、YukiHook 与 Tabler Compose 制品的 Apache-2.0 全文及第三方 NOTICE 位于 APK 的 `assets/licenses/`。
 
-部分功能的宿主接口与行为参考了公开的开源项目，包括 Core Patch N、screenshot、XiaobuIME-Material、HideDevMode 与 AdbHide。本仓库没有并入这些项目的源码、资源或提交历史；参考项目、对照提交、各自许可及实现边界详见 [上游参考与来源说明](docs/upstream-references.md)。
+### 上游参考说明
+
+部分功能的宿主接口与可观察行为参考了公开项目，代码按本项目的 YukiHook、远程设置和日志架构重新实现，没有并入上游源码文件、资源或提交历史。各参考项目在对照提交处的许可状态与参考范围如下：
+
+| 参考项目 | 对照提交处许可状态 | 参考范围 |
+|---|---|---|
+| [Core Patch N](https://github.com/LSPosed/CorePatch) | README 声明 GPL-2.0，提交未附 LICENSE 文件 | 安装限制、签名校验、隐藏 API 等开关语义与 PackageManager 目标入口 |
+| [screenshot](https://github.com/muort521/screenshot) | 未提供许可证或许可声明 | 截屏录屏限制相关的系统接口、窗口标志与虚拟显示行为 |
+| [XiaobuIME-Material](https://github.com/TendernessGreed/XiaobuIME-Material) | GPL-3.0-only | 小布输入法材质宿主接口、圆角与样式覆盖行为 |
+| [HideDevMode](https://github.com/dongdevcom/HideDevMode) | MIT | 开发者选项与 ADB 状态的 SettingsProvider 读取拦截语义 |
+| [AdbHide](https://github.com/enchantedglycerin/AdbHide) | MIT | 普通应用与系统 UID 的区分方式及设置键范围 |
+
+上述参考不改变各上游项目自身的许可与权利归属，本仓库的 MIT 许可仅覆盖原创代码。参考项目、对照提交、上游许可说明及实现边界详见 [上游参考与来源说明](docs/upstream-references.md)；如上游作者认为某处参考需要补充署名或调整，请通过本仓库 Issue 联系。
