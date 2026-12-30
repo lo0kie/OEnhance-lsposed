@@ -29,7 +29,6 @@ class OEnhanceApplication : ModuleApplication() {
             debug = BuildConfig.DEBUG
             dataChannel = true
         }
-        AndroidLogBridge.install()
         OEnhanceLog.i("设置应用已启动：${packageName}")
         startupCheckReport
     }

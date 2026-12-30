@@ -77,11 +77,15 @@ object OEnhanceLog {
         if (error != null) {
             lastStack = clipStack("$message\n${stackTrace(error)}")
         }
-        ignoreFailure {
-            logger.log(priority.toLogLevel(), text, error)
-        }
-        ignoreFailure {
-            moduleSink?.invoke(priority, TAG, message, error)
+        val sink = moduleSink
+        if (sink != null) {
+            ignoreFailure {
+                sink(priority, TAG, message, error)
+            }
+        } else {
+            ignoreFailure {
+                logger.log(priority.toLogLevel(), text, error)
+            }
         }
     }
 
