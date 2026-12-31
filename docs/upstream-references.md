@@ -42,7 +42,7 @@ OEnhance 的原创代码按仓库根目录的 MIT 许可证分发。下面记录
 - 对照提交：[`e62d8842cb08c1734b17c4e31a8eeaee4f6dfe43`](https://github.com/dongdevcom/HideDevMode/commit/e62d8842cb08c1734b17c4e31a8eeaee4f6dfe43)
 - 上游自有源码许可：MIT
 - 参考范围：在 system_server 内拦截 SettingsProvider 读取，向普通应用伪造开发者选项与 ADB / 无线调试状态，仅对 appId >= 10000 生效而保留系统与 shell 真实值的 Hook 点选择与开关语义。
-- 本仓库实现：`SystemServerHideDeveloperModeHook` 及其契约、设置页和文案。代码按本项目的 YukiHook 生命周期、实时开关、失败回退和日志设施实现，只挂系统框架的 `ContentProvider$Transport#call`，不包含上游源码文件。
+- 本仓库实现：`SystemServerHideDeveloperModeHook` 及其契约、设置页和文案。代码按本项目的 YukiHook 生命周期、实时开关、失败回退和日志设施实现，只挂系统框架的 `ContentProvider$Transport#call` 并对 `ContentProviderNative#onTransact` 做 AOT 反优化，不包含上游源码文件。
 
 ## AdbHide
 

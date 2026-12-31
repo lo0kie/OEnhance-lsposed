@@ -15,6 +15,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Settings.Global / Settings.Secure / Settings.System 都会经过这里，且不向目标
  * 应用进程注入任何代码。系统、shell、root 仍读取真实值，开发者选项与
  * USB / 无线调试保持可用。
+ *
+ * Android 17 的 boot-framework 会把 Transport#call 内联进
+ * ContentProviderNative#onTransact，只反优化被调方法本身拦不住内联副本，
+ * 因此先反优化分发入口 onTransact 让它回到解释器执行。
  */
 internal class SystemServerHideDeveloperModeHook : OEnhanceHooker() {
     override val featureSpec: FeatureSpec =
@@ -42,6 +46,7 @@ internal class SystemServerHideDeveloperModeHook : OEnhanceHooker() {
             )
             return
         }
+        deoptimizeProviderDispatch(hostLoader)
         var installed = 0
         callMethods.forEach { method ->
             runCatching {
@@ -76,6 +81,42 @@ internal class SystemServerHideDeveloperModeHook : OEnhanceHooker() {
             )
         } else {
             OEnhanceLog.w("隐藏开发者模式 Hook 未安装，保留原生开发者模式状态")
+        }
+    }
+
+    /**
+     * 反优化 Binder 分发入口，避免 boot-framework 的 AOT 代码里内联了
+     * Transport#call 副本导致 Hook 回调被绕过。
+     */
+    private fun deoptimizeProviderDispatch(loader: ClassLoader) {
+        val nativeClass =
+            runCatching { loader.loadClass(CONTENT_PROVIDER_NATIVE_CLASS) }
+                .getOrNull()
+        if (nativeClass == null) {
+            OEnhanceLog.w(
+                "未找到 ContentProviderNative，跳过分发入口反优化",
+            )
+            return
+        }
+        val onTransact =
+            nativeClass.declaredMethods.firstOrNull { method ->
+                method.name == "onTransact" &&
+                    method.parameterTypes.size == ON_TRANSACT_PARAMETER_COUNT
+            }
+        if (onTransact == null) {
+            OEnhanceLog.w(
+                "ContentProviderNative 缺少 onTransact，跳过分发入口反优化",
+            )
+            return
+        }
+        if (HookRuntime.deoptimize(onTransact)) {
+            OEnhanceLog.i(
+                "隐藏开发者模式已反优化 ContentProviderNative#onTransact",
+            )
+        } else {
+            OEnhanceLog.w(
+                "隐藏开发者模式反优化 ContentProviderNative#onTransact 失败",
+            )
         }
     }
 
@@ -127,6 +168,9 @@ internal class SystemServerHideDeveloperModeHook : OEnhanceHooker() {
     private companion object {
         const val CONTENT_PROVIDER_TRANSPORT_CLASS =
             "android.content.ContentProvider\$Transport"
+        const val CONTENT_PROVIDER_NATIVE_CLASS =
+            "android.content.ContentProviderNative"
+        const val ON_TRANSACT_PARAMETER_COUNT = 4
         const val SETTINGS_VALUE_KEY = "value"
         const val DISABLED_VALUE = "0"
         const val APP_ID_MODULUS = 100000
