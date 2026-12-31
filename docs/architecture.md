@@ -26,6 +26,8 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 
 `tools/verify-architecture.py` 会在 `verifyArchitecture` 和 `gate` 任务中检查 Gradle 依赖边与源码 import。
 
+`gate` 还会运行 `verifyConsistency`（校验 Build Tools、作用域列表与文档一致性）、`detektAll`（静态分析，历史问题收录在 `config/detekt/baseline.xml`）和 `ktlintCheckAll`（基于 `.editorconfig` 的 Kotlin 风格检查，与项目既有排版冲突的规则已关闭）。全部模块单测包括 `contract`、`domain`、`data`、`platform`、`inject`。
+
 ## 启动自检
 
 设置应用的 `StartupEnvironmentChecker` 在组合根创建依赖容器之前运行。它一次收集品牌、制造商、机型、ColorOS 主版本、Android API 和 CPU ABI 六项结果，不在首个失败项处短路，因此日志与弹窗都能给出完整的失败集合。
@@ -85,7 +87,7 @@ OEnhance 按“契约、领域、适配、注入、界面、组合根”分层�
 
 功能由设置状态驱动安装与注销，不再常驻拦截。生命周期由公共注入层提供：
 
-- `HookAdapterSpec.activationFeature` 声明功能依赖的设置项；控制类 Hook 使用 `alwaysActive`。
+- `FeatureSpec(feature, alwaysActive)` 是唯一的激活契约：声明功能依赖的设置项，控制类 Hook 使用 `alwaysActive = true`。
 - 每个进程只启动一个 `FeatureRuntimeMonitor`，每秒检查一次远程配置修订号，并统一刷新该进程内所有 Hooker；所有 Hooker 共用一个 `RemoteSettingsReader`，每次修订只解码一次设置，热路径直接读取内存快照。
 - `FeatureActivationController` 在开启时创建独立 `FeatureResourceScope` 并调用 `onHookHost()`；关闭时先逆序释放 Hook handle、Handler、线程池、Receiver 等资源，再调用该功能的 `restoreNativeState()`，避免业务恢复流程再次被旧 Hook 拦截。
 - `own` / `addCleanup` 绑定到当前激活作用域；每次重新开启都会建立新作用域，旧作用域释放后的资源不会泄漏到下一次激活。
@@ -117,5 +119,5 @@ SystemUI 侧只在系统处于夜间模式（`UI_MODE_NIGHT_YES`）时处理系�
 3. 在 `:data` 或独立能力模块实现端口。
 4. 在 `:inject/feature/<feature>` 实现宿主适配器和纯策略测试，不直接写进程分发。
 5. 在 `HookRegistry` 登记 `featureId`、`adapterId`、作用域与兼容范围；入口不再逐个列举 Hook。
-6. 在 `HookAdapterSpec` 声明激活设置，并在适配器实现 `restoreNativeState()`；保持开启时的子选项变化使用 `onSettingsChanged()`，持久资源使用 `own()` / `addCleanup()`，不手工登记模块级清理。
+6. 用 `FeatureSpec` 声明激活设置，并在适配器实现 `restoreNativeState()`；保持开启时的子选项变化使用 `onSettingsChanged()`，持久资源使用 `own()` / `addCleanup()`，不手工登记模块级清理。
 7. 在 `:ui` 增加基于状态与回调的页面，具体依赖由 `:app` 注入。

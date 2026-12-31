@@ -1,0 +1,7 @@
+build:
+  maxIssues: 0
+
+complexity:
+  TooManyFunctions:
+    thresholdInClasses: 15
+    thresholdInFiles: 30

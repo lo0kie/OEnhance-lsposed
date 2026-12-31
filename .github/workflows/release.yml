@@ -30,7 +30,7 @@ jobs:
       - name: 配置 Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: "platforms;android-37.2 build-tools;36.0.0"
+          packages: "platforms;android-37.2 build-tools;36.1.0"
 
       - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -111,72 +111,12 @@ jobs:
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
           apk="app/build/outputs/apk/release/app-release.apk"
-          apksigner="${ANDROID_HOME}/build-tools/36.0.0/apksigner"
-          aapt="${ANDROID_HOME}/build-tools/36.0.0/aapt"
-
-          "${apksigner}" verify --verbose "${apk}"
-          certs="$("${apksigner}" verify --print-certs "${apk}")"
-          if printf '%s\n' "${certs}" | grep -F "CN=Android Debug" >/dev/null; then
-            echo "::error::Release APK 仍使用 Android Debug 签名"
-            exit 1
-          fi
-          expected_fingerprint="2febcf33d742aaad58f76dd9e071cfc80f0ee3377180513f858d532b7bece678"
-          actual_fingerprint="$(
-            printf '%s\n' "${certs}" |
-              sed -n 's/.*SHA-256 digest: //p' |
-              tr '[:upper:]' '[:lower:]' |
-              tr -d ' :'
-          )"
-          if [ "${actual_fingerprint}" != "${expected_fingerprint}" ]; then
-            echo "::error::Release APK 签名指纹不匹配：${actual_fingerprint:-unknown}"
-            exit 1
-          fi
-
-          badging="$("${aapt}" dump badging "${apk}")"
-          first_line="${badging%%$'\n'*}"
-          echo "${first_line}"
-          printf '%s\n' "${first_line}" | grep -F \
-            "package: name='io.github.lo0kie.oenhance' versionCode='${VERSION_CODE}' versionName='${VERSION_NAME}'" || {
-            echo "::error::APK 包名或版本信息与源码不一致"
-            exit 1
-          }
-
-          read_apk_file() {
-            unzip -p "${apk}" "$1" | tr -d '\r'
-          }
-          test "$(read_apk_file META-INF/xposed/java_init.list)" = \
-            "com.lookie.oenhance.inject.OEnhanceYukiHookEntry" || {
-            echo "::error::APK 缺少正确的 java_init.list"
-            exit 1
-          }
-          expected_scope="$(printf '%s\n' com.android.launcher com.android.packageinstaller com.android.settings com.android.systemui com.oplus.nas com.oplus.subsys system | sort)"
-          actual_scope="$(printf '%s\n' "$(read_apk_file META-INF/xposed/scope.list)" | sort)"
-          test "${actual_scope}" = "${expected_scope}" || {
-            echo "::error::scope.list 与预期作用域不一致"
-            exit 1
-          }
-          module_prop="$(read_apk_file META-INF/xposed/module.prop)"
-          printf '%s\n' "${module_prop}" | grep -x "minApiVersion=101" >/dev/null || {
-            echo "::error::module.prop 的 minApiVersion 不正确"
-            exit 1
-          }
-          printf '%s\n' "${module_prop}" | grep -x "targetApiVersion=102" >/dev/null || {
-            echo "::error::module.prop 的 targetApiVersion 不正确"
-            exit 1
-          }
-          printf '%s\n' "${module_prop}" | grep -x "staticScope=true" >/dev/null || {
-            echo "::error::module.prop 的 staticScope 不正确"
-            exit 1
-          }
-          printf '%s\n' "${module_prop}" | grep -x "autoHotReload=true" >/dev/null || {
-            echo "::error::module.prop 的 autoHotReload 不正确"
-            exit 1
-          }
-          if unzip -Z1 "${apk}" | grep -E '^lib/(armeabi-v7a|x86|x86_64)/' >/dev/null; then
-            echo "::error::Release APK 包含非 arm64-v8a 原生库"
-            exit 1
-          fi
-
+          python3 tools/verify-apk.py \
+            --apk "${apk}" \
+            --version-name "${VERSION_NAME}" \
+            --version-code "${VERSION_CODE}" \
+            --release \
+            --check-abi
           mkdir -p dist
           cp "${apk}" "dist/OEnhance-${GITHUB_REF_NAME}.apk"
           ls -lh dist
