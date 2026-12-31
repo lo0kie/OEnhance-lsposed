@@ -51,5 +51,6 @@ object I18n {
 private inline fun ignoreFailure(block: () -> Unit) {
     try {
         block()
-    } catch (_: Throwable) {}
+    } catch (_: Throwable) {
+    }
 }

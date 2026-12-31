@@ -297,7 +297,6 @@ private enum class CorePatchSection(
             CorePatchOption.ALLOW_SYSTEM_APP_HIDDEN_APIS,
         ),
     ),
-    ;
 }
 
 private fun CorePatchSection.title(): String =
