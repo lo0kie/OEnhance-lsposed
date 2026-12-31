@@ -35,6 +35,17 @@ private const val VIEW_STATE_X_TRANSLATION_FIELD = "mXTranslation"
 
 internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
     override val featureSpec: FeatureSpec = FeatureSpec(com.lookie.oenhance.contract.EnhancementFeature.STATUS_BAR_ICON_SORT)
+    private val visibleSlotsTracker =
+        StatusBarVisibleSlotsTracker { slots ->
+            dataChannel.put(
+                ChannelData(
+                    StatusBarVisibleIconsWire.RESPONSE_KEY,
+                    StatusBarVisibleIconsWire.encode(slots),
+                ),
+            )
+        }
+    private val ignoredSlotsController =
+        StatusBarIgnoredSlotsController(::desiredHiddenSlots)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val baselines =
         Collections.synchronizedMap(WeakHashMap<Any, List<String>>())
@@ -45,10 +56,6 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
     private val slotNameMethods = ConcurrentHashMap<Class<*>, Method>()
     private val viewSlotMethods = ConcurrentHashMap<Class<*>, Method>()
     private val groupFields = ConcurrentHashMap<Class<*>, Field>()
-    private val ignoredSlotsFields =
-        ConcurrentHashMap<Class<*>, Optional<Field>>()
-    private val ignoredSlotMethods =
-        ConcurrentHashMap<String, Optional<Method>>()
     private val iconVisibleMethods =
         ConcurrentHashMap<Class<*>, Optional<Method>>()
     private val iconBlockedMethods =
@@ -59,23 +66,10 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         ConcurrentHashMap<Class<*>, Optional<Field>>()
     private val containers =
         Collections.newSetFromMap(WeakHashMap<ViewGroup, Boolean>())
-    private val containerVisibleSlots =
-        Collections.synchronizedMap(
-            WeakHashMap<ViewGroup, List<String>>(),
-        )
     private val containerAttachListeners =
         Collections.synchronizedMap(
             WeakHashMap<ViewGroup, View.OnAttachStateChangeListener>(),
         )
-    private val moduleIgnoredSlots =
-        Collections.synchronizedMap(
-            WeakHashMap<ViewGroup, MutableSet<String>>(),
-        )
-    private val systemIgnoredSlots =
-        Collections.synchronizedMap(
-            WeakHashMap<ViewGroup, MutableSet<String>>(),
-        )
-    private val moduleIgnoredMutation = ThreadLocal<Boolean>()
     private val getViewIndexReentry = ThreadLocal<Boolean>()
     private val moduleHiddenBatteries =
         Collections.synchronizedSet(
@@ -98,8 +92,6 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
     @Volatile private var iconGroupsField: Field? = null
     @Volatile private var containerUpdateStatesMethod: Method? = null
     @Volatile private var stateTagId: Int = 0
-    @Volatile private var lastVisibleSlots: List<String> = emptyList()
-    @Volatile private var lastPublishedVisibleSlots: List<String>? = null
 
     override fun onHookHost() {
         disposed = false
@@ -108,7 +100,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         appliedLogged.set(false)
         viewOrderLogged.set(false)
         appliedVisualOrder = null
-        synchronized(containerVisibleSlots) { containerVisibleSlots.clear() }
+        visibleSlotsTracker.clear()
         currentSettings = session.snapshot()
         installVisibleSlotsResponder()
         val listClass =
@@ -318,7 +310,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
             forceNative = true
             restoreKnownLists()
             removePreDrawListeners()
-            synchronized(containerVisibleSlots) { containerVisibleSlots.clear() }
+            visibleSlotsTracker.clear()
             forceNative = false
         }
     }
@@ -657,17 +649,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
 
     private fun registerContainer(container: ViewGroup) {
         synchronized(containers) { containers.add(container) }
-        synchronized(systemIgnoredSlots) {
-            if (!systemIgnoredSlots.containsKey(container)) {
-                val current = readIgnoredSlots(container).orEmpty()
-                val moduleOwned =
-                    synchronized(moduleIgnoredSlots) {
-                        moduleIgnoredSlots[container]?.toSet().orEmpty()
-                    }
-                systemIgnoredSlots[container] =
-                    (current - moduleOwned).toMutableSet()
-            }
-        }
+        ignoredSlotsController.registerContainer(container)
         if (preDrawListeners.containsKey(container)) return
         val listener =
             ViewTreeObserver.OnPreDrawListener {
@@ -752,7 +734,7 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
             }
         val parent = container.parent as? ViewGroup
         val battery = parent?.let(::findBattery)
-        syncIgnoredSlots(container, hiddenSlots)
+        ignoredSlotsController.syncIgnoredSlots(container, hiddenSlots)
         if (battery != null) {
             syncBatteryVisibility(battery, BATTERY_SLOT in hiddenSlots)
         }
@@ -979,64 +961,6 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         return settings.statusBarIconHiddenSlots
     }
 
-    private fun syncIgnoredSlots(
-        container: ViewGroup,
-        hiddenSlots: Set<String>,
-    ) {
-        val added = moduleIgnoredOf(container)
-        val system = systemIgnoredOf(container)
-        val currentAdded =
-            synchronized(moduleIgnoredSlots) { added.toList() }
-        val currentSystem =
-            synchronized(systemIgnoredSlots) { system.toSet() }
-        currentAdded.forEach { slot ->
-            if (slot !in hiddenSlots) {
-                synchronized(moduleIgnoredSlots) { added.remove(slot) }
-                if (slot !in currentSystem) {
-                    invokeIgnoredSlotMethod(
-                        container,
-                        "removeIgnoredSlot",
-                        slot,
-                    )
-                }
-            }
-        }
-        hiddenSlots.forEach { slot ->
-            val firstTime =
-                synchronized(moduleIgnoredSlots) { added.add(slot) }
-            if (firstTime && slot !in currentSystem) {
-                invokeIgnoredSlotMethod(container, "addIgnoredSlot", slot)
-            }
-        }
-    }
-
-    private fun reapplyIgnoredSlots(container: ViewGroup) {
-        val hidden = desiredHiddenSlots()
-        val added = moduleIgnoredOf(container)
-        val system = systemIgnoredOf(container)
-        val toAdd =
-            synchronized(moduleIgnoredSlots) { added.toList() }
-                .filter { slot ->
-                    slot in hidden &&
-                        synchronized(systemIgnoredSlots) {
-                            slot !in system
-                        }
-                }
-        toAdd.forEach { slot ->
-            invokeIgnoredSlotMethod(container, "addIgnoredSlot", slot)
-        }
-    }
-
-    private fun moduleIgnoredOf(container: ViewGroup): MutableSet<String> =
-        synchronized(moduleIgnoredSlots) {
-            moduleIgnoredSlots.getOrPut(container) { LinkedHashSet() }
-        }
-
-    private fun systemIgnoredOf(container: ViewGroup): MutableSet<String> =
-        synchronized(systemIgnoredSlots) {
-            systemIgnoredSlots.getOrPut(container) { LinkedHashSet() }
-        }
-
     private fun hookIgnoredSlotMethod(
         containerClass: Class<*>,
         name: String,
@@ -1051,15 +975,17 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
             if (
                 container != null &&
                     slot != null &&
-                    moduleIgnoredMutation.get() != true
+                    !ignoredSlotsController.isModuleMutationActive()
             ) {
                 runCatching {
-                        rememberSystemIgnoredSlots(
+                        ignoredSlotsController.rememberSystemIgnoredSlots(
                             container,
                             listOf(slot),
                             ignored,
                         )
-                        if (!ignored) reapplyIgnoredSlots(container)
+                        if (!ignored) {
+                            ignoredSlotsController.reapplyIgnoredSlots(container)
+                        }
                     }
                     .onFailure(::logFailureOnce)
             }
@@ -1084,76 +1010,22 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
             if (
                 container != null &&
                     slots.isNotEmpty() &&
-                    moduleIgnoredMutation.get() != true
+                    !ignoredSlotsController.isModuleMutationActive()
             ) {
                 runCatching {
-                        rememberSystemIgnoredSlots(container, slots, ignored)
-                        if (!ignored) reapplyIgnoredSlots(container)
+                        ignoredSlotsController.rememberSystemIgnoredSlots(
+                            container,
+                            slots,
+                            ignored,
+                        )
+                        if (!ignored) {
+                            ignoredSlotsController.reapplyIgnoredSlots(container)
+                        }
                     }
                     .onFailure(::logFailureOnce)
             }
             result
         }
-    }
-
-    private fun rememberSystemIgnoredSlots(
-        container: ViewGroup,
-        slots: List<String>,
-        ignored: Boolean,
-    ) {
-        val system = systemIgnoredOf(container)
-        synchronized(systemIgnoredSlots) {
-            if (ignored) {
-                system.addAll(slots)
-            } else {
-                system.removeAll(slots.toSet())
-            }
-        }
-    }
-
-    private fun invokeIgnoredSlotMethod(
-        container: ViewGroup,
-        name: String,
-        slot: String,
-    ) {
-        val method =
-            ignoredSlotMethods.getOrPut(name) {
-                    Optional.ofNullable(
-                        HostReflection.findMethod(
-                            container.javaClass,
-                            name,
-                            1,
-                        ),
-                    )
-                }
-                .orElse(null)
-                ?: return
-        moduleIgnoredMutation.set(true)
-        try {
-            method.invoke(container, slot)
-        } finally {
-            moduleIgnoredMutation.set(false)
-        }
-    }
-
-    private fun readIgnoredSlots(container: ViewGroup): Set<String>? {
-        val field =
-            ignoredSlotsFields.getOrPut(container.javaClass) {
-                    Optional.ofNullable(
-                        HostReflection.findField(
-                            container.javaClass,
-                            "mIgnoredSlots",
-                        ),
-                    )
-                }
-                .orElse(null)
-                ?: return null
-        return runCatching {
-                (field.get(container) as? Collection<*>)
-                    ?.filterIsInstance<String>()
-                    ?.toSet()
-            }
-            .getOrNull()
     }
 
     private fun syncBatteryVisibility(
@@ -1178,14 +1050,8 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         battery: View?,
         hiddenSlots: Set<String>,
     ): List<String> {
-        val systemIgnored =
-            synchronized(systemIgnoredSlots) {
-                systemIgnoredOf(container).toSet()
-            }
-        val moduleIgnored =
-            synchronized(moduleIgnoredSlots) {
-                moduleIgnoredOf(container).toSet()
-            }
+        val systemIgnored = ignoredSlotsController.systemIgnored(container)
+        val moduleIgnored = ignoredSlotsController.moduleIgnored(container)
         val slots = LinkedHashSet<String>()
         for (index in 0 until container.childCount) {
             val child = container.getChildAt(index) ?: continue
@@ -1235,73 +1101,23 @@ internal class SystemUiStatusBarIconSortHook : OEnhanceHooker() {
         container: ViewGroup,
         slots: List<String>,
     ) {
-        val normalized =
-            slots
-                .map(String::trim)
-                .filter(String::isNotEmpty)
-                .distinct()
-        val union =
-            synchronized(containerVisibleSlots) {
-                containerVisibleSlots[container] = normalized
-                visibleSlotsUnionLocked()
-            }
-        publishVisibleSlots(union)
+        val union = visibleSlotsTracker.update(containers, container, slots)
+        visibleSlotsTracker.publish(union)
     }
 
     private fun removeContainerVisibleSlots(container: ViewGroup) {
-        val union =
-            synchronized(containerVisibleSlots) {
-                containerVisibleSlots.remove(container)
-                visibleSlotsUnionLocked()
-            }
+        val union = visibleSlotsTracker.remove(containers, container)
         if (!disposed) {
-            publishVisibleSlots(union)
+            visibleSlotsTracker.publish(union)
         }
-    }
-
-    private fun visibleSlotsUnionLocked(): List<String> {
-        val knownContainers =
-            synchronized(containers) {
-                containers.toList()
-            }
-        val union = LinkedHashSet<String>()
-        knownContainers.forEach { container ->
-            containerVisibleSlots[container]?.let(union::addAll)
-        }
-        return union.toList()
     }
 
     private fun installVisibleSlotsResponder() {
         if (!visibleSlotsResponderInstalled.compareAndSet(false, true)) return
         dataChannel.wait<String>(StatusBarVisibleIconsWire.ACTION_REQUEST) {
-            publishVisibleSlots(lastVisibleSlots, force = true)
+            visibleSlotsTracker.publishLatest(force = true)
         }
         OEnhanceLog.i("状态栏当前显示图标通道已注册")
-    }
-
-    private fun publishVisibleSlots(
-        slots: List<String>,
-        force: Boolean = false,
-    ) {
-        val normalized =
-            slots
-                .map(String::trim)
-                .filter(String::isNotEmpty)
-                .distinct()
-        lastVisibleSlots = normalized
-        if (!force && lastPublishedVisibleSlots == normalized) return
-        runCatching {
-                dataChannel.put(
-                    ChannelData(
-                        StatusBarVisibleIconsWire.RESPONSE_KEY,
-                        StatusBarVisibleIconsWire.encode(normalized),
-                    ),
-                )
-            }
-            .onSuccess { lastPublishedVisibleSlots = normalized }
-            .onFailure { error ->
-                OEnhanceLog.w("状态栏当前显示图标同步失败", error)
-            }
     }
 
     private fun nativeLeft(
