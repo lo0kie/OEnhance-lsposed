@@ -19,7 +19,5 @@ internal object ProcessSettings {
         }
     }
 
-    fun reloadFromService() {
-        reader?.forceReloadFromService()
-    }
+    fun reloadFromService(): Long? = reader?.forceReloadFromService()?.revision
 }

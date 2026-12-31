@@ -116,10 +116,10 @@ internal class RemoteSettingsReader(
         return settings
     }
 
-    fun forceReloadFromService() {
+    fun forceReloadFromService(): EnhancementSettings {
         lastAutomaticCacheInvalidationAt = SystemClock.elapsedRealtime()
         invalidateLibXposedPreferenceCaches()
-        refresh()
+        return refresh()
     }
 
     private fun invalidateLibXposedPreferenceCaches() {

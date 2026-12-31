@@ -116,9 +116,29 @@ object YukiHookEntry : YukiHookXposedModule {
                     userId = hostUserId,
                 )
             OEnhanceLog.i("宿主档案：${profile.summary()}")
-            SettingsRefreshBridge.register(hostSystemContext) {
-                ProcessSettings.reloadFromService()
+            val refreshSettings: () -> Long? = {
+                val revision = ProcessSettings.reloadFromService()
                 FeatureRuntimeMonitor.requestRefresh()
+                revision
+            }
+            val readyHostApplication =
+                runCatching { hostApplication }.getOrNull()
+            val isSystemServer =
+                packageName == SYSTEM_FRAMEWORK_PACKAGE ||
+                    processName == SYSTEM_FRAMEWORK_SCOPE ||
+                    processName == "system_server"
+            if (readyHostApplication != null) {
+                SettingsRefreshBridge.register(
+                    readyHostApplication,
+                    packageName,
+                    refreshSettings,
+                )
+            } else if (hostSystemContext != null && isSystemServer) {
+                SettingsRefreshBridge.register(
+                    hostSystemContext,
+                    packageName,
+                    refreshSettings,
+                )
             }
             val plan = HookRegistry.plan(profile)
             fun install(
@@ -152,7 +172,14 @@ object YukiHookEntry : YukiHookXposedModule {
                             "reasons=${deferred.reasons.joinToString("; ")}",
                     )
                 }
-                withApplicationReady { application ->
+            }
+            withApplicationReady { application ->
+                SettingsRefreshBridge.register(
+                    application,
+                    packageName,
+                    refreshSettings,
+                )
+                if (plan.deferred.isNotEmpty()) {
                     val readyProfile =
                         HostProfile.detect(
                             packageName = packageName,
@@ -456,7 +483,7 @@ internal class HookParamHooker(
     private val failureContext: String,
     private val onInstalled: () -> Unit = {},
 ) {
-    fun intercept(callback: (param: HookParam) -> Any?): Unit {
+    fun intercept(callback: (param: HookParam) -> Any?) {
         install {
             intercept(callback)
         }

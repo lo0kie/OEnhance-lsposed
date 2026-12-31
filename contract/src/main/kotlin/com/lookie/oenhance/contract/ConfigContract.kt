@@ -239,3 +239,5 @@ const val SCREEN_RECOGNITION_PACKAGE = "com.coloros.colordirectservice"
 const val SYSTEM_FRAMEWORK_SCOPE = "system"
 const val SYSTEM_FRAMEWORK_PACKAGE = "android"
 const val SETTINGS_UPDATED_ACTION = "com.lookie.oenhance.action.SETTINGS_UPDATED"
+const val SETTINGS_UPDATED_REVISION_EXTRA =
+    "com.lookie.oenhance.extra.SETTINGS_UPDATED_REVISION"

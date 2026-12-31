@@ -8,6 +8,7 @@ import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.OEnhanceLog
 import com.lookie.oenhance.contract.REMOTE_PREFERENCES_GROUP
 import com.lookie.oenhance.contract.SETTINGS_UPDATED_ACTION
+import com.lookie.oenhance.contract.SETTINGS_UPDATED_REVISION_EXTRA
 import com.lookie.oenhance.contract.ScopeRestartContract
 import com.lookie.oenhance.contract.SettingsCodec
 import com.lookie.oenhance.contract.SYSTEM_FRAMEWORK_PACKAGE
@@ -27,30 +28,33 @@ class YukiHookRemoteSettingsPublisher(
         }
         runCatching<Unit> {
                 val encoded = SettingsCodec.encodeForHooks(settings)
-                preferences.edit {
-                    encoded.booleans.forEach { (key, value) ->
-                        putBoolean(key, value)
-                    }
-                    encoded.ints.forEach { (key, value) ->
-                        putInt(key, value)
-                    }
-                    encoded.longs.forEach { (key, value) ->
-                        putLong(key, value)
-                    }
-                    encoded.strings.forEach { (key, value) ->
-                        putString(key, value)
-                    }
-                    putInt(
-                        SettingsCodec.KEY_WIRE_SCHEMA_VERSION,
-                        SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION,
-                    )
+                val editor = preferences.edit()
+                encoded.booleans.forEach { (key, value) ->
+                    editor.putBoolean(key, value)
                 }
+                encoded.ints.forEach { (key, value) ->
+                    editor.putInt(key, value)
+                }
+                encoded.longs.forEach { (key, value) ->
+                    editor.putLong(key, value)
+                }
+                encoded.strings.forEach { (key, value) ->
+                    editor.putString(key, value)
+                }
+                editor.putInt(
+                    SettingsCodec.KEY_WIRE_SCHEMA_VERSION,
+                    SettingsCodec.CURRENT_WIRE_SCHEMA_VERSION,
+                )
+                check(editor.commit()) { "YukiHook 配置提交失败" }
                 OEnhanceLog.i(
                     "YukiHook 配置已发布：revision=${settings.revision}",
                 )
+                val revision = settings.revision
                 (ScopeRestartContract.APP_SCOPE_PACKAGES + SYSTEM_FRAMEWORK_PACKAGE).forEach { packageName ->
                     appContext.sendBroadcast(
-                        Intent(SETTINGS_UPDATED_ACTION).setPackage(packageName),
+                        Intent(SETTINGS_UPDATED_ACTION)
+                            .setPackage(packageName)
+                            .putExtra(SETTINGS_UPDATED_REVISION_EXTRA, revision),
                     )
                 }
             }
