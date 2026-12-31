@@ -20,6 +20,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.AppsOff
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowDown
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowUp
+import io.github.lyxnx.compose.ui.tablericons.outline.ArrowsExchange
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowsSort
 import io.github.lyxnx.compose.ui.tablericons.outline.BatteryOff
 import io.github.lyxnx.compose.ui.tablericons.outline.BellOff
@@ -128,6 +129,7 @@ enum class AppGlyph {
     VERBOSE_LOG,
     STATUS_BAR_ICON_SORT,
     HIDE_STATUS_BAR_CARRIER,
+    HIDE_DATA_ACTIVITY_INDICATOR,
     HIDE_DESKTOP_TEXT,
     HIDE_DESKTOP_APPS,
     HIDE_SELECTED_NOTIFICATIONS,
@@ -228,6 +230,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.HIDE_LAUNCHER_ICON -> TablerIcons.Outline.AppsOff
         AppGlyph.VERBOSE_LOG -> TablerIcons.Outline.ListDetails
         AppGlyph.HIDE_STATUS_BAR_CARRIER -> TablerIcons.Outline.CellSignalOff
+        AppGlyph.HIDE_DATA_ACTIVITY_INDICATOR -> TablerIcons.Outline.ArrowsExchange
         AppGlyph.HIDE_DESKTOP_TEXT -> TablerIcons.Outline.TextColor
         AppGlyph.HIDE_DESKTOP_APPS -> TablerIcons.Outline.AppsOff
         AppGlyph.HIDE_SELECTED_NOTIFICATIONS -> TablerIcons.Outline.BellOff

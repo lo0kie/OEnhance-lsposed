@@ -245,6 +245,12 @@ internal object HookRegistry {
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
+                feature = "hide_data_activity_indicator",
+                adapter = "system-ui-hide-data-activity-indicator-api33",
+            ) { SystemUiHideDataActivityIndicatorHook() }
+        registrations +=
+            app(
+                packageName = SYSTEM_UI_PACKAGE,
                 feature = "hide_selected_notifications",
                 adapter = "system-ui-hide-notifications-api33",
             ) { SystemUiHideNotificationHook() }

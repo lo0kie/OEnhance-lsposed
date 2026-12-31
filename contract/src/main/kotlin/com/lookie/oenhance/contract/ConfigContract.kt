@@ -17,6 +17,14 @@ const val KEY_HIDE_CARRIER_CONTROL_CENTER_ENABLED =
     "hide_carrier_control_center_enabled"
 const val KEY_HIDE_CARRIER_LOCKSCREEN_ENABLED =
     "hide_carrier_lockscreen_enabled"
+const val KEY_HIDE_DATA_ACTIVITY_INDICATOR_ENABLED =
+    "hide_data_activity_indicator_enabled"
+const val KEY_HIDE_DATA_ACTIVITY_WIFI_ENABLED =
+    "hide_data_activity_wifi_enabled"
+const val KEY_HIDE_DATA_ACTIVITY_BLUETOOTH_ENABLED =
+    "hide_data_activity_bluetooth_enabled"
+const val KEY_HIDE_DATA_ACTIVITY_MOBILE_DATA_ENABLED =
+    "hide_data_activity_mobile_data_enabled"
 const val KEY_REMOVE_COUNTDOWN_ENABLED = "remove_countdown_enabled"
 const val KEY_REMOVE_COUNTDOWN_GALLERY_RECYCLE_DELETE_ENABLED =
     "remove_countdown_gallery_recycle_delete_enabled"
@@ -107,7 +115,7 @@ const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
 const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
     "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 50
+const val CURRENT_SCHEMA_VERSION = 51
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(

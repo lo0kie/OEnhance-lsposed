@@ -16,6 +16,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(statusBarIconSortEnabled = true),
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER to
                     EnhancementSettings(hideStatusBarCarrierEnabled = true),
+                EnhancementFeature.HIDE_DATA_ACTIVITY_INDICATOR to
+                    EnhancementSettings(hideDataActivityIndicatorEnabled = true),
                 EnhancementFeature.HIDE_DESKTOP_TEXT to
                     EnhancementSettings(hideDesktopTextEnabled = true),
                 EnhancementFeature.HIDE_DESKTOP_APPS to
@@ -158,6 +160,48 @@ class EnhancementSettingsTest {
         assertTrue(both.removeCountdownEnabled)
         RemoveCountdownTarget.entries.forEach { target ->
             assertTrue(both.isRemoveCountdownTargetEnabled(target))
+        }
+    }
+
+    @Test
+    fun `data activity indicator targets enable feature only when selected`() {
+        val empty =
+            EnhancementSettings().withHideDataActivityIndicatorTargets(
+                emptySet(),
+            )
+        assertFalse(empty.hideDataActivityIndicatorEnabled)
+        DataActivityIndicatorTarget.entries.forEach { target ->
+            assertFalse(empty.isDataActivityIndicatorTargetEnabled(target))
+        }
+
+        val wifi =
+            EnhancementSettings().withHideDataActivityIndicatorTargets(
+                setOf(DataActivityIndicatorTarget.WIFI),
+            )
+        assertTrue(wifi.hideDataActivityIndicatorEnabled)
+        assertTrue(
+            wifi.isDataActivityIndicatorTargetEnabled(
+                DataActivityIndicatorTarget.WIFI,
+            ),
+        )
+        assertFalse(
+            wifi.isDataActivityIndicatorTargetEnabled(
+                DataActivityIndicatorTarget.BLUETOOTH,
+            ),
+        )
+        assertFalse(
+            wifi.isDataActivityIndicatorTargetEnabled(
+                DataActivityIndicatorTarget.MOBILE_DATA,
+            ),
+        )
+
+        val all =
+            EnhancementSettings().withHideDataActivityIndicatorTargets(
+                DataActivityIndicatorTarget.entries.toSet(),
+            )
+        assertTrue(all.hideDataActivityIndicatorEnabled)
+        DataActivityIndicatorTarget.entries.forEach { target ->
+            assertTrue(all.isDataActivityIndicatorTargetEnabled(target))
         }
     }
 

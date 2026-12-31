@@ -14,9 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import com.lookie.oenhance.contract.AppSelectionMode
-import com.lookie.oenhance.contract.AppSelectionKey
-import com.lookie.oenhance.contract.EnhancementFeature
-import com.lookie.oenhance.contract.FeatureDestination
 import com.lookie.oenhance.contract.I18n
 import com.lookie.oenhance.contract.Strings
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider
@@ -133,48 +130,3 @@ private fun AppScopeModeRow(
         }
     }
 }
-
-internal fun FeatureDestination.appSelectionKey(): AppSelectionKey? =
-    when (this) {
-        FeatureDestination.DARK_SPLASH_EXCLUDED_APPS ->
-            AppSelectionKey.DARK_SPLASH_APPS
-        FeatureDestination.ALLOW_ALL_APPS_FLOATING_WINDOW_APPS ->
-            AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW
-        FeatureDestination.ALLOW_ALL_APPS_SPLIT_SCREEN_APPS ->
-            AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN
-        FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS ->
-            AppSelectionKey.DISABLE_APP_BRIGHTNESS
-        FeatureDestination.HIDE_DESKTOP_APPS ->
-            AppSelectionKey.HIDE_DESKTOP_APPS
-        else -> null
-    }
-
-internal fun FeatureDestination.appScopeTitle(): String =
-    when (this) {
-        FeatureDestination.DARK_SPLASH_EXCLUDED_APPS ->
-            I18n.get(Strings.FEATURE_DARK_SPLASH_TITLE)
-        FeatureDestination.ALLOW_ALL_APPS_FLOATING_WINDOW_APPS ->
-            I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_FLOATING_WINDOW_TITLE)
-        FeatureDestination.ALLOW_ALL_APPS_SPLIT_SCREEN_APPS ->
-            I18n.get(Strings.FEATURE_ALLOW_ALL_APPS_SPLIT_SCREEN_TITLE)
-        FeatureDestination.DISABLE_APP_BRIGHTNESS_APPS ->
-            I18n.get(Strings.FEATURE_DISABLE_APP_BRIGHTNESS_TITLE)
-        FeatureDestination.HIDE_DESKTOP_APPS ->
-            I18n.get(Strings.FEATURE_HIDE_DESKTOP_APPS_TITLE)
-        else -> ""
-    }
-
-internal fun AppSelectionKey.feature(): EnhancementFeature =
-    when (this) {
-        AppSelectionKey.DARK_SPLASH_APPS,
-        AppSelectionKey.DARK_SPLASH_EXCLUDED_APPS,
-        -> EnhancementFeature.DARK_SPLASH
-        AppSelectionKey.ALLOW_ALL_APPS_FLOATING_WINDOW ->
-            EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW
-        AppSelectionKey.ALLOW_ALL_APPS_SPLIT_SCREEN ->
-            EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN
-        AppSelectionKey.DISABLE_APP_BRIGHTNESS ->
-            EnhancementFeature.DISABLE_APP_BRIGHTNESS
-        AppSelectionKey.HIDE_DESKTOP_APPS ->
-            EnhancementFeature.HIDE_DESKTOP_APPS
-    }

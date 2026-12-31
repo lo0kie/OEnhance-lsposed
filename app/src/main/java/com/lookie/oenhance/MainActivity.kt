@@ -249,6 +249,8 @@ class MainActivity : ComponentActivity() {
                     onFeatureEnabledChange = container.dashboardUseCase::setFeatureEnabled,
                     onHideCarrierSurfacesChange =
                         container.dashboardUseCase::setHideCarrierSurfaces,
+                    onHideDataActivityIndicatorTargetsChange =
+                        container.dashboardUseCase::setHideDataActivityIndicatorTargets,
                     onHideDesktopTextTargetsChange =
                         container.dashboardUseCase::setHideDesktopTextTargets,
                     onHideNotificationTargetsChange =

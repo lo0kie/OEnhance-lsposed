@@ -266,6 +266,28 @@ class HookRegistryTest {
     }
 
     @Test
+    fun `system ui hide data activity indicator uses always active hook`() {
+        val profile = profile(SYSTEM_UI_PACKAGE, "app", 37)
+        val hook =
+            HookRegistry.plan(profile).registrations.single {
+                it.specification.adapterId ==
+                    "system-ui-hide-data-activity-indicator-api33"
+            }
+        val instance = hook.instantiate(profile)
+
+        assertEquals(
+            "hide_data_activity_indicator",
+            hook.specification.featureId,
+        )
+        assertTrue(instance is SystemUiHideDataActivityIndicatorHook)
+        assertTrue(instance.featureSpec.alwaysActive)
+        assertEquals(
+            HookProcessScope.App(SYSTEM_UI_PACKAGE),
+            hook.processScope,
+        )
+    }
+
+    @Test
     fun `system ui hide notifications uses its own switch and process scope`() {
         val systemUi = HookRegistry.plan(profile(SYSTEM_UI_PACKAGE, "app", 37))
         val hideNotifications =

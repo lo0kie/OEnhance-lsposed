@@ -65,6 +65,8 @@ class FeatureCatalogTest {
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER to
                     setOf(LsposedScope.SYSTEM_UI),
+                EnhancementFeature.HIDE_DATA_ACTIVITY_INDICATOR to
+                    setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON to
                     setOf(LsposedScope.SYSTEM_UI),
                 EnhancementFeature.HIDE_DESKTOP_TEXT to

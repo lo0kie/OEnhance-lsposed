@@ -53,6 +53,7 @@
     <string name="feature_remove_screen_recognition_privacy_limit_summary">允许小布识屏识别带隐私保护的页面</string>
     <string name="feature_remove_screen_recognition_privacy_limit_title">解除小布识屏隐私限制</string>
     <string name="feature_hide_status_bar_carrier_title">隐藏状态栏运营商</string>
+    <string name="feature_hide_data_activity_indicator_title">隐藏数据活动指示器</string>
     <string name="feature_icon_summary">扩展 ColorOS 默认图标样式</string>
     <string name="feature_icon_title">图标样式增强</string>
     <string name="feature_network_speed_refresh_1s_title">状态栏网速刷新间隔</string>
@@ -79,6 +80,11 @@
     <string name="hide_carrier_surface_control_center">控制中心</string>
     <string name="hide_carrier_surface_lockscreen">锁屏</string>
     <string name="hide_carrier_surface_notification_center">通知中心</string>
+    <string name="hide_data_activity_indicator_dialog_title">选择要隐藏的数据活动指示器</string>
+    <string name="hide_data_activity_indicator_selection_summary">已选 {count} 项</string>
+    <string name="hide_data_activity_indicator_target_wifi">Wi-Fi</string>
+    <string name="hide_data_activity_indicator_target_bluetooth">蓝牙</string>
+    <string name="hide_data_activity_indicator_target_mobile_data">移动数据</string>
     <string name="hide_desktop_text_dialog_title">隐藏桌面文字位置</string>
     <string name="hide_desktop_text_selection_summary">已选 {count} 个位置</string>
     <string name="hide_desktop_text_target_app">应用</string>

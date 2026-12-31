@@ -6,6 +6,7 @@ import com.lookie.oenhance.contract.AppSelection
 import com.lookie.oenhance.contract.AppSelectionKey
 import com.lookie.oenhance.contract.AppSelectionMode
 import com.lookie.oenhance.contract.CorePatchOption
+import com.lookie.oenhance.contract.DataActivityIndicatorTarget
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.FeatureAvailability
@@ -60,6 +61,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.STATUS_BAR_SECONDS,
                 EnhancementFeature.STATUS_BAR_ICON_SORT,
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER,
+                EnhancementFeature.HIDE_DATA_ACTIVITY_INDICATOR,
                 EnhancementFeature.HIDE_DESKTOP_TEXT,
                 EnhancementFeature.HIDE_DESKTOP_APPS,
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS,
@@ -700,6 +702,9 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.HIDE_STATUS_BAR_CARRIER ->
                     state.value.copy(hideStatusBarCarrierEnabled = enabled)
 
+                EnhancementFeature.HIDE_DATA_ACTIVITY_INDICATOR ->
+                    state.value.copy(hideDataActivityIndicatorEnabled = enabled)
+
                 EnhancementFeature.HIDE_DESKTOP_TEXT ->
                     state.value.copy(hideDesktopTextEnabled = enabled)
 
@@ -791,6 +796,12 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override fun setHideCarrierSurfaces(hidden: Set<HideCarrierSurface>) {
         state.value = state.value.withHideCarrierSurfaces(hidden)
+    }
+
+    override fun setHideDataActivityIndicatorTargets(
+        targets: Set<DataActivityIndicatorTarget>,
+    ) {
+        state.value = state.value.withHideDataActivityIndicatorTargets(targets)
     }
 
     override fun setHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>) {

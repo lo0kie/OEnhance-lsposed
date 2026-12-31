@@ -6,6 +6,7 @@ import com.lookie.oenhance.contract.AppSelectionKey
 import com.lookie.oenhance.contract.AppSelectionMode
 import com.lookie.oenhance.contract.AppLanguageMode
 import com.lookie.oenhance.contract.CorePatchOption
+import com.lookie.oenhance.contract.DataActivityIndicatorTarget
 import com.lookie.oenhance.contract.DashboardSnapshot
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
@@ -108,6 +109,12 @@ class DashboardUseCase(
 
     fun setHideCarrierSurfaces(hidden: Set<HideCarrierSurface>) {
         settingsRepository.setHideCarrierSurfaces(hidden)
+    }
+
+    fun setHideDataActivityIndicatorTargets(
+        targets: Set<DataActivityIndicatorTarget>,
+    ) {
+        settingsRepository.setHideDataActivityIndicatorTargets(targets)
     }
 
     fun setHideDesktopTextTargets(hidden: Set<HideDesktopTextTarget>) {

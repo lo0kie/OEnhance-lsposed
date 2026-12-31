@@ -47,6 +47,27 @@ Hook 行为：
 - 关闭功能时按记录的原始可见性恢复，开关热切换后不残留隐藏状态
 - 设置回调统一 `post` 到主线程执行（`View` 只能在创建它的主线程上更新）
 
+## 状态栏数据活动指示器
+
+- 宿主进程：SystemUI，适配 OnePlus 15（`PLK110`）/ ColorOS `17.0.2.301`
+- Wi‑Fi 活动箭头：
+  - ColorOS 路径：`com.oplus.systemui.statusbar.pipeline.OplusWifiSignalExImpl$bindEx$1$1.emit`，`$r8$classId == 2` 时 `this$0` 为 `wifi_inout` 对应的 `ImageView`，资源 ID 大于 0 时显示
+  - AOSP 路径：`com.android.systemui.statusbar.pipeline.wifi.ui.binder.WifiViewBinder$bind$1$1$5$1.emit` 的 `$activityInView`
+- 移动数据活动箭头：
+  - ColorOS 普通图标：`com.oplus.systemui.statusbar.pipeline.mobile.ui.view.AbstractOplusStatusBarMobileViewBinder$Binding.updateDataActivity(int)`，字段 `dataActivity`
+  - ColorOS BigType 旧版：`BigTypeStatusBarMobileViewBinderLegacy.bindCustEx$updateCustIconFully(ImageView×4, Icon$Resource, int)`，第 2、4 个 `ImageView` 为活动箭头候选槽位
+  - AOSP 路径：`com.android.systemui.statusbar.pipeline.mobile.ui.binder.MobileIconBinder$bind$2$2$1$3$1.emit` 的 `$view` 容器
+  - Compose 堆叠图标：`OplusStackedMobileIconViewModelImpl.getActivityIndicatorIconResId()` 与 `getActivityContainerVisible()`
+- 蓝牙活动指示：`com.oplus.systemui.statusbar.phone.OplusPhoneStatusBarPolicyExImpl.getBluetoothIconRes()` 在 `bluetoothDownloading || bluetoothUploading` 时返回 `stat_sys_bluetooth_acquiring_anim` 传输动画图标；正常连接、电量与断开状态分别由 `BT_BATTERY_BLACK`、`stat_sys_data_bluetooth_connected_ing`（带活动箭头）、`stat_sys_data_bluetooth`（无活动箭头）决定
+
+Hook 行为：
+
+- 以 `alwaysActive` 常驻安装，模块配置决定是否隐藏；读取 `hide_data_activity_indicator_enabled` 与 Wi‑Fi / 蓝牙 / 移动数据三个目标开关（仅在总开关开启时生效）
+- 对 View 路径记录每个视图的原生可见性：在宿主更新后按需置为 `GONE`，关闭对应目标或恢复原生状态时按记录恢复；设置变化统一回到主线程处理
+- 蓝牙路径在隐藏目标开启时把传输动画图标与带活动箭头的连接图标替换为对应的电量图标（已连接且电量有效）或无活动箭头的普通蓝牙图标，并在设置变化后通过 `updateBluetooth$1()` 让状态栏立即刷新
+- Compose 堆叠图标路径隐藏时返回资源 `0` 与容器不可见；通过宿主 Compose Runtime 的 `MutableState` 触发重组，使开关切换后立即刷新
+- 找不到类、字段或入口时记录日志并保持宿主原生行为
+
 ## 系统安装器扫描
 
 - Activity：`com.android.packageinstaller.oplus.OPlusPackageInstallerActivity`

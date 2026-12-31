@@ -48,6 +48,12 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.HIDE_DATA_ACTIVITY_INDICATOR,
+                category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SYSTEM_UI),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.HIDE_BATTERY_CHARGING_ICON,
                 category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
                 availability = FeatureAvailability.READY,

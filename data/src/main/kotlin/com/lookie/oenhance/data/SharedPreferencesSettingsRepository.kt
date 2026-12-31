@@ -12,6 +12,7 @@ import com.lookie.oenhance.contract.AppSelectionKey
 import com.lookie.oenhance.contract.AppSelectionMode
 import com.lookie.oenhance.contract.CURRENT_SCHEMA_VERSION
 import com.lookie.oenhance.contract.CorePatchOption
+import com.lookie.oenhance.contract.DataActivityIndicatorTarget
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.HideCarrierSurface
@@ -76,6 +77,18 @@ class SharedPreferencesSettingsRepository(
                 "运营商隐藏位置变更：" +
                     hidden.sortedBy(HideCarrierSurface::ordinal)
                         .joinToString(separator = ",") { surface -> surface.name },
+            )
+        }
+    }
+
+    override fun setHideDataActivityIndicatorTargets(
+        targets: Set<DataActivityIndicatorTarget>,
+    ) {
+        if (update { it.withHideDataActivityIndicatorTargets(targets) }) {
+            OEnhanceLog.i(
+                "数据活动指示器隐藏项变更：" +
+                    targets.sortedBy(DataActivityIndicatorTarget::ordinal)
+                        .joinToString(separator = ",") { target -> target.name },
             )
         }
     }

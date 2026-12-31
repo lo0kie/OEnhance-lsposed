@@ -77,6 +77,36 @@ internal object ColorOsTargets {
     const val SYSTEM_UI_SPLASH_WINDOW_ATTRS =
         "com.android.wm.shell.startingsurface.SplashscreenContentDrawer\$SplashScreenWindowAttrs"
     const val SYSTEM_UI_GET_WINDOW_BG_IMAGE = "getWindowBgImage"
+    const val SYSTEM_UI_WIFI_ACTIVITY_COLLECTOR =
+        "com.oplus.systemui.statusbar.pipeline.OplusWifiSignalExImpl\$bindEx\$1\$1"
+    const val SYSTEM_UI_AOSP_WIFI_ACTIVITY_COLLECTOR =
+        "com.android.systemui.statusbar.pipeline.wifi.ui.binder.WifiViewBinder\$bind\$1\$1\$5\$1"
+    const val SYSTEM_UI_OPLUS_MOBILE_BINDING =
+        "com.oplus.systemui.statusbar.pipeline.mobile.ui.view.AbstractOplusStatusBarMobileViewBinder\$Binding"
+    const val SYSTEM_UI_OPLUS_MOBILE_UPDATE_DATA_ACTIVITY = "updateDataActivity"
+    const val SYSTEM_UI_OPLUS_MOBILE_BIG_TYPE_BINDER =
+        "com.oplus.systemui.statusbar.pipeline.mobile.ui.view.BigTypeStatusBarMobileViewBinderLegacy"
+    const val SYSTEM_UI_OPLUS_MOBILE_BIG_TYPE_UPDATE_ICON =
+        "bindCustEx\$updateCustIconFully"
+    const val SYSTEM_UI_AOSP_MOBILE_ACTIVITY_COLLECTOR =
+        "com.android.systemui.statusbar.pipeline.mobile.ui.binder.MobileIconBinder\$bind\$2\$2\$1\$3\$1"
+    const val SYSTEM_UI_STACKED_MOBILE_ICON_VIEW_MODEL =
+        "com.oplus.systemui.statusbar.pipeline.ui.viewmodel.OplusStackedMobileIconViewModelImpl"
+    const val SYSTEM_UI_GET_ACTIVITY_INDICATOR_ICON =
+        "getActivityIndicatorIconResId"
+    const val SYSTEM_UI_GET_ACTIVITY_CONTAINER_VISIBLE =
+        "getActivityContainerVisible"
+    const val SYSTEM_UI_PHONE_STATUS_BAR_POLICY =
+        "com.oplus.systemui.statusbar.phone.OplusPhoneStatusBarPolicyExImpl"
+    const val SYSTEM_UI_GET_BLUETOOTH_ICON_RES = "getBluetoothIconRes"
+    const val SYSTEM_UI_UPDATE_BLUETOOTH = "updateBluetooth\$1"
+    const val SYSTEM_UI_BLUETOOTH_TRANSFER_ICON = "stat_sys_bluetooth_acquiring_anim"
+    const val SYSTEM_UI_BLUETOOTH_CONNECTED_ICON =
+        "stat_sys_data_bluetooth_connected_ing"
+    const val SYSTEM_UI_BLUETOOTH_DISCONNECTED_ICON = "stat_sys_data_bluetooth"
+    const val SYSTEM_UI_BLUETOOTH_TRANSFER_ICON_ID = 0x7f081858
+    const val SYSTEM_UI_BLUETOOTH_CONNECTED_ICON_ID = 0x7f08185f
+    const val SYSTEM_UI_BLUETOOTH_DISCONNECTED_ICON_ID = 0x7f08185d
 
     const val SOUND_DOSE_HELPER = "com.android.server.audio.SoundDoseHelper"
     const val CHECK_SAFE_MEDIA_VOLUME = "checkSafeMediaVolume"

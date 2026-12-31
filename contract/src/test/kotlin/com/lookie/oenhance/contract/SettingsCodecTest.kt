@@ -220,12 +220,58 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 50 keeps data activity indicator disabled until schema 51`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 50),
+                booleans =
+                    mapOf(
+                        KEY_HIDE_DATA_ACTIVITY_INDICATOR_ENABLED to true,
+                        KEY_HIDE_DATA_ACTIVITY_WIFI_ENABLED to true,
+                        KEY_HIDE_DATA_ACTIVITY_BLUETOOTH_ENABLED to true,
+                        KEY_HIDE_DATA_ACTIVITY_MOBILE_DATA_ENABLED to true,
+                    ),
+            )
+
+        val decoded = SettingsCodec.decode(values)
+        assertFalse(decoded.hideDataActivityIndicatorEnabled)
+        assertFalse(decoded.hideDataActivityWifiEnabled)
+        assertFalse(decoded.hideDataActivityBluetoothEnabled)
+        assertFalse(decoded.hideDataActivityMobileDataEnabled)
+    }
+
+    @Test
+    fun `schema 51 restores data activity indicator`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 51),
+                booleans =
+                    mapOf(
+                        KEY_HIDE_DATA_ACTIVITY_INDICATOR_ENABLED to true,
+                        KEY_HIDE_DATA_ACTIVITY_WIFI_ENABLED to true,
+                        KEY_HIDE_DATA_ACTIVITY_BLUETOOTH_ENABLED to true,
+                        KEY_HIDE_DATA_ACTIVITY_MOBILE_DATA_ENABLED to true,
+                    ),
+            )
+
+        val decoded = SettingsCodec.decode(values)
+        assertTrue(decoded.hideDataActivityIndicatorEnabled)
+        assertTrue(decoded.hideDataActivityWifiEnabled)
+        assertTrue(decoded.hideDataActivityBluetoothEnabled)
+        assertTrue(decoded.hideDataActivityMobileDataEnabled)
+    }
+
+    @Test
     fun `encoded settings round trip without losing normalized values`() {
         val original =
             EnhancementSettings(
                 statusBarSecondsEnabled = true,
                 statusBarIconSortEnabled = true,
                 hideStatusBarCarrierEnabled = true,
+                hideDataActivityIndicatorEnabled = true,
+                hideDataActivityWifiEnabled = true,
+                hideDataActivityBluetoothEnabled = true,
+                hideDataActivityMobileDataEnabled = true,
                 hideBatteryChargingIconEnabled = true,
                 filePickerDefaultFilesEnabled = true,
                 vpnTetheringEnabled = true,
