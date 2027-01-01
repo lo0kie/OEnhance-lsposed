@@ -325,14 +325,16 @@ Hook 行为：
 ## 隐藏开发者模式
 
 - 宿主进程：`system_server`（LSPosed 作用域 `system`）
-- 读取入口：`android.content.ContentProvider$Transport#call(...)`（boot classpath，功能运行中启停时也能即时挂载 / 移除）；`call` 签名随 Android 版本变化（`String callingPkg` / `AttributionSource`），逐个挂载并按参数内容定位，不依赖固定参数位置
-- AOT 内联：Android 17 的 boot-framework 会把 `Transport#call` 内联进 `android.content.ContentProviderNative#onTransact`，只反优化被调方法拦不住内联副本；安装 Hook 前先对 `ContentProviderNative#onTransact` 调用 `HookRuntime.deoptimize`，让分发入口回到解释器执行，再挂 `Transport#call`
+- 读取入口：`android.content.ContentProviderNative#onTransact(int, Parcel, Parcel, int)`（boot classpath，native Binder 直接调用，功能运行中启停时也能即时挂载 / 移除）
+- 不再挂 `ContentProvider$Transport#call`：Android 17 的 boot-framework 会把该虚方法内联进 `ContentProviderNative#onTransact` 的编译副本，只反优化 `onTransact` 一次后，方法升温重编译仍可能再次内联并绕过 Hook；直接拦截 `onTransact` 入口本体不会被调用方内联绕过
+- 事务定位：通过反射读取 `IContentProvider.CALL_TRANSACTION`（Android 17 为 21，读取失败时回退 21），只处理 `code == CALL_TRANSACTION` 的分发；普通 `query` 等事务直接交还原实现
+- Parcel 解析：先调用 `Parcel.enforceInterface(IContentProvider.descriptor)` 对齐接口令牌（含 strict mode 头，不能只 `readString`），再按 `AttributionSource -> authority -> method -> arg` 读取到 arg 即停，不消费 extras；`AttributionSource` 通过 `AttributionSource.CREATOR.createFromParcel(Parcel)` 跳过，authority 必须为 `settings`，无论是否命中都在 `finally` 中把 Parcel 位置恢复到原始偏移，保证未命中时原 `onTransact` 能正常解析同一份数据
 - 原生行为：SettingsProvider 接收 `GET_global` / `GET_secure` / `GET_system` 后返回包含 `value` 的 `Bundle`，`value` 为对应设置项的字符串值
-- Hook 行为：功能生效时，普通应用（`appId = uid % 100000 >= 10000`）读取 `development_settings_enabled`、`adb_enabled` 或 `adb_wifi_enabled` 时直接返回仅含 `value = 0` 的 `Bundle`，不再进入 SettingsProvider；响应不带 `_track_generation`，客户端的 `NameValueCache` 不会缓存该值，后续读取仍返回 0
+- Hook 行为：功能生效时，普通应用（`appId = uid % 100000 >= 10000`）读取 `development_settings_enabled`、`adb_enabled` 或 `adb_wifi_enabled` 时直接向 reply 写入 `writeNoException()` 与仅含 `value = 0` 的 `Bundle` 并返回 `true`，不再进入 SettingsProvider；响应不带 `_track_generation`，客户端的 `NameValueCache` 不会缓存该值，后续读取仍返回 0
 - 豁免范围：系统、Settings、shell 与 root（`appId < 10000`）调用原方法读取真实值，开发者选项、USB 调试与无线调试保持可用
 - 已打开且此前已缓存这些设置值的应用需重新进入后才会读到伪装值；功能关闭后 Hook 随功能生命周期移除，后续读取恢复真实值
 - 只改变读取结果，不修改设置数据库；仅覆盖经 `ContentProvider#call` 的 Settings 读取，不处理 `ContentResolver#query` 直读或 shell `settings` 命令
-- 找不到 `ContentProvider$Transport` 或 `call` 入口时记录日志并保留原生行为；找不到 `ContentProviderNative`、缺少 `onTransact` 或反优化失败时记录日志并继续挂载 `Transport#call`
+- 找不到 `ContentProviderNative` 或 `onTransact`、读取不到 `AttributionSource.CREATOR` 时记录日志并保留原生行为；解析单次 Parcel 失败时记录一次日志并把该次请求交还原 `onTransact`
 
 ## 解除应用分身上限
 

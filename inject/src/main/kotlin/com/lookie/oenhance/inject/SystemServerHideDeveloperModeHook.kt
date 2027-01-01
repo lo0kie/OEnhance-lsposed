@@ -2,149 +2,191 @@ package com.lookie.oenhance.inject
 
 import android.os.Binder
 import android.os.Bundle
+import android.os.Parcel
+import android.os.Parcelable
+import com.highcapable.yukihookapi.hook.param.HookParam
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.OEnhanceLog
-import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 隐藏开发者模式：在 system_server 内拦截普通应用对 SettingsProvider 的读取。
  *
- * Hook 点选在框架层的 ContentProvider$Transport#call：它位于 boot classpath，
- * system_server 在任意时刻都能挂载与移除（功能支持运行中启停），普通应用读取
- * Settings.Global / Settings.Secure / Settings.System 都会经过这里，且不向目标
- * 应用进程注入任何代码。系统、shell、root 仍读取真实值，开发者选项与
- * USB / 无线调试保持可用。
+ * Hook 点选在 Binder 分发入口 ContentProviderNative#onTransact：它位于 boot classpath，
+ * 由 native Binder 直接调用，普通应用读取 Settings.Global / Settings.Secure /
+ * Settings.System 最终都会以 IContentProvider.CALL_TRANSACTION 进入这里。
  *
- * Android 17 的 boot-framework 会把 Transport#call 内联进
- * ContentProviderNative#onTransact，只反优化被调方法本身拦不住内联副本，
- * 因此先反优化分发入口 onTransact 让它回到解释器执行。
+ * 不再挂 ContentProvider$Transport#call：该虚方法会被 boot-framework 的 AOT/JIT
+ * 内联进 onTransact 的编译副本，即使运行期反优化 onTransact，后续升温重编译后
+ * 内联副本仍可能绕过 Hook。直接拦截 onTransact 的本体入口不会被调用方内联绕过，
+ * 且不向目标应用进程注入任何代码。系统、shell、root 仍读取真实值，开发者选项与
+ * USB / 无线调试保持可用。
  */
 internal class SystemServerHideDeveloperModeHook : OEnhanceHooker() {
     override val featureSpec: FeatureSpec =
         FeatureSpec(EnhancementFeature.HIDE_DEVELOPER_MODE)
     private val feature = EnhancementFeature.HIDE_DEVELOPER_MODE
     private val appliedLogged = AtomicBoolean(false)
+    private val parseFailureLogged = AtomicBoolean(false)
+
+    @Volatile
+    private var attributionSourceCreator: Parcelable.Creator<*>? = null
 
     override fun onHookHost() {
-        val transportClass =
+        val nativeClass =
             runCatching {
-                    hostLoader.loadClass(CONTENT_PROVIDER_TRANSPORT_CLASS)
+                    hostLoader.loadClass(CONTENT_PROVIDER_NATIVE_CLASS)
                 }
                 .onFailure { error ->
                     OEnhanceLog.e(
-                        "未找到系统设置读取入口 ContentProvider\$Transport",
+                        "未找到系统设置读取分发入口 ContentProviderNative",
                         error,
                     )
                 }
                 .getOrNull()
-                ?: return
-        val callMethods = findCallMethods(transportClass)
-        if (callMethods.isEmpty()) {
-            OEnhanceLog.w(
-                "ContentProvider\$Transport 缺少 call 入口，保留原生开发者模式状态",
-            )
+        val onTransact = nativeClass?.let(::findOnTransact)
+        val creator = resolveAttributionSourceCreator()
+        if (onTransact == null || creator == null) {
+            if (nativeClass != null && onTransact == null) {
+                OEnhanceLog.w(
+                    "ContentProviderNative 缺少 onTransact 入口，保留原生开发者模式状态",
+                )
+            }
+            if (creator == null) {
+                OEnhanceLog.w(
+                    "隐藏开发者模式找不到 AttributionSource 解析器，保留原生开发者模式状态",
+                )
+            }
             return
         }
-        deoptimizeProviderDispatch(hostLoader)
-        var installed = 0
-        callMethods.forEach { method ->
-            runCatching {
-                    hookMethod(method).intercept { param ->
-                        val setting = hiddenSettingName(param.args)
-                        if (setting == null) {
-                            return@intercept param.callOriginal()
-                        }
-                        val uid = Binder.getCallingUid()
-                        if (uid % APP_ID_MODULUS < FIRST_APPLICATION_UID) {
-                            return@intercept param.callOriginal()
-                        }
-                        if (!session.isEffective(feature)) {
-                            return@intercept param.callOriginal()
-                        }
-                        logApplied(setting, uid)
-                        fakeDisabledBundle()
-                    }
-                    installed += 1
+        attributionSourceCreator = creator
+        val callTransaction = resolveCallTransaction()
+        runCatching {
+                hookMethod(onTransact).intercept { param ->
+                    interceptOnTransact(param, callTransaction)
                 }
-                .onFailure { error ->
-                    OEnhanceLog.w(
-                        "安装 ContentProvider\$Transport#" +
-                            "${method.parameterTypes.size} 参数 call Hook 失败",
-                        error,
-                    )
-                }
+            }
+            .onSuccess {
+                OEnhanceLog.i(
+                    "隐藏开发者模式 Hook 安装完成：ContentProviderNative#onTransact" +
+                        "（call=$callTransaction）",
+                )
+            }
+            .onFailure { error ->
+                OEnhanceLog.w(
+                    "安装 ContentProviderNative#onTransact Hook 失败",
+                    error,
+                )
+            }
+    }
+
+    private fun interceptOnTransact(
+        param: HookParam,
+        callTransaction: Int,
+    ): Any? {
+        val isCall = (param.args.getOrNull(0) as? Int) == callTransaction
+        val data = if (isCall) param.args.getOrNull(1) as? Parcel else null
+        val reply = if (isCall) param.args.getOrNull(2) as? Parcel else null
+        if (data == null || reply == null) return param.callOriginal()
+        return handleCallRequest(param, data, reply)
+    }
+
+    private fun handleCallRequest(
+        param: HookParam,
+        data: Parcel,
+        reply: Parcel,
+    ): Any? {
+        val uid = Binder.getCallingUid()
+        val setting =
+            if (uid % APP_ID_MODULUS >= FIRST_APPLICATION_UID) {
+                parseHiddenSettingName(data)
+            } else {
+                null
+            }
+        if (setting == null || !session.isEffective(feature)) {
+            return param.callOriginal()
         }
-        if (installed > 0) {
-            OEnhanceLog.i(
-                "隐藏开发者模式 Hook 安装完成：ContentProvider\$Transport#call x$installed",
-            )
-        } else {
-            OEnhanceLog.w("隐藏开发者模式 Hook 未安装，保留原生开发者模式状态")
-        }
+        logApplied(setting, uid)
+        reply.writeNoException()
+        reply.writeBundle(fakeDisabledBundle())
+        return true
     }
 
     /**
-     * 反优化 Binder 分发入口，避免 boot-framework 的 AOT 代码里内联了
-     * Transport#call 副本导致 Hook 回调被绕过。
+     * 按 IContentProvider.CALL_TRANSACTION 的 Parcel 布局定位读取项：
+     * 接口令牌（含 strict mode 头）-> AttributionSource -> authority -> method -> arg。
+     * 只读取到 arg，不消费 extras；无论是否命中都把 Parcel 位置恢复到原始偏移，
+     * 确保未命中时交还原生 onTransact 可以正常解析同一份数据。
      */
-    private fun deoptimizeProviderDispatch(loader: ClassLoader) {
-        val nativeClass =
-            runCatching { loader.loadClass(CONTENT_PROVIDER_NATIVE_CLASS) }
+    private fun parseHiddenSettingName(data: Parcel): String? {
+        val originalPosition = data.dataPosition()
+        return try {
+            runCatching { readHiddenSettingName(data) }
+                .onFailure(::logParseFailure)
                 .getOrNull()
-        if (nativeClass == null) {
-            OEnhanceLog.w(
-                "未找到 ContentProviderNative，跳过分发入口反优化",
-            )
-            return
+        } finally {
+            data.setDataPosition(originalPosition)
         }
-        val onTransact =
-            nativeClass.declaredMethods.firstOrNull { method ->
-                method.name == "onTransact" &&
-                    method.parameterTypes.size == ON_TRANSACT_PARAMETER_COUNT
-            }
-        if (onTransact == null) {
-            OEnhanceLog.w(
-                "ContentProviderNative 缺少 onTransact，跳过分发入口反优化",
-            )
-            return
+    }
+
+    private fun readHiddenSettingName(data: Parcel): String? {
+        data.enforceInterface(CONTENT_PROVIDER_DESCRIPTOR)
+        val creator = attributionSourceCreator ?: return null
+        creator.createFromParcel(data)
+        return readHiddenSettingNameAfterAttribution(data)
+    }
+
+    private fun readHiddenSettingNameAfterAttribution(data: Parcel): String? {
+        if (data.readString() != SETTINGS_AUTHORITY) return null
+        val method = data.readString()
+        val key = data.readString()
+        return key?.takeIf {
+            method != null && method in GET_METHODS && it in HIDDEN_SETTING_KEYS
         }
-        if (HookRuntime.deoptimize(onTransact)) {
-            OEnhanceLog.i(
-                "隐藏开发者模式已反优化 ContentProviderNative#onTransact",
-            )
-        } else {
+    }
+
+    private fun logParseFailure(error: Throwable) {
+        if (parseFailureLogged.compareAndSet(false, true)) {
             OEnhanceLog.w(
-                "隐藏开发者模式反优化 ContentProviderNative#onTransact 失败",
+                "解析 ContentProviderNative#onTransact 的 call 请求失败，保留原生开发者模式状态",
+                error,
             )
         }
     }
 
-    /**
-     * call 的签名随 Android 版本变化（String callingPkg / AttributionSource，
-     * 可能带 attributionTag），逐个挂上并按参数内容识别，不依赖固定位置。
-     */
-    private fun findCallMethods(transportClass: Class<*>): List<Method> =
-        runCatching { transportClass.declaredMethods.toList() }
-            .getOrDefault(emptyList())
-            .filter { method ->
-                method.name == "call" &&
-                    !method.isBridge &&
-                    !method.isSynthetic &&
-                    method.returnType == Bundle::class.java &&
-                    method.parameterTypes.any { type -> type == String::class.java }
+    private fun resolveAttributionSourceCreator(): Parcelable.Creator<*>? =
+        runCatching {
+                hostLoader
+                    .loadClass(ATTRIBUTION_SOURCE_CLASS)
+                    .getField(ATTRIBUTION_SOURCE_CREATOR_FIELD)
+                    .get(null) as? Parcelable.Creator<*>
             }
-            .distinctBy { method -> method.parameterTypes.toList() }
+            .onFailure { error ->
+                OEnhanceLog.w(
+                    "读取 AttributionSource.CREATOR 失败",
+                    error,
+                )
+            }
+            .getOrNull()
 
-    private fun hiddenSettingName(args: Array<Any?>): String? {
-        for (index in args.indices) {
-            val value = args[index] as? String ?: continue
-            if (value !in GET_METHODS) continue
-            val key = args.getOrNull(index + 1) as? String ?: return null
-            return key.takeIf { it in HIDDEN_SETTING_KEYS }
-        }
-        return null
-    }
+    private fun resolveCallTransaction(): Int =
+        runCatching {
+                hostLoader
+                    .loadClass(CONTENT_PROVIDER_INTERFACE_CLASS)
+                    .getField(CALL_TRANSACTION_FIELD)
+                    .getInt(null)
+            }
+            .getOrElse { CALL_TRANSACTION_FALLBACK }
+
+    private fun findOnTransact(nativeClass: Class<*>): java.lang.reflect.Method? =
+        runCatching {
+                nativeClass.declaredMethods.firstOrNull { method ->
+                    method.name == "onTransact" &&
+                        method.parameterTypes.contentEquals(ON_TRANSACT_PARAMETER_TYPES) &&
+                        method.returnType == Boolean::class.javaPrimitiveType
+                }
+            }
+            .getOrNull()
 
     private fun fakeDisabledBundle(): Bundle =
         Bundle().apply {
@@ -162,19 +204,35 @@ internal class SystemServerHideDeveloperModeHook : OEnhanceHooker() {
 
     override fun restoreNativeState() {
         appliedLogged.set(false)
+        parseFailureLogged.set(false)
         OEnhanceLog.i("隐藏开发者模式已恢复系统原生设置值")
     }
 
     private companion object {
-        const val CONTENT_PROVIDER_TRANSPORT_CLASS =
-            "android.content.ContentProvider\$Transport"
         const val CONTENT_PROVIDER_NATIVE_CLASS =
             "android.content.ContentProviderNative"
-        const val ON_TRANSACT_PARAMETER_COUNT = 4
+        const val CONTENT_PROVIDER_INTERFACE_CLASS =
+            "android.content.IContentProvider"
+        const val ATTRIBUTION_SOURCE_CLASS =
+            "android.content.AttributionSource"
+        const val ATTRIBUTION_SOURCE_CREATOR_FIELD = "CREATOR"
+        const val CALL_TRANSACTION_FIELD = "CALL_TRANSACTION"
+        const val CALL_TRANSACTION_FALLBACK = 21
+        const val CONTENT_PROVIDER_DESCRIPTOR =
+            "android.content.IContentProvider"
+        const val SETTINGS_AUTHORITY = "settings"
         const val SETTINGS_VALUE_KEY = "value"
         const val DISABLED_VALUE = "0"
         const val APP_ID_MODULUS = 100000
         const val FIRST_APPLICATION_UID = 10000
+
+        val ON_TRANSACT_PARAMETER_TYPES: Array<Class<*>> =
+            arrayOf(
+                Int::class.javaPrimitiveType!!,
+                Parcel::class.java,
+                Parcel::class.java,
+                Int::class.javaPrimitiveType!!,
+            )
 
         val HIDDEN_SETTING_KEYS =
             setOf(
