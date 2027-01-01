@@ -324,17 +324,14 @@ Hook 行为：
 
 ## 隐藏开发者模式
 
-- 宿主进程：`system_server`（LSPosed 作用域 `system`）
-- 读取入口：`android.content.ContentProviderNative#onTransact(int, Parcel, Parcel, int)`（boot classpath，native Binder 直接调用，功能运行中启停时也能即时挂载 / 移除）
-- 不再挂 `ContentProvider$Transport#call`：Android 17 的 boot-framework 会把该虚方法内联进 `ContentProviderNative#onTransact` 的编译副本，只反优化 `onTransact` 一次后，方法升温重编译仍可能再次内联并绕过 Hook；直接拦截 `onTransact` 入口本体不会被调用方内联绕过
-- 事务定位：通过反射读取 `IContentProvider.CALL_TRANSACTION`（Android 17 为 21，读取失败时回退 21），只处理 `code == CALL_TRANSACTION` 的分发；普通 `query` 等事务直接交还原实现
-- Parcel 解析：先调用 `Parcel.enforceInterface(IContentProvider.descriptor)` 对齐接口令牌（含 strict mode 头，不能只 `readString`），再按 `AttributionSource -> authority -> method -> arg` 读取到 arg 即停，不消费 extras；`AttributionSource` 通过 `AttributionSource.CREATOR.createFromParcel(Parcel)` 跳过，authority 必须为 `settings`，无论是否命中都在 `finally` 中把 Parcel 位置恢复到原始偏移，保证未命中时原 `onTransact` 能正常解析同一份数据
-- 原生行为：SettingsProvider 接收 `GET_global` / `GET_secure` / `GET_system` 后返回包含 `value` 的 `Bundle`，`value` 为对应设置项的字符串值
-- Hook 行为：功能生效时，普通应用（`appId = uid % 100000 >= 10000`）读取 `development_settings_enabled`、`adb_enabled` 或 `adb_wifi_enabled` 时直接向 reply 写入 `writeNoException()` 与仅含 `value = 0` 的 `Bundle` 并返回 `true`，不再进入 SettingsProvider；响应不带 `_track_generation`，客户端的 `NameValueCache` 不会缓存该值，后续读取仍返回 0
-- 豁免范围：系统、Settings、shell 与 root（`appId < 10000`）调用原方法读取真实值，开发者选项、USB 调试与无线调试保持可用
-- 已打开且此前已缓存这些设置值的应用需重新进入后才会读到伪装值；功能关闭后 Hook 随功能生命周期移除，后续读取恢复真实值
-- 只改变读取结果，不修改设置数据库；仅覆盖经 `ContentProvider#call` 的 Settings 读取，不处理 `ContentResolver#query` 直读或 shell `settings` 命令
-- 找不到 `ContentProviderNative` 或 `onTransact`、读取不到 `AttributionSource.CREATOR` 时记录日志并保留原生行为；解析单次 Parcel 失败时记录一次日志并把该次请求交还原 `onTransact`
+- 宿主进程：`system_server`（LSPosed 作用域 `system`；SettingsProvider 运行在 `system` 进程，不需要额外勾选 `com.android.providers.settings` 或目标应用）
+- 读取入口：`com.android.providers.settings.SettingsProvider#call(String, String, Bundle)`（SettingsProvider.apk 在 system_server 内由独立 ClassLoader 加载，不在 boot classpath 的 AOT 内联范围内；避免 `ContentProvider$Transport#call` 被内联进 `ContentProviderNative#onTransact` 后绕过 Hook）
+- Hook 装载：在 system_server 中优先用宿主 ClassLoader 加载 SettingsProvider；不可见时通过 `ActivityThread#peekPackageInfo("com.android.providers.settings", true)` 取 `LoadedApk` 的 ClassLoader，必要时扫描 `mLocalProviders` / `mProviderMap` 中的 `mLocalProvider`；启动早期 provider 尚未装载时每 500ms 重试，最多 120 次，仍找不到则记录日志并保持原生行为
+- 常驻行为：Hook 在 system_server 内常驻，功能开关不安装或卸载 Hook；普通应用（`appId = uid % 100000 >= 10000`）读取 `GET_global` / `GET_secure` / `GET_system` 的 `development_settings_enabled`、`adb_enabled` 或 `adb_wifi_enabled` 时，先复制 extras 并移除 `_track_generation`，再调用原 `SettingsProvider.call`，返回的 `Bundle` 同样移除 `_track_generation`
+- 开关生效：功能开启时把返回 `Bundle` 的 `value` 改为 `"0"`；关闭时立即返回系统真实值。被管理键不会进入客户端 `NameValueCache`，已打开的应用无需重新进入，下次读取即生效或失效（应用自行缓存的值不在控制范围内）
+- 豁免范围：系统、Settings、shell 与 root（`appId < 10000`）调用原方法且不剥离 tracker，读取真实值；开发者选项、USB 调试与无线调试保持可用
+- 只改变读取结果，不修改设置数据库；不向目标应用进程注入代码，不新增 LSPosed 作用域；仅覆盖经 `ContentProvider#call` 的 Settings 读取，不处理 `ContentResolver#query` 直读或 shell `settings` 命令
+- 找不到 SettingsProvider 或其 `call(String, String, Bundle)` 入口、安装 Hook 或处理调用失败时记录日志并保留原生行为
 
 ## 解除应用分身上限
 

@@ -42,7 +42,7 @@ OEnhance 的原创代码按仓库根目录的 MIT 许可证分发。下面记录
 - 对照提交：[`e62d8842cb08c1734b17c4e31a8eeaee4f6dfe43`](https://github.com/dongdevcom/HideDevMode/commit/e62d8842cb08c1734b17c4e31a8eeaee4f6dfe43)
 - 上游自有源码许可：MIT
 - 参考范围：在 system_server 内拦截 SettingsProvider 读取，向普通应用伪造开发者选项与 ADB / 无线调试状态，仅对 appId >= 10000 生效而保留系统与 shell 真实值的 Hook 点选择与开关语义。
-- 本仓库实现：`SystemServerHideDeveloperModeHook` 及其契约、设置页和文案。代码按本项目的 YukiHook 生命周期、实时开关、失败回退和日志设施实现，直接在系统框架的 `ContentProviderNative#onTransact` 分发入口解析 `IContentProvider.CALL_TRANSACTION` 请求并返回伪造结果，不包含上游源码文件。
+- 本仓库实现：`SystemServerHideDeveloperModeHook` 及其契约、设置页和文案。代码按本项目的 YukiHook 生命周期、实时开关、失败回退和日志设施实现，在 system_server 内 Hook `SettingsProvider#call(String, String, Bundle)` 读取入口并返回伪造结果，不包含上游源码文件。
 
 ## AdbHide
 
@@ -51,6 +51,14 @@ OEnhance 的原创代码按仓库根目录的 MIT 许可证分发。下面记录
 - 上游自有源码许可：MIT
 - 参考范围：隐藏开发者模式 / ADB 调试需伪造的三个设置键、普通应用与系统 UID 的区分方式，以及只拦截读取、不改设置数据库的边界。
 - 本仓库实现：与 HideDevMode 合并为同一功能，由 `SystemServerHideDeveloperModeHook` 独立实现；未引入上游源码。
+
+## IAmNotADeveloper
+
+- 上游：<https://github.com/xfqwdsj/IAmNotADeveloper>
+- 对照提交：[`c5fecab13fb15ca4e0062dc74f96a945153e2e08`](https://github.com/xfqwdsj/IAmNotADeveloper/commit/c5fecab13fb15ca4e0062dc74f96a945153e2e08)
+- 上游许可：MIT（Copyright (c) 2025 LTFan）
+- 参考范围：在 `SettingsProvider` 包内 Hook 公开的 `SettingsProvider#call(String, String, Bundle)` 读取入口，避开 boot-framework 的方法内联；对普通应用读取移除 `_track_generation` 以避免值进入客户端 `NameValueCache`；以及失败时保持原生行为、系统 / shell 调用放行的边界。
+- 本仓库实现：`SystemServerHideDeveloperModeHook` 改为在 system_server 内常驻 Hook `com.android.providers.settings.SettingsProvider#call(String, String, Bundle)`，普通应用读取被管理设置键时始终剥离 `_track_generation`，功能生效时再把返回 `value` 改为 0。仍使用全局开关和 `system` 作用域，没有引入上游的按应用配置、数据库服务或目标应用进程 Hook；代码未复制上游源码或资源。
 
 ## 第三方依赖
 
