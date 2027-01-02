@@ -129,6 +129,73 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 52 keeps notification center date format disabled until schema 53`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 52),
+                booleans =
+                    mapOf(
+                        KEY_NOTIFICATION_CENTER_DATE_FORMAT_ENABLED to true,
+                    ),
+                strings =
+                    mapOf(
+                        KEY_NOTIFICATION_CENTER_DATE_FORMAT to "yyyy-MM-dd EEE",
+                    ),
+            )
+
+        val decoded = SettingsCodec.decode(values)
+        assertFalse(decoded.notificationCenterDateFormatEnabled)
+        assertEquals(
+            DEFAULT_NOTIFICATION_CENTER_DATE_FORMAT,
+            decoded.notificationCenterDateFormat,
+        )
+    }
+
+    @Test
+    fun `notification center date format round trips on current schema`() {
+        val pattern = "yyyy年M月d日 EEE"
+        val encoded =
+            SettingsCodec.encode(
+                EnhancementSettings(
+                    notificationCenterDateFormatEnabled = true,
+                    notificationCenterDateFormat = pattern,
+                ),
+            )
+        val decoded =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    booleans = encoded.booleans,
+                    ints = encoded.ints,
+                    longs = encoded.longs,
+                    strings = encoded.strings,
+                ),
+            )
+        assertTrue(decoded.notificationCenterDateFormatEnabled)
+        assertEquals(pattern, decoded.notificationCenterDateFormat)
+        val hookEncoded = SettingsCodec.encodeForHooks(decoded)
+        assertEquals(
+            pattern,
+            hookEncoded.strings[KEY_NOTIFICATION_CENTER_DATE_FORMAT],
+        )
+        assertEquals(
+            true,
+            hookEncoded.booleans[KEY_NOTIFICATION_CENTER_DATE_FORMAT_ENABLED],
+        )
+
+        val invalidDecoded =
+            SettingsCodec.decode(
+                TestSettingsSource(
+                    ints = mapOf(KEY_SCHEMA_VERSION to CURRENT_SCHEMA_VERSION),
+                    strings = mapOf(KEY_NOTIFICATION_CENTER_DATE_FORMAT to "'"),
+                ),
+            )
+        assertEquals(
+            DEFAULT_NOTIFICATION_CENTER_DATE_FORMAT,
+            invalidDecoded.notificationCenterDateFormat,
+        )
+    }
+
+    @Test
     fun `schema 46 keeps hide developer mode disabled until schema 47`() {
         val values =
             TestSettingsSource(
@@ -705,6 +772,7 @@ class SettingsCodecTest {
                 KEY_DISABLE_APP_BRIGHTNESS_APPS,
                 KEY_HIDE_DESKTOP_APPS,
                 KEY_XIAOBU_FONT_WEIGHT_MODE,
+                KEY_NOTIFICATION_CENTER_DATE_FORMAT,
             ),
             encoded.strings.keys,
         )

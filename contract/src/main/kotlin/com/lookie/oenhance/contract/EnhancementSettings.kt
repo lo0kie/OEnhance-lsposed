@@ -30,6 +30,8 @@ data class EnhancementSettings(
     val hideNotificationDndEnabled: Boolean = false,
     val hideNotificationDeveloperOptionsEnabled: Boolean = false,
     val hideNotificationChargeCompleteEnabled: Boolean = false,
+    val notificationCenterDateFormatEnabled: Boolean = false,
+    val notificationCenterDateFormat: String = DEFAULT_NOTIFICATION_CENTER_DATE_FORMAT,
     val removeScreenRecognitionPrivacyLimitEnabled: Boolean = false,
     val hideDeveloperModeEnabled: Boolean = false,
     val hideBatteryChargingIconEnabled: Boolean = false,
@@ -191,6 +193,8 @@ data class EnhancementSettings(
             EnhancementFeature.HIDE_DESKTOP_APPS -> hideDesktopAppsEnabled
             EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                 hideSelectedNotificationsEnabled
+            EnhancementFeature.NOTIFICATION_CENTER_DATE_FORMAT ->
+                notificationCenterDateFormatEnabled
             EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
                 removeScreenRecognitionPrivacyLimitEnabled
             EnhancementFeature.HIDE_DEVELOPER_MODE -> hideDeveloperModeEnabled
@@ -356,6 +360,8 @@ data class EnhancementSettings(
                 copy(hideDesktopAppsEnabled = enabled)
             EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                 copy(hideSelectedNotificationsEnabled = enabled)
+            EnhancementFeature.NOTIFICATION_CENTER_DATE_FORMAT ->
+                copy(notificationCenterDateFormatEnabled = enabled)
             EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
                 copy(removeScreenRecognitionPrivacyLimitEnabled = enabled)
             EnhancementFeature.HIDE_DEVELOPER_MODE ->
@@ -499,6 +505,8 @@ data class EnhancementSettings(
                 normalizeNetworkSpeedRefreshIntervalMs(networkSpeedRefreshIntervalMs),
             fluidCloudAutoHideSeconds =
                 normalizeFluidCloudAutoHideSeconds(fluidCloudAutoHideSeconds),
+            notificationCenterDateFormat =
+                normalizeNotificationCenterDateFormat(notificationCenterDateFormat),
             schemaVersion = CURRENT_SCHEMA_VERSION,
         )
     }

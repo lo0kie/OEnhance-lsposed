@@ -177,6 +177,10 @@ class DashboardUseCase(
         settingsRepository.setFluidCloudAutoHideSeconds(seconds)
     }
 
+    fun setNotificationCenterDateFormat(pattern: String) {
+        settingsRepository.setNotificationCenterDateFormat(pattern)
+    }
+
     fun setUiScalePercent(percent: Int) {
         settingsRepository.setUiScalePercent(percent)
     }

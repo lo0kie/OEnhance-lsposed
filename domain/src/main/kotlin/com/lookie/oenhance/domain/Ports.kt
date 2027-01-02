@@ -52,6 +52,8 @@ interface SettingsRepository {
 
     fun setFluidCloudAutoHideSeconds(seconds: Int)
 
+    fun setNotificationCenterDateFormat(pattern: String)
+
     fun setUiScalePercent(percent: Int)
 
     fun setFontSizePercent(percent: Int)

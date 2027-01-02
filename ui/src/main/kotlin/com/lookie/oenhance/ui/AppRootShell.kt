@@ -85,6 +85,7 @@ internal data class AppRootParameters(
     val onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     val onNetworkSpeedIntervalChange: (Int) -> Unit,
     val onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
+    val onNotificationCenterDateFormatChange: (String) -> Unit,
     val onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
     val onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
     val onStatusBarIconHiddenChange: (String, Boolean) -> Unit,
@@ -137,6 +138,7 @@ internal fun AppRootShell(
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
+    onNotificationCenterDateFormatChange: (String) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
     onFontSizePercentChange: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -516,6 +518,8 @@ internal fun AppRootShell(
                                         onRemoveCountdownTargetsChange,
                                     onFluidCloudAutoHideSecondsChange =
                                         onFluidCloudAutoHideSecondsChange,
+                                    onNotificationCenterDateFormatChange =
+                                        onNotificationCenterDateFormatChange,
                                     onNetworkSpeedIntervalChange =
                                         onNetworkSpeedIntervalChange,
                                     supportedDestinations = supportedDestinations,

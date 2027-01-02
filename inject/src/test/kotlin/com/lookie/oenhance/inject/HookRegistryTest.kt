@@ -288,6 +288,28 @@ class HookRegistryTest {
     }
 
     @Test
+    fun `system ui notification center date format uses always active hook`() {
+        val profile = profile(SYSTEM_UI_PACKAGE, "app", 37)
+        val hook =
+            HookRegistry.plan(profile).registrations.single {
+                it.specification.adapterId ==
+                    "system-ui-notification-center-date-format-api33"
+            }
+        val instance = hook.instantiate(profile)
+
+        assertEquals(
+            "notification_center_date_format",
+            hook.specification.featureId,
+        )
+        assertTrue(instance is SystemUiNotificationCenterDateFormatHook)
+        assertTrue(instance.featureSpec.alwaysActive)
+        assertEquals(
+            HookProcessScope.App(SYSTEM_UI_PACKAGE),
+            hook.processScope,
+        )
+    }
+
+    @Test
     fun `system ui hide notifications uses its own switch and process scope`() {
         val systemUi = HookRegistry.plan(profile(SYSTEM_UI_PACKAGE, "app", 37))
         val hideNotifications =

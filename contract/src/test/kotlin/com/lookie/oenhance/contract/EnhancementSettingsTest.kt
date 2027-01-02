@@ -24,6 +24,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(hideDesktopAppsEnabled = true),
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS to
                     EnhancementSettings(hideSelectedNotificationsEnabled = true),
+                EnhancementFeature.NOTIFICATION_CENTER_DATE_FORMAT to
+                    EnhancementSettings(notificationCenterDateFormatEnabled = true),
                 EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT to
                     EnhancementSettings(
                         removeScreenRecognitionPrivacyLimitEnabled = true,
@@ -310,6 +312,54 @@ class EnhancementSettingsTest {
                 .normalized()
                 .fluidCloudAutoHideSeconds,
         )
+    }
+
+    @Test
+    fun `notification center date format validates and falls back to default`() {
+        assertEquals(
+            DEFAULT_NOTIFICATION_CENTER_DATE_FORMAT,
+            EnhancementSettings().notificationCenterDateFormat,
+        )
+        assertTrue(isValidNotificationCenterDateFormat("M月d日 EEE"))
+        assertTrue(isValidNotificationCenterDateFormat("yyyy-MM-dd EEE"))
+        assertFalse(isValidNotificationCenterDateFormat(""))
+        assertFalse(isValidNotificationCenterDateFormat("   "))
+        assertFalse(isValidNotificationCenterDateFormat("M月d日 'EEE"))
+        assertFalse(isValidNotificationCenterDateFormat("a".repeat(33)))
+        assertFalse(isValidNotificationCenterDateFormat("M月d日\nEEE"))
+        assertEquals(
+            "yyyy年M月d日 EEE",
+            normalizeNotificationCenterDateFormat("  yyyy年M月d日 EEE  "),
+        )
+        assertEquals(
+            DEFAULT_NOTIFICATION_CENTER_DATE_FORMAT,
+            normalizeNotificationCenterDateFormat("not-a-valid-pattern-".repeat(2)),
+        )
+        assertEquals(
+            DEFAULT_NOTIFICATION_CENTER_DATE_FORMAT,
+            EnhancementSettings(notificationCenterDateFormat = "'")
+                .normalized()
+                .notificationCenterDateFormat,
+        )
+        assertEquals(
+            "1月1日 周五",
+            formatNotificationCenterDate(
+                pattern = "M月d日 EEE",
+                dateTime =
+                    java.time.ZonedDateTime.of(
+                        2027,
+                        1,
+                        1,
+                        12,
+                        0,
+                        0,
+                        0,
+                        java.time.ZoneId.systemDefault(),
+                    ),
+                locale = java.util.Locale.CHINA,
+            ),
+        )
+        assertEquals(null, formatNotificationCenterDate("M月d日 'EEE"))
     }
 
     @Test

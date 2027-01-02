@@ -192,6 +192,15 @@ class SharedPreferencesSettingsRepository(
         }
     }
 
+    override fun setNotificationCenterDateFormat(pattern: String) {
+        if (update { it.copy(notificationCenterDateFormat = pattern) }) {
+            OEnhanceLog.i(
+                "设置变更：notificationCenterDateFormat=" +
+                    "${mutableSettings.value.notificationCenterDateFormat}",
+            )
+        }
+    }
+
     override fun setUiScalePercent(percent: Int) {
         if (update { it.copy(uiScalePercent = percent) }) {
             OEnhanceLog.i(

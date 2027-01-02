@@ -395,6 +395,15 @@ Hook 行为：
 - 截屏策略：对 `com.oplus.screenshot.OplusScreenCapture$CaptureArgs` 构造方法注入 `mCaptureSecureLayers = true`、`mAllowProtected = true` 与 `mUid = -1`，避免安全窗口实际截屏被涂黑
 - 找不到窗口查询方法、窗口状态构造方法或截屏参数构造方法时记录日志并保留对应原生限制；关闭功能后 Hook 随功能生命周期移除，恢复原生限制
 
+## 通知中心日期格式
+
+- 宿主进程：SystemUI（`com.android.systemui`）
+- 入口布局：`oplus_qs_simple_header.xml` 根视图 `com.oplus.systemui.separate.OplusQSSimpleHeader`，其内 `oplus_qs_simple_button_container.xml` 的 `com.oplus.systemui.qs.widget.OplusQSDateView`（id `oplus_date`，默认 `datePattern` 为 `@string/abbrev_wday_month_day_no_year_alarm`，中文为「1月1日 周五」）
+- 原生行为：`OplusQSDateView#updateClock()` 通过 `WeatherInfoParseHelper.getLocalTimeInfo(context, consumer)` 取 `TimeInfo.dateInfo` 并写入 `TextView`；`onAttachedToWindow` 以及 `TimeReceiver` 的时间、时区、语言变化都会触发 `updateClock()`。同一视图类也用于控制中心底部（`OplusQSFooterImpl`）与旧入口 `oplus_qs_date.xml`
+- Hook 行为：Hook `OplusQSDateView#updateClock()`；仅当视图向上父链（最多 12 层）包含 `OplusQSSimpleHeader`（即通知中心顶部日期）时生效，用 `DateTimeFormatter.ofPattern(自定义格式, 当前 Locale)` 格式化当前时间并直接写入文本，跳过原生 `getLocalTimeInfo` 异步回写；控制中心底部日期保持原生
+- 设置更新：开关或格式变化时在主线程对已追踪的日期视图重新调用 `updateClock()`，立即应用新格式或恢复原生显示；格式非法（空、超过 32 字符、含控制字符或 `DateTimeFormatter` 无法解析）时归一化为默认 `M月d日 EEE`
+- 回退：找不到 `OplusQSDateView` 或 `updateClock` 时记录日志并保留原生日期显示；功能关闭或 Hook 释放时恢复原生文本
+
 ## 版本边界
 
 上述类名和方法名来自 ColorOS 17.0.2.301 的实际 APK，部分安装器方法名经过混淆。其他版本若改名或调整流程，Hook 安装或回退失败只记录日志，不抛出到宿主进程。

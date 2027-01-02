@@ -118,6 +118,16 @@ internal fun EnhancementFeature.presentation(): FeaturePresentation =
                 glyph = AppGlyph.HIDE_SELECTED_NOTIFICATIONS,
             )
 
+        EnhancementFeature.NOTIFICATION_CENTER_DATE_FORMAT ->
+            FeaturePresentation(
+                title =
+                    I18n.get(
+                        Strings.FEATURE_NOTIFICATION_CENTER_DATE_FORMAT_TITLE,
+                    ),
+                summary = null,
+                glyph = AppGlyph.NOTIFICATION_CENTER_DATE_FORMAT,
+            )
+
         EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
             FeaturePresentation(
                 title =

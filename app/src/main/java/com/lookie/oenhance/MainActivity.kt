@@ -293,6 +293,8 @@ class MainActivity : ComponentActivity() {
                         container.dashboardUseCase::setNetworkSpeedRefreshIntervalMs,
                     onFluidCloudAutoHideSecondsChange =
                         container.dashboardUseCase::setFluidCloudAutoHideSeconds,
+                    onNotificationCenterDateFormatChange =
+                        container.dashboardUseCase::setNotificationCenterDateFormat,
                     onAppSelectionsChange = container.dashboardUseCase::setAppSelections,
                     onAppSelectionModeChange = container.dashboardUseCase::setAppSelectionMode,
                     onReset = container.dashboardUseCase::reset,

@@ -143,6 +143,19 @@ internal fun decodeSettings(source: SettingsValueSource): EnhancementSettings {
                     KEY_HIDE_NOTIFICATION_CHARGE_COMPLETE_ENABLED,
                     false,
                 ),
+        notificationCenterDateFormatEnabled =
+            storedVersion >= 53 &&
+                source.getBoolean(
+                    KEY_NOTIFICATION_CENTER_DATE_FORMAT_ENABLED,
+                    false,
+                ),
+        notificationCenterDateFormat =
+            if (storedVersion >= 53) {
+                source.getString(KEY_NOTIFICATION_CENTER_DATE_FORMAT, null)
+                    ?: DEFAULT_NOTIFICATION_CENTER_DATE_FORMAT
+            } else {
+                DEFAULT_NOTIFICATION_CENTER_DATE_FORMAT
+            },
         removeScreenRecognitionPrivacyLimitEnabled =
             storedVersion >= 48 &&
                 source.getBoolean(

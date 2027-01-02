@@ -48,6 +48,7 @@ internal fun FeatureRow(
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
+    onNotificationCenterDateFormatChange: (String) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
 ) {
@@ -59,6 +60,7 @@ internal fun FeatureRow(
     var showRemoveCountdownDialog by rememberSaveable { mutableStateOf(false) }
     var showNetworkSpeedIntervalDialog by rememberSaveable { mutableStateOf(false) }
     var showFluidCloudAutoHideDialog by rememberSaveable { mutableStateOf(false) }
+    var showNotificationCenterDateFormatDialog by rememberSaveable { mutableStateOf(false) }
     var showUpstreamReferenceDialog by rememberSaveable { mutableStateOf(false) }
     if (definition.availability == FeatureAvailability.READY) {
         val destination =
@@ -218,6 +220,57 @@ internal fun FeatureRow(
                     showFluidCloudAutoHideDialog = false
                     if (controlsEnabled) {
                         onFluidCloudAutoHideSecondsChange(seconds)
+                        if (!settings.isFeatureEnabled(definition.feature)) {
+                            onFeatureEnabledChange(definition.feature, true)
+                        }
+                    }
+                },
+            )
+            return
+        }
+        if (definition.feature == EnhancementFeature.NOTIFICATION_CENTER_DATE_FORMAT) {
+            SwitchWithDividerPreference(
+                checked = settings.isFeatureEnabled(definition.feature),
+                onCheckedChange = { enabled ->
+                    if (controlsEnabled) {
+                        onFeatureEnabledChange(definition.feature, enabled)
+                    }
+                },
+                title = presentation.title,
+                summary =
+                    I18n.format(
+                        Strings.NOTIFICATION_CENTER_DATE_FORMAT_ROW_SUMMARY,
+                        "format" to settings.notificationCenterDateFormat,
+                    ),
+                startAction = {
+                    OEnhanceIcon(
+                        glyph = presentation.glyph,
+                        enabled = controlsEnabled,
+                    )
+                },
+                enabled = controlsEnabled,
+                onClick = {
+                    if (controlsEnabled) {
+                        showNotificationCenterDateFormatDialog = true
+                    }
+                },
+            )
+            LaunchedEffect(controlsEnabled) {
+                if (!controlsEnabled) {
+                    showNotificationCenterDateFormatDialog = false
+                }
+            }
+            NotificationCenterDateFormatDialog(
+                show = showNotificationCenterDateFormatDialog,
+                title = presentation.title,
+                currentFormat = settings.notificationCenterDateFormat,
+                onDismissRequest = {
+                    showNotificationCenterDateFormatDialog = false
+                },
+                onConfirm = { format ->
+                    showNotificationCenterDateFormatDialog = false
+                    if (controlsEnabled) {
+                        onNotificationCenterDateFormatChange(format)
                         if (!settings.isFeatureEnabled(definition.feature)) {
                             onFeatureEnabledChange(definition.feature, true)
                         }

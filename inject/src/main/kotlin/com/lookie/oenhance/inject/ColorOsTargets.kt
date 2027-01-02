@@ -107,6 +107,11 @@ internal object ColorOsTargets {
     const val SYSTEM_UI_BLUETOOTH_TRANSFER_ICON_ID = 0x7f081858
     const val SYSTEM_UI_BLUETOOTH_CONNECTED_ICON_ID = 0x7f08185f
     const val SYSTEM_UI_BLUETOOTH_DISCONNECTED_ICON_ID = 0x7f08185d
+    const val SYSTEM_UI_QS_DATE_VIEW =
+        "com.oplus.systemui.qs.widget.OplusQSDateView"
+    const val SYSTEM_UI_QS_DATE_VIEW_UPDATE_CLOCK = "updateClock"
+    const val SYSTEM_UI_SIMPLE_QS_HEADER =
+        "com.oplus.systemui.separate.OplusQSSimpleHeader"
 
     const val SOUND_DOSE_HELPER = "com.android.server.audio.SoundDoseHelper"
     const val CHECK_SAFE_MEDIA_VOLUME = "checkSafeMediaVolume"

@@ -86,6 +86,7 @@ fun DashboardScreen(
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
+    onNotificationCenterDateFormatChange: (String) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
     modifier: Modifier = Modifier,
@@ -334,6 +335,8 @@ fun DashboardScreen(
                 onRemoveCountdownTargetsChange = onRemoveCountdownTargetsChange,
                 onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                 onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
+                onNotificationCenterDateFormatChange =
+                    onNotificationCenterDateFormatChange,
                 supportedDestinations = supportedDestinations,
                 onOpenFeatureDestination = onOpenFeatureDestination,
                 contentPadding = paddingValues,
@@ -378,6 +381,8 @@ fun DashboardScreen(
                     onRemoveCountdownTargetsChange = onRemoveCountdownTargetsChange,
                     onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                     onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
+                    onNotificationCenterDateFormatChange =
+                        onNotificationCenterDateFormatChange,
                     supportedDestinations = supportedDestinations,
                     onOpenFeatureDestination = onOpenFeatureDestination,
                     contentPadding = paddingValues,
@@ -400,6 +405,7 @@ private fun DashboardContent(
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
+    onNotificationCenterDateFormatChange: (String) -> Unit,
     supportedDestinations: Set<FeatureDestination>,
     onOpenFeatureDestination: (FeatureDestination) -> Unit,
     contentPadding: PaddingValues,
@@ -461,6 +467,8 @@ private fun DashboardContent(
                             onRemoveCountdownTargetsChange =
                                 onRemoveCountdownTargetsChange,
                             onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
+                            onNotificationCenterDateFormatChange =
+                                onNotificationCenterDateFormatChange,
                             onNetworkSpeedIntervalChange =
                                 onNetworkSpeedIntervalChange,
                             supportedDestinations = supportedDestinations,

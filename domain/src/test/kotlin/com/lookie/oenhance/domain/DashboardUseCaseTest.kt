@@ -65,6 +65,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.HIDE_DESKTOP_TEXT,
                 EnhancementFeature.HIDE_DESKTOP_APPS,
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS,
+                EnhancementFeature.NOTIFICATION_CENTER_DATE_FORMAT,
                 EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
                 EnhancementFeature.HIDE_DEVELOPER_MODE,
                 EnhancementFeature.HIDE_BATTERY_CHARGING_ICON,
@@ -737,6 +738,9 @@ private class FakeSettingsRepository : SettingsRepository {
                 EnhancementFeature.HIDE_SELECTED_NOTIFICATIONS ->
                     state.value.copy(hideSelectedNotificationsEnabled = enabled)
 
+                EnhancementFeature.NOTIFICATION_CENTER_DATE_FORMAT ->
+                    state.value.copy(notificationCenterDateFormatEnabled = enabled)
+
                 EnhancementFeature.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
                     state.value.copy(
                         removeScreenRecognitionPrivacyLimitEnabled = enabled,
@@ -903,6 +907,15 @@ private class FakeSettingsRepository : SettingsRepository {
             state.value.copy(
                 fluidCloudAutoHideSeconds =
                     com.lookie.oenhance.contract.normalizeFluidCloudAutoHideSeconds(seconds),
+            )
+    }
+
+    override fun setNotificationCenterDateFormat(pattern: String) {
+        state.value =
+            state.value.copy(
+                notificationCenterDateFormat =
+                    com.lookie.oenhance.contract
+                        .normalizeNotificationCenterDateFormat(pattern),
             )
     }
 

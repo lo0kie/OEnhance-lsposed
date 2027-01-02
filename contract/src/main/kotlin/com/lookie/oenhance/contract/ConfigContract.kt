@@ -37,6 +37,11 @@ const val KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED =
     "hide_notification_developer_options_enabled"
 const val KEY_HIDE_NOTIFICATION_CHARGE_COMPLETE_ENABLED =
     "hide_notification_charge_complete_enabled"
+const val KEY_NOTIFICATION_CENTER_DATE_FORMAT_ENABLED =
+    "notification_center_date_format_enabled"
+const val KEY_NOTIFICATION_CENTER_DATE_FORMAT = "notification_center_date_format"
+const val NOTIFICATION_CENTER_DATE_FORMAT_MAX_LENGTH = 32
+const val DEFAULT_NOTIFICATION_CENTER_DATE_FORMAT = "M月d日 EEE"
 const val KEY_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_ENABLED =
     "remove_screen_recognition_privacy_limit_enabled"
 const val KEY_HIDE_DEVELOPER_MODE_ENABLED = "hide_developer_mode_enabled"
@@ -117,7 +122,7 @@ const val KEY_DISABLE_APP_BRIGHTNESS_APPS = "disable_app_brightness_apps"
 const val KEY_DISABLE_APP_BRIGHTNESS_SELECTION_MODE =
     "disable_app_brightness_selection_mode"
 const val KEY_SCHEMA_VERSION = "schema_version"
-const val CURRENT_SCHEMA_VERSION = 52
+const val CURRENT_SCHEMA_VERSION = 53
 
 val DEFAULT_STATUS_BAR_ICON_ORDER: List<String> =
     listOf(

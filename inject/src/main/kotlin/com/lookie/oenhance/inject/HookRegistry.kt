@@ -275,6 +275,12 @@ internal object HookRegistry {
         registrations +=
             app(
                 packageName = SYSTEM_UI_PACKAGE,
+                feature = "notification_center_date_format",
+                adapter = "system-ui-notification-center-date-format-api33",
+            ) { SystemUiNotificationCenterDateFormatHook() }
+        registrations +=
+            app(
+                packageName = SYSTEM_UI_PACKAGE,
                 feature = "remove_hearing_safety_reminder",
                 adapter = "system-ui-hearing-safety-api33",
             ) { SystemUiHearingSafetyHook() }

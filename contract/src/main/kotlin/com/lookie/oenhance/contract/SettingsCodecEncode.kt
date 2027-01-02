@@ -41,6 +41,8 @@ internal fun encodeSettings(settings: EnhancementSettings): EncodedSettings {
                 normalized.hideNotificationDeveloperOptionsEnabled,
             KEY_HIDE_NOTIFICATION_CHARGE_COMPLETE_ENABLED to
                 normalized.hideNotificationChargeCompleteEnabled,
+            KEY_NOTIFICATION_CENTER_DATE_FORMAT_ENABLED to
+                normalized.notificationCenterDateFormatEnabled,
             KEY_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_ENABLED to
                 normalized.removeScreenRecognitionPrivacyLimitEnabled,
             KEY_HIDE_DEVELOPER_MODE_ENABLED to
@@ -140,6 +142,8 @@ internal fun encodeSettings(settings: EnhancementSettings): EncodedSettings {
                 KEY_THEME_MODE to normalized.themeMode.name,
                 KEY_ACCENT_COLOR to normalized.accentColor.name,
                 KEY_APP_LANGUAGE to normalized.language.name,
+                KEY_NOTIFICATION_CENTER_DATE_FORMAT to
+                    normalized.notificationCenterDateFormat,
                 KEY_XIAOBU_FONT_WEIGHT_MODE to
                     normalized.xiaobuFontWeightMode.name,
                 KEY_STATUS_BAR_ICON_ORDER to
@@ -242,6 +246,8 @@ internal fun encodeSettingsForHooks(settings: EnhancementSettings): EncodedSetti
                     encoded.strings[KEY_HIDE_DESKTOP_APPS],
                 KEY_XIAOBU_FONT_WEIGHT_MODE to
                     encoded.strings[KEY_XIAOBU_FONT_WEIGHT_MODE],
+                KEY_NOTIFICATION_CENTER_DATE_FORMAT to
+                    encoded.strings[KEY_NOTIFICATION_CENTER_DATE_FORMAT],
             ),
     )
 }

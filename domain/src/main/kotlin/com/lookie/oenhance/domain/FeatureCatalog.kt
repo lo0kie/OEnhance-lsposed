@@ -65,6 +65,12 @@ class FeatureCatalog {
                 availability = FeatureAvailability.READY,
                 requiredScopes = setOf(LsposedScope.SYSTEM_UI),
             ),
+            FeatureDefinition(
+                feature = EnhancementFeature.NOTIFICATION_CENTER_DATE_FORMAT,
+                category = FeatureCategory.STATUS_BAR_AND_NOTIFICATIONS,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SYSTEM_UI),
+            ),
 
             // 桌面与显示
             FeatureDefinition(

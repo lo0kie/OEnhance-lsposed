@@ -40,6 +40,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.FileImport
 import io.github.lyxnx.compose.ui.tablericons.outline.FileSearch
 import io.github.lyxnx.compose.ui.tablericons.outline.Folder
 import io.github.lyxnx.compose.ui.tablericons.outline.CellSignalOff
+import io.github.lyxnx.compose.ui.tablericons.outline.CalendarEvent
 import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
 import io.github.lyxnx.compose.ui.tablericons.outline.HistoryOff
@@ -133,6 +134,7 @@ enum class AppGlyph {
     HIDE_DESKTOP_TEXT,
     HIDE_DESKTOP_APPS,
     HIDE_SELECTED_NOTIFICATIONS,
+    NOTIFICATION_CENTER_DATE_FORMAT,
     REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
     HIDE_DEVELOPER_MODE,
     HIDE_BATTERY_CHARGING_ICON,
@@ -234,6 +236,8 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.HIDE_DESKTOP_TEXT -> TablerIcons.Outline.TextColor
         AppGlyph.HIDE_DESKTOP_APPS -> TablerIcons.Outline.AppsOff
         AppGlyph.HIDE_SELECTED_NOTIFICATIONS -> TablerIcons.Outline.BellOff
+        AppGlyph.NOTIFICATION_CENTER_DATE_FORMAT ->
+            TablerIcons.Outline.CalendarEvent
         AppGlyph.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT ->
             TablerIcons.Outline.ScanEye
         AppGlyph.HIDE_DEVELOPER_MODE -> TablerIcons.Outline.BugOff

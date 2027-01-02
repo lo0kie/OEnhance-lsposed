@@ -67,6 +67,7 @@ fun AppNavigation(
     onRemoveCountdownTargetsChange: (Set<RemoveCountdownTarget>) -> Unit,
     onNetworkSpeedIntervalChange: (Int) -> Unit,
     onFluidCloudAutoHideSecondsChange: (Int) -> Unit,
+    onNotificationCenterDateFormatChange: (String) -> Unit,
     onStatusBarIconOrderChange: (List<String>, Set<String>) -> Unit,
     onStatusBarIconOnlyVisibleChange: (Boolean) -> Unit,
     onStatusBarIconHiddenChange: (String, Boolean) -> Unit,
@@ -130,6 +131,8 @@ fun AppNavigation(
                 onRemoveCountdownTargetsChange = onRemoveCountdownTargetsChange,
                 onNetworkSpeedIntervalChange = onNetworkSpeedIntervalChange,
                 onFluidCloudAutoHideSecondsChange = onFluidCloudAutoHideSecondsChange,
+                onNotificationCenterDateFormatChange =
+                    onNotificationCenterDateFormatChange,
                 onStatusBarIconOrderChange = onStatusBarIconOrderChange,
                 onStatusBarIconOnlyVisibleChange =
                     onStatusBarIconOnlyVisibleChange,
@@ -198,6 +201,8 @@ fun AppNavigation(
                             current.onRemoveCountdownTargetsChange,
                         onFluidCloudAutoHideSecondsChange =
                             current.onFluidCloudAutoHideSecondsChange,
+                        onNotificationCenterDateFormatChange =
+                            current.onNotificationCenterDateFormatChange,
                         onNetworkSpeedIntervalChange =
                             current.onNetworkSpeedIntervalChange,
                         onAppSelectionsChange = current.onAppSelectionsChange,
