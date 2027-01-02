@@ -311,6 +311,7 @@ internal class ScopeRestartAppLoader(context: Context) {
                     loadApplication(packageName)
                 }
             val restartable = ScopeRestartContract.isRestartable(packageName)
+            val unsafe = packageName in ScopeRestartContract.UNSAFE_RESTART_PACKAGES
             val selectedInManager = packageName in selectedScopePackages
             val scopeLabel =
                 LsposedScope.entries
@@ -323,36 +324,51 @@ internal class ScopeRestartAppLoader(context: Context) {
                         I18n.get(Strings.UI_RESTART_SCOPE_SYSTEM_FRAMEWORK)
                     else -> app.label ?: packageName
                 }
-            val summary =
-                when {
-                    packageName in ScopeRestartContract.PROTECTED_PACKAGES ->
-                        I18n.format(
-                            Strings.UI_RESTART_SCOPE_PROTECTED,
-                            "package" to packageName,
-                        )
-                    !restartable ->
-                        I18n.format(
-                            Strings.UI_RESTART_SCOPE_UNSUPPORTED,
-                            "package" to packageName,
-                        )
-                    else -> packageName
-                }
+            val summary = itemSummary(packageName, restartable, unsafe)
+            val tag = itemTag(restartable, unsafe, selectedInManager)
             ScopeRestartAppItem(
                 packageName = packageName,
                 title = title,
                 summary = summary,
                 icon = app.icon,
                 enabled = restartable && selectedInManager,
-                tag =
-                    if (restartable && !selectedInManager) {
-                        I18n.get(Strings.UI_RESTART_SCOPE_UNCHECKED_TAG)
-                    } else {
-                        null
-                    },
+                tag = tag,
             )
         }
             .sortedWith(restartScopeNameComparator())
     }
+
+    private fun itemSummary(
+        packageName: String,
+        restartable: Boolean,
+        unsafe: Boolean,
+    ): String =
+        when {
+            unsafe -> I18n.get(Strings.UI_RESTART_SCOPE_SHARED_NETWORK_STACK)
+            packageName in ScopeRestartContract.PROTECTED_PACKAGES ->
+                I18n.format(
+                    Strings.UI_RESTART_SCOPE_PROTECTED,
+                    "package" to packageName,
+                )
+            !restartable ->
+                I18n.format(
+                    Strings.UI_RESTART_SCOPE_UNSUPPORTED,
+                    "package" to packageName,
+                )
+            else -> packageName
+        }
+
+    private fun itemTag(
+        restartable: Boolean,
+        unsafe: Boolean,
+        selectedInManager: Boolean,
+    ): String? =
+        when {
+            unsafe -> I18n.get(Strings.UI_RESTART_SCOPE_NOT_RESTARTABLE_TAG)
+            restartable && !selectedInManager ->
+                I18n.get(Strings.UI_RESTART_SCOPE_UNCHECKED_TAG)
+            else -> null
+        }
 
     private fun restartScopeNameComparator(): Comparator<ScopeRestartAppItem> =
         AppPickerNameOrder.comparator(

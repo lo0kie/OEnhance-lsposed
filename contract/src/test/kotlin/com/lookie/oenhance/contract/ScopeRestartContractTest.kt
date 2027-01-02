@@ -24,7 +24,6 @@ class ScopeRestartContractTest {
                 "com.coloros.phonemanager",
                 "com.coloros.filemanager",
                 "com.coloros.colordirectservice",
-                "com.android.networkstack.tethering",
                 "system",
             ),
             ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES,
@@ -68,7 +67,18 @@ class ScopeRestartContractTest {
         )
         assertEquals(
             ScopeRestartContract.APP_SCOPE_PACKAGES + SYSTEM_FRAMEWORK_SCOPE,
+            ScopeRestartContract.RESTART_DIALOG_PACKAGES,
+        )
+        assertEquals(
+            ScopeRestartContract.RESTART_DIALOG_PACKAGES.filterNot { packageName ->
+                packageName in ScopeRestartContract.UNSAFE_RESTART_PACKAGES
+            },
             ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES,
+        )
+        assertTrue(
+            ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES
+                .intersect(ScopeRestartContract.UNSAFE_RESTART_PACKAGES)
+                .isEmpty(),
         )
         assertTrue(
             ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES.all(
@@ -90,17 +100,22 @@ class ScopeRestartContractTest {
     }
 
     @Test
-    fun `tethering restart also tracks the shared networkstack process`() {
-        assertEquals(
-            listOf(
-                TETHERING_PACKAGE,
-                "com.android.networkstack.process",
-            ),
-            ScopeRestartContract.processNamesFor(TETHERING_PACKAGE),
+    fun `tethering is shown but never restartable because it shares the network stack process`() {
+        assertTrue(TETHERING_PACKAGE in ScopeRestartContract.APP_SCOPE_PACKAGES)
+        assertTrue(TETHERING_PACKAGE in ScopeRestartContract.RESTART_DIALOG_PACKAGES)
+        assertTrue(TETHERING_PACKAGE in ScopeRestartContract.UNSAFE_RESTART_PACKAGES)
+        assertFalse(ScopeRestartContract.isRestartable(TETHERING_PACKAGE))
+        assertFalse(TETHERING_PACKAGE in ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES)
+        assertTrue(
+            ScopeRestartContract.normalizeRestartPackages(
+                listOf(TETHERING_PACKAGE, SYSTEM_UI_PACKAGE),
+            ) == listOf(SYSTEM_UI_PACKAGE),
         )
-        assertEquals(
-            listOf(SYSTEM_UI_PACKAGE),
-            ScopeRestartContract.processNamesFor(SYSTEM_UI_PACKAGE),
+        assertTrue(
+            ScopeRestartContract.normalizeScopedRestartPackages(
+                requestedPackageNames = listOf(TETHERING_PACKAGE),
+                selectedScopePackages = setOf(TETHERING_PACKAGE),
+            ).isEmpty(),
         )
     }
 

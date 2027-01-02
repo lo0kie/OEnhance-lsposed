@@ -255,13 +255,13 @@ Hook 行为：
 - 系统入口：优先挂 `ActivityManagerService.broadcastIntentWithFeature(...)` 的全部重载；旧版本不存在时才退回 `broadcastIntent(...)`，避免同一条广播被两个入口重复处理
 - 来源校验：在 AMS 回调线程同步读取 `Binder.getCallingUid()`，通过 `package` 服务当前用户下的 `getPackageUid("io.github.lo0kie.oenhance", 0, userId)` 校验调用方就是模块 App；广播还必须带有模块包名。模块 UID 按用户缓存 30 秒，解析失败缓存 5 秒，来源不符日志最多每 30 秒记录一次，避免伪造广播放大包服务与日志开销
 - 选择协议：Intent extra `io.github.lo0kie.oenhance.extra.RESTART_SCOPE_PACKAGES` 携带用户勾选且发送前仍在 LSPosed 作用域内的包名列表；App 过滤并去重，空选择不发送广播
-- 可重启作用域白名单：`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`、`com.coloros.gallery3d`、`com.coloros.phonemanager`、`com.coloros.filemanager`、`com.android.networkstack.tethering`、`system`
+- 可重启作用域白名单：`com.android.systemui`、`com.android.launcher`、`com.android.settings`、`com.android.packageinstaller`、`com.oplus.subsys`、`com.oplus.nas`、`com.oplus.screenshot`、`com.oplus.appplatform`、`com.oplus.screenrecorder`、`com.oplus.keyboard`、`com.coloros.gallery3d`、`com.coloros.phonemanager`、`com.coloros.filemanager`、`com.coloros.colordirectservice`、`system`
 - 保护边界：`android`、模块自身、`org.lsposed.manager`、`org.lsposed.lspd`、`lspd`、`system_server`、`zygote`、`zygote64` 以及其他未受支持的包不进入可重启候选；注入侧在投递任务前和执行任务前两次按白名单过滤，只处理选中且受支持的包
+- 网络共享限制：`com.android.networkstack.tethering` 与系统网络栈共用 UID 和 `com.android.networkstack.process` 进程，停止该包会杀死网络栈，触发 `ConnectivityModuleConnector` 判定「Lost network stack」导致 `system_server` 崩溃并重启设备；因此该作用域在弹窗中仅展示为「不可重启」，不进入可重启白名单，模块 App 与注入侧都拒绝该包，也不追踪或补杀任何 `com.android.networkstack.process` 进程
 - 系统框架：勾选「系统框架」（`system`）时立即弹窗提醒将要重启系统；确认后以系统框架身份结束 `system_server` 进程，由系统重启框架
 - 执行方式：命中后投递到独立工作线程，`Binder.clearCallingIdentity()` 取得 UID 1000 的系统框架身份；逐包调用 Android 17 的 `ActivityManagerService.forceStopPackage(String, int)`，并在 `finally` 中还原调用身份
 - 用户范围：只处理发起广播的模块 App 所处 Android 用户；目标包、模块 UID 与后续进程补杀都使用同一 `userId`
 - 常驻进程补杀：调用 `forceStopPackage` 前先记录目标旧进程的 PID 与 `/proc/<pid>/stat` 的 starttime；停止后只补杀这些旧身份，且每次杀前重新核对进程名为包名或以 `"包名:"` 开头、`/proc/<pid>/status` 的 UID 等于当前用户下该目标包的 UID、starttime 未变化。跳过 `Process.myPid()`，最多三轮尝试，不追杀伤后新拉起的 PID，也避免 PID 复用误伤
-- 共享进程别名：`com.android.networkstack.tethering` 的代码运行在 `com.android.networkstack.process` 进程中，重启时除包名本身外还会匹配该别名进程；仍以目标包 UID 与 starttime 校验旧身份，不扩大到其他进程
 - 生效条件：依赖 `system` 作用域内新 Hook 已由系统框架进程装载；未装载时广播发送本身仍可能成功，但注入侧不会执行任何动作
 - 边界说明：除用户明确勾选「系统框架」的确认路径外，整条链路只停止并重置用户勾选且通过白名单校验的应用作用域进程，不调用设备重启、软重启、电源或 LSPD 控制；常驻或按需服务由系统按正常策略重新拉起，前端只提示「已发送重启指令」，实际处理结果记录在模块日志中
 

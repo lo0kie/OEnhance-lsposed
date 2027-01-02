@@ -278,12 +278,14 @@
     <string name="ui_restart_scope_apps_sent">已发送重启指令</string>
     <string name="ui_restart_scope_empty">未读取到当前作用域应用</string>
     <string name="ui_restart_scope_loading">正在读取应用信息…</string>
+    <string name="ui_restart_scope_not_restartable_tag">不可重启</string>
     <string name="ui_restart_scope_protected">{package} · 受保护，不会重启</string>
     <string name="ui_restart_scope_scope_unavailable">无法读取 LSPosed 当前作用域</string>
     <string name="ui_restart_scope_select_action">重启</string>
     <string name="ui_restart_scope_select_all">全选</string>
     <string name="ui_restart_scope_select_count">已选择 {count} 项</string>
     <string name="ui_restart_scope_select_title">选择要重启的作用域应用</string>
+    <string name="ui_restart_scope_shared_network_stack">与系统网络栈共用进程，重启会导致系统重启</string>
     <string name="ui_restart_scope_system_framework">系统框架</string>
     <string name="ui_restart_scope_system_restart_summary">已选中系统框架, 将重启系统</string>
     <string name="ui_restart_scope_system_restart_title">将重启系统</string>

@@ -21,15 +21,21 @@ object ScopeRestartContract {
             .filter { scope -> scope != LsposedScope.SYSTEM_FRAMEWORK }
             .map { scope -> scope.identifier }
 
-    val RESTARTABLE_SCOPE_PACKAGES: List<String> =
+    // 与系统网络栈共用 UID 与进程，停止该包会杀死网络栈并触发 system_server 崩溃重启。
+    val UNSAFE_RESTART_PACKAGES: Set<String> =
+        setOf(TETHERING_PACKAGE)
+
+    val RESTART_DIALOG_PACKAGES: List<String> =
         APP_SCOPE_PACKAGES.filterNot { packageName -> packageName in PROTECTED_PACKAGES } +
             SYSTEM_FRAMEWORK_SCOPE
 
+    val RESTARTABLE_SCOPE_PACKAGES: List<String> =
+        RESTART_DIALOG_PACKAGES.filterNot { packageName ->
+            packageName in UNSAFE_RESTART_PACKAGES
+        }
+
     fun isRestartable(packageName: String): Boolean =
         packageName in RESTARTABLE_SCOPE_PACKAGES
-
-    fun processNamesFor(packageName: String): List<String> =
-        listOf(packageName) + PROCESS_ALIASES[packageName].orEmpty()
 
     fun normalizeRestartPackages(packageNames: Collection<String>): List<String> =
         packageNames
@@ -49,10 +55,4 @@ object ScopeRestartContract {
             }
             .distinct()
             .toList()
-
-    private val PROCESS_ALIASES: Map<String, List<String>> =
-        mapOf(
-            // Tethering APK 没有独立进程，实际与 NetworkStack 共用该进程。
-            TETHERING_PACKAGE to listOf("com.android.networkstack.process"),
-        )
 }

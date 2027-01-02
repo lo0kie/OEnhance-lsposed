@@ -198,14 +198,15 @@ internal fun AppRootShell(
         }
     val restartScopeCandidatePackages =
         remember {
-            ScopeRestartContract.RESTARTABLE_SCOPE_PACKAGES
+            ScopeRestartContract.RESTART_DIALOG_PACKAGES
         }
     val restartScopeSelectablePackages =
         remember(restartScopeCandidatePackages, restartScopeSnapshot) {
             val snapshot = restartScopeSnapshot
             if (snapshot?.available == true) {
                 restartScopeCandidatePackages.filter { packageName ->
-                    packageName in snapshot.selectedPackages
+                    ScopeRestartContract.isRestartable(packageName) &&
+                        packageName in snapshot.selectedPackages
                 }
             } else {
                 emptyList()
