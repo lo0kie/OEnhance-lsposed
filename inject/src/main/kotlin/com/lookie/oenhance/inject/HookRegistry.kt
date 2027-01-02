@@ -132,6 +132,11 @@ internal object HookRegistry {
             ) { SystemServerAppCloneLimitHook() }
         registrations +=
             system(
+                feature = "allow_all_apps_clone",
+                adapter = "app-clone-all-api37",
+            ) { SystemServerAllowAllAppsCloneHook() }
+        registrations +=
+            system(
                 feature = "allow_all_apps_floating_window",
                 adapter = "flexible-window-api33",
             ) { SystemServerFlexibleWindowSupportHook() }

@@ -81,6 +81,8 @@ internal fun encodeSettings(settings: EnhancementSettings): EncodedSettings {
                 normalized.disableThreeFingerAiMemoryEnabled,
             KEY_REMOVE_APP_CLONE_LIMIT_ENABLED to
                 normalized.removeAppCloneLimitEnabled,
+            KEY_ALLOW_ALL_APPS_CLONE_ENABLED to
+                normalized.allowAllAppsCloneEnabled,
             KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED to
                 normalized.allowAllAppsFloatingWindowEnabled,
             KEY_ALLOW_ALL_APPS_SPLIT_SCREEN_ENABLED to

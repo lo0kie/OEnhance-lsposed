@@ -61,6 +61,8 @@
     <string name="feature_recent_app_icon_details_title">长按最近任务应用图标查看详情</string>
     <string name="feature_remove_app_clone_limit_summary">最多可创建 10 个分身</string>
     <string name="feature_remove_app_clone_limit_title">解除应用分身上限</string>
+    <string name="feature_allow_all_apps_clone_summary">解除系统应用与黑名单限制</string>
+    <string name="feature_allow_all_apps_clone_title">允许所有应用分身</string>
     <string name="feature_remove_countdown_title">移除倒计时</string>
     <string name="feature_remove_hearing_safety_reminder_title">移除听力安全提醒弹窗</string>
     <string name="feature_remove_installer_downgrade_restriction_title">移除降级安装限制</string>

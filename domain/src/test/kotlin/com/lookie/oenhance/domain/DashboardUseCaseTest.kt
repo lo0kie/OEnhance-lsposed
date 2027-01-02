@@ -80,6 +80,7 @@ class DashboardUseCaseTest {
                 EnhancementFeature.VPN_TETHERING,
                 EnhancementFeature.DISABLE_THREE_FINGER_AI_MEMORY,
                 EnhancementFeature.REMOVE_APP_CLONE_LIMIT,
+                EnhancementFeature.ALLOW_ALL_APPS_CLONE,
                 EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW,
                 EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN,
                 EnhancementFeature.REMOVE_RECENT_SPLIT_SCREEN,
@@ -766,6 +767,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
                 EnhancementFeature.REMOVE_APP_CLONE_LIMIT ->
                     state.value.copy(removeAppCloneLimitEnabled = enabled)
+
+                EnhancementFeature.ALLOW_ALL_APPS_CLONE ->
+                    state.value.copy(allowAllAppsCloneEnabled = enabled)
 
                 EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW ->
                     state.value.copy(allowAllAppsFloatingWindowEnabled = enabled)

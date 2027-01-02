@@ -16,6 +16,7 @@ import io.github.lyxnx.compose.ui.tablericons.filled.Settings as FilledSettings
 import io.github.lyxnx.compose.ui.tablericons.filled.Square as FilledSquare
 import io.github.lyxnx.compose.ui.tablericons.outline.AlertTriangleOff
 import io.github.lyxnx.compose.ui.tablericons.outline.AppWindow
+import io.github.lyxnx.compose.ui.tablericons.outline.Apps
 import io.github.lyxnx.compose.ui.tablericons.outline.AppsOff
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowDown
 import io.github.lyxnx.compose.ui.tablericons.outline.ArrowLeft
@@ -110,6 +111,7 @@ enum class AppGlyph {
     FILE_PICKER_DEFAULT_FILES,
     THREE_FINGER_MEMORY,
     APP_CLONE_LIMIT,
+    ALL_APPS_CLONE,
     FLUID_CLOUD_AUTO_HIDE,
     FLOATING_WINDOW,
     ALL_APPS_SPLIT_SCREEN,
@@ -213,6 +215,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.FILE_PICKER_DEFAULT_FILES -> TablerIcons.Outline.Folder
         AppGlyph.THREE_FINGER_MEMORY -> TablerIcons.Outline.HandThreeFingers
         AppGlyph.APP_CLONE_LIMIT -> TablerIcons.Outline.CopyPlus
+        AppGlyph.ALL_APPS_CLONE -> TablerIcons.Outline.Apps
         AppGlyph.FLUID_CLOUD_AUTO_HIDE -> TablerIcons.Outline.CloudOff
         AppGlyph.FLOATING_WINDOW -> TablerIcons.Outline.PictureInPicture
         AppGlyph.ALL_APPS_SPLIT_SCREEN -> TablerIcons.Outline.LayoutBoardSplit

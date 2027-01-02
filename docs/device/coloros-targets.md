@@ -354,6 +354,16 @@ Hook 行为：
 - Hook 行为：功能启用且原值在 1..9 时让两处 `getMaxCloneUserNum()` 都返回 10；应用分身 userId 的合法范围只有 990..999（10 个），10 是可达的最大值。原值 <= 0 或已 >= 10 时返回原值，避免破坏无限制语义
 - 恢复：功能关闭时每次调用都回到 `param.callOriginal()` 的原值，无需保存状态
 
+## 允许所有应用分身
+
+- 宿主进程：`system_server`（LSPosed 作用域 `system`）
+- 列表入口：`com.android.server.pm.OplusMultiAppDataManager#getMultiAppInfos(int)` 与 `OplusUserManagerServiceEnhance#getMultiAppInfos(int)` 双入口；仅处理 `type = 2`（「其他应用」），推荐列表 `type = 1` 保持原生
+- 列表补充：先复制原生「其他应用」列表，再通过系统 `PackageManager` 查询 `ACTION_MAIN` + `CATEGORY_LAUNCHER` 获取有桌面入口的应用，跳过原生「其他应用」与推荐列表中已有的包以及 `OplusMultiAppConfigManager#isRelated(String)` 命中的相关包
+- 条目构造：优先调用 `OplusMultiAppDataManager#createMultiAppInfo(String)`，复用系统标题、准入模式、已创建状态与分身上限判断；失败时构造 `com.oplus.multiapp.MultiAppInfo` 兜底并填入包名、标题与可用状态；合并后按 `MultiAppInfo$MultiAppInfoComparator` 排序（反射失败时按标题排序）
+- 准入放行：`OplusMultiAppConfigManager#isAllowed(String)` 在功能启用且包名非空、非 related 时返回 `true`，其余情况调用原方法；同时放行启动重建用的私有 3 参 `isAllowed(String, InstalledPackageSource, ArrayMap)`，避免系统重启重建 `mCreatedMap` 时把系统应用分身条目过滤掉
+- 创建回调兜底：`OplusMultiAppManagerService#installExistingPackageAsUser(int, String)` 在功能启用、`mHasMultiAppFeature` 为真、`isCloneUserId(userId)` 为真且包名非 `related` 时，按原 true 分支执行 `mConfigManager.addCreated`、`mDependencies.updateMultiInfoToList`、`syncOpsForMultiApp`、`startMultiAppUser` 与 `reportInstallStartResult`，避免 `isAllowed` 被 AOT 内联导致创建流程走失败分支；任一步缺失或异常时回退原方法
+- 恢复：功能关闭后 Hook 移除，查询回到原生列表与原生 `isAllowed` 结果；已创建的分身记录仍保留在系统的创建配置中
+
 ## 移除倒计时（相册 - 最近删除 - 彻底删除）
 
 - 宿主进程：相册（`com.coloros.gallery3d`，`17.31.17`）

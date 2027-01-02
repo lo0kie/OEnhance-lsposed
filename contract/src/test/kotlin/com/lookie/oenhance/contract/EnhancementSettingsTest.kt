@@ -58,6 +58,8 @@ class EnhancementSettingsTest {
                     EnhancementSettings(disableThreeFingerAiMemoryEnabled = true),
                 EnhancementFeature.REMOVE_APP_CLONE_LIMIT to
                     EnhancementSettings(removeAppCloneLimitEnabled = true),
+                EnhancementFeature.ALLOW_ALL_APPS_CLONE to
+                    EnhancementSettings(allowAllAppsCloneEnabled = true),
                 EnhancementFeature.ALLOW_ALL_APPS_FLOATING_WINDOW to
                     EnhancementSettings(allowAllAppsFloatingWindowEnabled = true),
                 EnhancementFeature.ALLOW_ALL_APPS_SPLIT_SCREEN to

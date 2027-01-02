@@ -215,6 +215,12 @@ class FeatureCatalog {
                 requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
             ),
             FeatureDefinition(
+                feature = EnhancementFeature.ALLOW_ALL_APPS_CLONE,
+                category = FeatureCategory.SYSTEM_BEHAVIOR,
+                availability = FeatureAvailability.READY,
+                requiredScopes = setOf(LsposedScope.SYSTEM_FRAMEWORK),
+            ),
+            FeatureDefinition(
                 feature = EnhancementFeature.XIAOBU_MATERIAL,
                 category = FeatureCategory.SYSTEM_BEHAVIOR,
                 availability = FeatureAvailability.READY,

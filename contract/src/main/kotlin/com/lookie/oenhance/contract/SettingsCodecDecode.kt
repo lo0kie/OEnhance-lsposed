@@ -252,6 +252,9 @@ internal fun decodeSettings(source: SettingsValueSource): EnhancementSettings {
         removeAppCloneLimitEnabled =
             storedVersion >= 39 &&
                 source.getBoolean(KEY_REMOVE_APP_CLONE_LIMIT_ENABLED, false),
+        allowAllAppsCloneEnabled =
+            storedVersion >= 54 &&
+                source.getBoolean(KEY_ALLOW_ALL_APPS_CLONE_ENABLED, false),
         allowAllAppsFloatingWindowEnabled =
             source.getBoolean(
                 KEY_ALLOW_ALL_APPS_FLOATING_WINDOW_ENABLED,

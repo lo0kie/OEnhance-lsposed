@@ -202,6 +202,26 @@ internal object ColorOsTargets {
         "com.android.server.am.OplusMultiAppConfigManager"
     const val MULTI_APP_MANAGER_SERVICE =
         "com.android.server.am.OplusMultiAppManagerService"
+    const val MULTI_APP_DATA_MANAGER =
+        "com.android.server.pm.OplusMultiAppDataManager"
+    const val MULTI_APP_USER_SERVICE_ENHANCE =
+        "com.android.server.pm.OplusUserManagerServiceEnhance"
+    const val MULTI_APP_INFO_CLASS = "com.oplus.multiapp.MultiAppInfo"
+    const val MULTI_APP_INFO_COMPARATOR_CLASS =
+        "com.oplus.multiapp.MultiAppInfo\$MultiAppInfoComparator"
+    const val MULTI_APP_GET_INFOS = "getMultiAppInfos"
+    const val MULTI_APP_IS_ALLOWED = "isAllowed"
+    const val MULTI_APP_IS_RELATED = "isRelated"
+    const val MULTI_APP_INSTALL_EXISTING_AS_USER = "installExistingPackageAsUser"
+    const val MULTI_APP_ADD_CREATED = "addCreated"
+    const val MULTI_APP_UPDATE_MULTI_INFO_TO_LIST = "updateMultiInfoToList"
+    const val MULTI_APP_SYNC_OPS = "syncOpsForMultiApp"
+    const val MULTI_APP_START_USER = "startMultiAppUser"
+    const val MULTI_APP_REPORT_INSTALL_START_RESULT = "reportInstallStartResult"
+    const val MULTI_APP_IS_CLONE_USER_ID = "isCloneUserId"
+    const val MULTI_APP_HAS_FEATURE_FIELD = "mHasMultiAppFeature"
+    const val MULTI_APP_CONFIG_MANAGER_FIELD = "mConfigManager"
+    const val MULTI_APP_DEPENDENCIES_FIELD = "mDependencies"
     const val MULTI_APP_GET_MAX_CLONE_USER_NUM = "getMaxCloneUserNum"
     const val MULTI_APP_IS_VALID_USER = "isValidMultiAppUserId"
     const val MULTI_APP_CLONE_USER_MIN = 990

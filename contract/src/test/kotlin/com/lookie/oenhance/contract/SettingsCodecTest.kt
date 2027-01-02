@@ -196,6 +196,39 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `schema 53 keeps allow all apps clone disabled until schema 54`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 53),
+                booleans =
+                    mapOf(
+                        KEY_ALLOW_ALL_APPS_CLONE_ENABLED to true,
+                    ),
+            )
+
+        assertFalse(SettingsCodec.decode(values).allowAllAppsCloneEnabled)
+    }
+
+    @Test
+    fun `allow all apps clone round trips on schema 54`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 54),
+                booleans =
+                    mapOf(
+                        KEY_ALLOW_ALL_APPS_CLONE_ENABLED to true,
+                    ),
+            )
+        val decoded = SettingsCodec.decode(values)
+        assertTrue(decoded.allowAllAppsCloneEnabled)
+
+        val encoded = SettingsCodec.encode(EnhancementSettings(allowAllAppsCloneEnabled = true))
+        assertEquals(true, encoded.booleans[KEY_ALLOW_ALL_APPS_CLONE_ENABLED])
+        val hookEncoded = SettingsCodec.encodeForHooks(decoded)
+        assertEquals(true, hookEncoded.booleans[KEY_ALLOW_ALL_APPS_CLONE_ENABLED])
+    }
+
+    @Test
     fun `schema 46 keeps hide developer mode disabled until schema 47`() {
         val values =
             TestSettingsSource(
@@ -401,6 +434,7 @@ class SettingsCodecTest {
                 removeCountdownGalleryRecycleDeleteEnabled = true,
                 removeCountdownPhoneManagerAllowlistEnabled = true,
                 removeAppCloneLimitEnabled = true,
+                allowAllAppsCloneEnabled = true,
                 statusBarIconOrder = listOf("wifi", "mobile", "battery"),
                 statusBarIconHiddenSlots = setOf("battery"),
                 statusBarIconOnlyVisibleEnabled = true,
