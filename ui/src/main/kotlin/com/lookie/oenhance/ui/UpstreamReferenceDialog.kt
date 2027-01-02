@@ -35,3 +35,36 @@ internal fun UpstreamReferenceDialog(
         )
     }
 }
+
+@Suppress("FunctionNaming")
+@Composable
+internal fun UpstreamReferencesDialog(
+    show: Boolean,
+    repositories: List<String>,
+    onDismissRequest: () -> Unit,
+) {
+    OverlayDialog(
+        show = show,
+        title = I18n.get(Strings.UPSTREAM_REFERENCE_TITLE),
+        summary =
+            I18n.format(
+                Strings.UPSTREAM_REFERENCE_MULTIPLE_SUMMARY,
+                "repositories" to
+                    repositories.joinToString(separator = "\n") { repository ->
+                        "· $repository"
+                    },
+            ),
+        onDismissRequest = onDismissRequest,
+    ) {
+        DialogButtonBar(
+            negative = null,
+            positive =
+                DialogButtonBarAction(
+                    text = I18n.get(Strings.UPSTREAM_REFERENCE_ACTION),
+                    recommended = true,
+                    onClick = onDismissRequest,
+                ),
+            neutral = null,
+        )
+    }
+}

@@ -134,10 +134,7 @@ internal fun EnhancementFeature.presentation(): FeaturePresentation =
                     I18n.get(
                         Strings.FEATURE_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_TITLE,
                     ),
-                summary =
-                    I18n.get(
-                        Strings.FEATURE_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_SUMMARY,
-                    ),
+                summary = null,
                 glyph = AppGlyph.REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT,
             )
 
@@ -193,7 +190,7 @@ internal fun EnhancementFeature.presentation(): FeaturePresentation =
         EnhancementFeature.VPN_TETHERING ->
             FeaturePresentation(
                 title = I18n.get(Strings.FEATURE_VPN_TETHERING_TITLE),
-                summary = I18n.get(Strings.FEATURE_VPN_TETHERING_SUMMARY),
+                summary = null,
                 glyph = AppGlyph.VPN_TETHERING,
             )
 

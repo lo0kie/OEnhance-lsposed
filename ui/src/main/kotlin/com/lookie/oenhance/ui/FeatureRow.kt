@@ -627,9 +627,14 @@ internal fun FeatureRow(
                     showUpstreamReferenceDialog = false
                 }
             }
-            UpstreamReferenceDialog(
+            UpstreamReferencesDialog(
                 show = showUpstreamReferenceDialog,
-                repository = "dongdevcom/HideDevMode",
+                repositories =
+                    listOf(
+                        "dongdevcom/HideDevMode",
+                        "enchantedglycerin/AdbHide",
+                        "xfqwdsj/IAmNotADeveloper",
+                    ),
                 onDismissRequest = {
                     showUpstreamReferenceDialog = false
                 },

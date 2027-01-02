@@ -25,7 +25,7 @@ OEnhance 是一个面向 ColorOS 的模块化系统增强工具。项目通过 L
 - 通知中心日期格式：自定义通知中心顶部日期文字的格式（默认 `M月d日 EEE`，如「1月1日 周五」），提供开关与带实时预览的格式输入弹窗（需 `com.android.systemui` 作用域）
 - 隐藏数据活动指示器：用一个总开关与「Wi‑Fi / 蓝牙 / 移动数据」多选弹窗，隐藏状态栏对应图标上的上下行数据活动箭头与蓝牙活动箭头/文件传输活动动画（需 `com.android.systemui` 作用域）
 - 解除小布识屏隐私限制：允许小布识屏在带隐私保护的页面上继续提取内容（需 `com.coloros.colordirectservice` 作用域）
-- 隐藏开发者模式：对普通应用隐藏开发者选项、USB 调试与无线调试的开启状态，系统与 shell 仍读取真实值（需 `system` 作用域）
+- 隐藏开发者模式：在系统框架内拦截普通应用对 `SettingsProvider` 的读取，对普通应用隐藏开发者选项、USB 调试与无线调试的开启状态；系统、shell 与 root 仍读取真实值，不改动设置数据库，也不进入目标应用进程（仅需 `system` 作用域，开关立即生效/失效，无需重新进入已打开的应用）
 - 文件选择器默认打开「文件」：应用调起 ColorOS 文件选择器时直接进入「文件」页，不再默认停留在「最近」（需 `com.coloros.filemanager` 作用域）
 - 屏蔽 ColorOS 在 VPN 连接下弹出的「无法连接网络」警告弹窗，不会断开或修改 VPN 连接
 - 禁止三指上滑唤起小布记忆与内容采集，不影响三指截屏等其他三指手势
@@ -120,5 +120,6 @@ Tabler 的许可需要区分图标设计与本项目实际使用的 Compose 制�
 | [XiaobuIME-Material](https://github.com/TendernessGreed/XiaobuIME-Material) | GPL-3.0-only | 小布输入法材质宿主接口、圆角与样式覆盖行为 |
 | [HideDevMode](https://github.com/dongdevcom/HideDevMode) | MIT | 开发者选项与 ADB 状态的 SettingsProvider 读取拦截语义 |
 | [AdbHide](https://github.com/enchantedglycerin/AdbHide) | MIT | 普通应用与系统 UID 的区分方式及设置键范围 |
+| [IAmNotADeveloper](https://github.com/xfqwdsj/IAmNotADeveloper) | MIT | `SettingsProvider#call` Hook 点、剥离 `_track_generation` 缓存标记与系统 UID 放行边界 |
 
 上述参考不改变各上游项目自身的许可与权利归属，本仓库的 MIT 许可仅覆盖原创代码。参考项目、对照提交、上游许可说明及实现边界详见 [上游参考与来源说明](docs/upstream-references.md)；如上游作者认为某处参考需要补充署名或调整，请通过本仓库 Issue 联系。

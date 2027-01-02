@@ -46,6 +46,7 @@ import io.github.lyxnx.compose.ui.tablericons.outline.Gauge
 import io.github.lyxnx.compose.ui.tablericons.outline.HandThreeFingers
 import io.github.lyxnx.compose.ui.tablericons.outline.HistoryOff
 import io.github.lyxnx.compose.ui.tablericons.outline.Home
+import io.github.lyxnx.compose.ui.tablericons.outline.HomeOff
 import io.github.lyxnx.compose.ui.tablericons.outline.HourglassOff
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutColumns
 import io.github.lyxnx.compose.ui.tablericons.outline.LayoutBoardSplit
@@ -232,7 +233,7 @@ fun AppGlyph.imageVector(): ImageVector =
         AppGlyph.SEARCH_EMPTY -> TablerIcons.Outline.SearchOff
         AppGlyph.SELECT_ALL -> TablerIcons.Outline.SelectAll
         AppGlyph.HIDE_FROM_RECENTS -> TablerIcons.Outline.HistoryOff
-        AppGlyph.HIDE_LAUNCHER_ICON -> TablerIcons.Outline.AppsOff
+        AppGlyph.HIDE_LAUNCHER_ICON -> TablerIcons.Outline.HomeOff
         AppGlyph.VERBOSE_LOG -> TablerIcons.Outline.ListDetails
         AppGlyph.HIDE_STATUS_BAR_CARRIER -> TablerIcons.Outline.CellSignalOff
         AppGlyph.HIDE_DATA_ACTIVITY_INDICATOR -> TablerIcons.Outline.ArrowsExchange
