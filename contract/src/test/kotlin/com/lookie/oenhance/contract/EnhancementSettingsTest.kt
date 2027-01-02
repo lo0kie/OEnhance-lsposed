@@ -247,6 +247,30 @@ class EnhancementSettingsTest {
     }
 
     @Test
+    fun `charge complete notification target enables feature only when selected`() {
+        val chargeComplete =
+            EnhancementSettings().withHideNotificationTargets(
+                setOf(HideNotificationTarget.CHARGE_COMPLETE),
+            )
+        assertTrue(chargeComplete.hideSelectedNotificationsEnabled)
+        assertTrue(
+            chargeComplete.isHideNotificationTargetEnabled(
+                HideNotificationTarget.CHARGE_COMPLETE,
+            ),
+        )
+        assertFalse(
+            chargeComplete.isHideNotificationTargetEnabled(
+                HideNotificationTarget.DND_ENABLED,
+            ),
+        )
+        assertFalse(
+            chargeComplete.isHideNotificationTargetEnabled(
+                HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED,
+            ),
+        )
+    }
+
+    @Test
     fun `xiaobu font weight normalizes to hundreds and defaults to regular`() {
         assertEquals(400, EnhancementSettings().xiaobuFontWeight)
         assertEquals(100, normalizeXiaobuFontWeight(50))

@@ -173,6 +173,7 @@ enum class HideDesktopTextTarget {
 enum class HideNotificationTarget {
     DND_ENABLED,
     DEVELOPER_OPTIONS_ENABLED,
+    CHARGE_COMPLETE,
 }
 
 enum class RemoveCountdownTarget {

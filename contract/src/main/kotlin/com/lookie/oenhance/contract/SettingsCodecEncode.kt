@@ -39,6 +39,8 @@ internal fun encodeSettings(settings: EnhancementSettings): EncodedSettings {
                 normalized.hideNotificationDndEnabled,
             KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED to
                 normalized.hideNotificationDeveloperOptionsEnabled,
+            KEY_HIDE_NOTIFICATION_CHARGE_COMPLETE_ENABLED to
+                normalized.hideNotificationChargeCompleteEnabled,
             KEY_REMOVE_SCREEN_RECOGNITION_PRIVACY_LIMIT_ENABLED to
                 normalized.removeScreenRecognitionPrivacyLimitEnabled,
             KEY_HIDE_DEVELOPER_MODE_ENABLED to

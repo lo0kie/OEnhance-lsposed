@@ -137,4 +137,6 @@ private fun HideNotificationTarget.label(): String =
             I18n.get(Strings.HIDE_SELECTED_NOTIFICATIONS_TARGET_DND_ENABLED)
         HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED ->
             I18n.get(Strings.HIDE_SELECTED_NOTIFICATIONS_TARGET_DEVELOPER_OPTIONS_ENABLED)
+        HideNotificationTarget.CHARGE_COMPLETE ->
+            I18n.get(Strings.HIDE_SELECTED_NOTIFICATIONS_TARGET_CHARGE_COMPLETE)
     }

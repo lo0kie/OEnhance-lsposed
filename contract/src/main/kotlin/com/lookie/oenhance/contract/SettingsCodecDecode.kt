@@ -137,6 +137,12 @@ internal fun decodeSettings(source: SettingsValueSource): EnhancementSettings {
                     KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED,
                     false,
                 ),
+        hideNotificationChargeCompleteEnabled =
+            storedVersion >= 52 &&
+                source.getBoolean(
+                    KEY_HIDE_NOTIFICATION_CHARGE_COMPLETE_ENABLED,
+                    false,
+                ),
         removeScreenRecognitionPrivacyLimitEnabled =
             storedVersion >= 48 &&
                 source.getBoolean(

@@ -1,11 +1,13 @@
 package com.lookie.oenhance.inject
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import com.lookie.oenhance.contract.EnhancementFeature
 import com.lookie.oenhance.contract.EnhancementSettings
 import com.lookie.oenhance.contract.HideNotificationTarget
 import com.lookie.oenhance.contract.OEnhanceLog
+import com.lookie.oenhance.contract.SYSTEM_UI_PACKAGE
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val DND_ALERT_HELPER_CLASS =
@@ -18,6 +20,14 @@ private const val SYSTEM_PROMPT_CONTROLLER_CLASS =
 private const val DEVELOPER_MODE_UPDATE_METHOD = "updateDeveloperMode"
 private const val DEVELOPER_NOTICE_CHANNEL_ID = "INS"
 private const val DEVELOPER_NOTICE_ID = 0x2712
+private const val POWER_NOTIFICATION_WARNINGS_CLASS =
+    "com.oplus.systemui.statusbar.notification.power.OplusPowerNotificationWarnings"
+private const val SHOW_CHARGE_ERROR_DIALOG_METHOD = "showChargeErrorDialog"
+private const val CHARGE_COMPLETE_NOTIFICATION_TYPE = 7
+private const val CHARGE_COMPLETE_NOTICE_CHANNEL_ID = "BAT"
+private const val CHARGE_COMPLETE_NOTICE_ID = 0x2716
+private const val CHARGE_COMPLETE_TITLE_RESOURCE = "oplus_charging_full_title"
+private const val CHARGE_COMPLETE_CONTENT_RESOURCE = "oplus_charging_full_content"
 
 internal class SystemUiHideNotificationHook : OEnhanceHooker() {
     override val featureSpec: FeatureSpec =
@@ -31,6 +41,7 @@ internal class SystemUiHideNotificationHook : OEnhanceHooker() {
         currentSettings = session.snapshot()
         installDndNoticeHook()
         installDeveloperOptionsNoticeHook()
+        installChargeCompleteNoticeHook()
         cancelSelectedNotifications()
         if (installedLogged.compareAndSet(false, true)) {
             OEnhanceLog.i("隐藏选中通知 Hook 安装完成")
@@ -45,7 +56,8 @@ internal class SystemUiHideNotificationHook : OEnhanceHooker() {
         OEnhanceLog.i(
             "隐藏选中通知设置更新：enabled=${current.hideSelectedNotificationsEnabled}, " +
                 "dnd=${current.hideNotificationDndEnabled}, " +
-                "developerOptions=${current.hideNotificationDeveloperOptionsEnabled}",
+                "developerOptions=${current.hideNotificationDeveloperOptionsEnabled}, " +
+                "chargeComplete=${current.hideNotificationChargeCompleteEnabled}",
         )
         cancelSelectedNotifications()
     }
@@ -121,6 +133,43 @@ internal class SystemUiHideNotificationHook : OEnhanceHooker() {
         }
     }
 
+    private fun installChargeCompleteNoticeHook() {
+        val warningsClass = loadClass(POWER_NOTIFICATION_WARNINGS_CLASS)
+        if (warningsClass == null) {
+            OEnhanceLog.w("未找到 ColorOS 充电完成通知控制器，保持原生通知行为")
+            return
+        }
+        val showMethod =
+            HostReflection.findMethod(
+                warningsClass,
+                SHOW_CHARGE_ERROR_DIALOG_METHOD,
+                parameterCount = 1,
+            ) { method ->
+                method.parameterTypes[0] == Int::class.javaPrimitiveType &&
+                    method.returnType == Void.TYPE
+            }
+        if (showMethod == null) {
+            OEnhanceLog.w("未找到充电完成通知入口，保持原生通知行为")
+            return
+        }
+        hookMethod(showMethod).intercept { param ->
+            if (
+                !shouldHide(
+                    currentSettings,
+                    HideNotificationTarget.CHARGE_COMPLETE,
+                )
+            ) {
+                return@intercept param.callOriginal()
+            }
+            val type = param.args.getOrNull(0) as? Int
+            if (type != CHARGE_COMPLETE_NOTIFICATION_TYPE) {
+                return@intercept param.callOriginal()
+            }
+            cancelDisplayedChargeCompleteNotification()
+            null
+        }
+    }
+
     private fun shouldHide(
         settings: EnhancementSettings,
         target: HideNotificationTarget,
@@ -148,6 +197,66 @@ internal class SystemUiHideNotificationHook : OEnhanceHooker() {
                 notificationId = DEVELOPER_NOTICE_ID,
             )
         }
+        if (shouldHide(currentSettings, HideNotificationTarget.CHARGE_COMPLETE)) {
+            cancelDisplayedChargeCompleteNotification()
+        }
+    }
+
+    private fun cancelDisplayedChargeCompleteNotification() {
+        val context = currentApplication()
+        val manager =
+            context?.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        val displayed =
+            context?.let { currentContext ->
+                manager?.let { managerInstance ->
+                    isChargeCompleteDisplayed(currentContext, managerInstance)
+                }
+            }
+        if (displayed == null) {
+            OEnhanceLog.w("无法读取充电完成通知状态，跳过已显示通知清理")
+        } else if (displayed && manager != null) {
+            cancelNotification(
+                helper = null,
+                contextField = "",
+                notificationId = CHARGE_COMPLETE_NOTICE_ID,
+            )
+        }
+    }
+
+    private fun isChargeCompleteDisplayed(
+        context: Context,
+        manager: NotificationManager,
+    ): Boolean? {
+        val title = chargeCompleteString(context, CHARGE_COMPLETE_TITLE_RESOURCE)
+        val content = chargeCompleteString(context, CHARGE_COMPLETE_CONTENT_RESOURCE)
+        val activeNotifications = runCatching { manager.activeNotifications }.getOrNull()
+        if (title == null || content == null || activeNotifications == null) {
+            return null
+        }
+        return activeNotifications.any { status ->
+            if (status.id != CHARGE_COMPLETE_NOTICE_ID || status.tag != null) {
+                return@any false
+            }
+            val extras = status.notification.extras
+            if (extras == null) {
+                return@any false
+            }
+            extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() == title &&
+                extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() == content
+        }
+    }
+
+    private fun chargeCompleteString(
+        context: Context,
+        resourceName: String,
+    ): String? {
+        val resources = context.resources
+        var id = resources.getIdentifier(resourceName, "string", context.packageName)
+        if (id == 0 && context.packageName != SYSTEM_UI_PACKAGE) {
+            id = resources.getIdentifier(resourceName, "string", SYSTEM_UI_PACKAGE)
+        }
+        if (id == 0) return null
+        return runCatching { context.getString(id) }.getOrNull()
     }
 
     private fun cancelNotification(
@@ -168,10 +277,11 @@ internal class SystemUiHideNotificationHook : OEnhanceHooker() {
         runCatching { manager.cancel(null, notificationId) }
             .onFailure { error ->
                 val channel =
-                    if (notificationId == DND_NOTICE_ID) {
-                        DND_NOTICE_CHANNEL_ID
-                    } else {
-                        DEVELOPER_NOTICE_CHANNEL_ID
+                    when (notificationId) {
+                        DND_NOTICE_ID -> DND_NOTICE_CHANNEL_ID
+                        DEVELOPER_NOTICE_ID -> DEVELOPER_NOTICE_CHANNEL_ID
+                        CHARGE_COMPLETE_NOTICE_ID -> CHARGE_COMPLETE_NOTICE_CHANNEL_ID
+                        else -> "unknown"
                     }
                 OEnhanceLog.w(
                     "清理已显示的 ColorOS 通知失败：id=$notificationId, channel=$channel",

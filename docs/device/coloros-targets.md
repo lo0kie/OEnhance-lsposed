@@ -276,7 +276,7 @@ Hook 行为：
 - 生命周期：功能开启时安装两个背景入口；关闭后通用功能生命周期立即移除 Hook，之后生成的启动画面恢复系统原生颜色
 - 回退：类或方法缺失、背景无法采样或处理异常时返回原始结果并记录日志，不中断 SystemUI
 
-## 隐藏选中的通知（免打扰已开启 / 开发者选项已开启）
+## 隐藏选中的通知（免打扰已开启 / 开发者选项已开启 / 充电完成）
 
 - 宿主进程：SystemUI（`com.android.systemui`）
 
@@ -304,6 +304,18 @@ Hook 行为：
 - 总开关开启且勾选「开发者选项已开启」时，拦截 `updateDeveloperMode()`，不发布开发者选项通知，并清理当前已显示的同一通知
 - 设置更新时若目标仍生效则再次清理已显示的开发者选项通知，使开启开关后立即生效；只屏蔽该条系统通知的展示，不修改开发者选项或系统设置状态
 - 关闭功能或取消勾选后保留原生行为，下次开发者选项状态变化时恢复显示；找不到 `SystemPromptController` 或 `updateDeveloperMode` 时记录日志并保留原生通知行为
+
+### 充电完成
+
+- 控制器：`com.oplus.systemui.statusbar.notification.power.OplusPowerNotificationWarnings`
+- 通知入口：`showChargeErrorDialog(int)` 在参数为 `7`（满电通知类型）时调用 `NotificationManager.notifyAsUser` 发布通知，通知 id 为 `0x2716`（10006）、tag 为空、channel 为 `BAT`，标题资源 `oplus_charging_full_title` 在中文下为「充电完成」，内容资源 `oplus_charging_full_content` 为「电池已充满」
+- 原生取消：满电状态结束或切换充电状态时调用 `dismissChargeErrorWarring(7)` 移除该通知
+
+Hook 行为：
+
+- 总开关开启且勾选「充电完成」时，只拦截 `showChargeErrorDialog(7)` 的满电通知发布，其他参数继续走原生逻辑（包括充电异常弹窗或通知）
+- 设置更新时若目标仍生效则清理当前已显示的满电通知；清理前按 id `0x2716`、空 tag 及标题 / 内容文案核对，避免误删使用同一 id 的其他充电异常通知
+- 关闭功能或取消勾选后保留原生行为，下次满电状态变化时恢复显示；找不到 `OplusPowerNotificationWarnings` 或 `showChargeErrorDialog` 时记录日志并保留原生通知行为
 
 ## 隐藏桌面文字
 

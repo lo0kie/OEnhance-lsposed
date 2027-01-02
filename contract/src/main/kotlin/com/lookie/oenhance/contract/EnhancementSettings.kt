@@ -29,6 +29,7 @@ data class EnhancementSettings(
     val hideSelectedNotificationsEnabled: Boolean = false,
     val hideNotificationDndEnabled: Boolean = false,
     val hideNotificationDeveloperOptionsEnabled: Boolean = false,
+    val hideNotificationChargeCompleteEnabled: Boolean = false,
     val removeScreenRecognitionPrivacyLimitEnabled: Boolean = false,
     val hideDeveloperModeEnabled: Boolean = false,
     val hideBatteryChargingIconEnabled: Boolean = false,
@@ -319,6 +320,8 @@ data class EnhancementSettings(
             HideNotificationTarget.DND_ENABLED -> hideNotificationDndEnabled
             HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED ->
                 hideNotificationDeveloperOptionsEnabled
+            HideNotificationTarget.CHARGE_COMPLETE ->
+                hideNotificationChargeCompleteEnabled
         }
 
     fun withHideNotificationTargets(
@@ -330,6 +333,8 @@ data class EnhancementSettings(
                 HideNotificationTarget.DND_ENABLED in targets,
             hideNotificationDeveloperOptionsEnabled =
                 HideNotificationTarget.DEVELOPER_OPTIONS_ENABLED in targets,
+            hideNotificationChargeCompleteEnabled =
+                HideNotificationTarget.CHARGE_COMPLETE in targets,
         )
 
     fun withFeatureEnabled(

@@ -72,6 +72,7 @@ class SettingsCodecTest {
         assertFalse(decoded.hideSelectedNotificationsEnabled)
         assertFalse(decoded.hideNotificationDndEnabled)
         assertFalse(decoded.hideNotificationDeveloperOptionsEnabled)
+        assertFalse(decoded.hideNotificationChargeCompleteEnabled)
     }
 
     @Test
@@ -84,6 +85,7 @@ class SettingsCodecTest {
                         KEY_HIDE_SELECTED_NOTIFICATIONS_ENABLED to true,
                         KEY_HIDE_NOTIFICATION_DND_ENABLED to true,
                         KEY_HIDE_NOTIFICATION_DEVELOPER_OPTIONS_ENABLED to true,
+                        KEY_HIDE_NOTIFICATION_CHARGE_COMPLETE_ENABLED to true,
                     ),
             )
 
@@ -91,6 +93,39 @@ class SettingsCodecTest {
         assertTrue(decoded.hideSelectedNotificationsEnabled)
         assertTrue(decoded.hideNotificationDndEnabled)
         assertFalse(decoded.hideNotificationDeveloperOptionsEnabled)
+        assertFalse(decoded.hideNotificationChargeCompleteEnabled)
+    }
+
+    @Test
+    fun `schema 51 keeps charge complete notification disabled until schema 52`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 51),
+                booleans =
+                    mapOf(
+                        KEY_HIDE_NOTIFICATION_CHARGE_COMPLETE_ENABLED to true,
+                    ),
+            )
+
+        assertFalse(
+            SettingsCodec.decode(values).hideNotificationChargeCompleteEnabled,
+        )
+    }
+
+    @Test
+    fun `schema 52 restores charge complete notification`() {
+        val values =
+            TestSettingsSource(
+                ints = mapOf(KEY_SCHEMA_VERSION to 52),
+                booleans =
+                    mapOf(
+                        KEY_HIDE_NOTIFICATION_CHARGE_COMPLETE_ENABLED to true,
+                    ),
+            )
+
+        assertTrue(
+            SettingsCodec.decode(values).hideNotificationChargeCompleteEnabled,
+        )
     }
 
     @Test
@@ -292,6 +327,7 @@ class SettingsCodecTest {
                 hideSelectedNotificationsEnabled = true,
                 hideNotificationDndEnabled = true,
                 hideNotificationDeveloperOptionsEnabled = true,
+                hideNotificationChargeCompleteEnabled = true,
                 removeScreenRecognitionPrivacyLimitEnabled = true,
                 hideDeveloperModeEnabled = true,
                 removeCountdownEnabled = true,

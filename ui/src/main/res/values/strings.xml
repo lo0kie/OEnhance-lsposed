@@ -95,6 +95,7 @@
     <string name="hide_selected_notifications_selection_summary">已选 {count} 项</string>
     <string name="hide_selected_notifications_target_dnd_enabled">免打扰已开启</string>
     <string name="hide_selected_notifications_target_developer_options_enabled">开发者选项已开启</string>
+    <string name="hide_selected_notifications_target_charge_complete">充电完成</string>
     <string name="network_speed_interval_row_summary">当前设置：{ms} 毫秒</string>
     <string name="network_speed_interval_value">{ms} 毫秒</string>
     <string name="remove_countdown_dialog_title">选择要移除的倒计时</string>
